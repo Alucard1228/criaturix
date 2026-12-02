@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Criaturix</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Luckiest+Guy&display=swap">
+<style>
+/* Criaturix · app principal: recursos arriba, pantallas en medio, menú abajo */
+:root{color-scheme:dark;--ink:#fff4e2;--mut:#d8c3a5;--gold:#ffc94a;--line:#7a5530;--c1:#b9c2cc;--c2:#4fe06a;--c3:#4a9bff;--c4:#c06bff;--c5:#ffa22e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c0705;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.app{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:#140c08 url(bg/menu.webp) center/cover;overflow:hidden;box-shadow:0 0 40px #000}
+.app::before{content:"";position:absolute;inset:0;background:#140c08b0;pointer-events:none}
+.gt{position:relative;display:block;font-family:"Luckiest Guy","Lilita One",sans-serif;letter-spacing:1px;line-height:1.05}
+.gt .gs{display:block;color:#3a1800;-webkit-text-stroke:7px #3a1800;text-shadow:0 4px 0 #1a0d06}
+.gt .gf{position:absolute;inset:0;display:block;background:linear-gradient(#fffbe0,#ffe066 40%,#ffa21c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.res{position:relative;z-index:2;display:flex;gap:5px;padding:7px 7px 6px;padding-top:max(7px,env(safe-area-inset-top));background:linear-gradient(#4a2f1c,#22140c);border-bottom:3px solid #1a0d06;box-shadow:0 3px 10px #0008}
+.res span{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;background:#1a0d06cc;border:2px solid var(--line);border-radius:12px;padding:3px 4px;font-weight:600;font-size:14px;white-space:nowrap;box-shadow:inset 0 0 0 1px #e8b04a44}
+.res i{font-style:normal;font-size:15px}
+.res small{font-size:10px;color:var(--mut);font-weight:500}
+.views{position:relative;flex:1;z-index:1}
+.view{position:absolute;inset:0;visibility:hidden}
+.view.on{visibility:visible}
+.view iframe{border:0;width:100%;height:100%;display:block}
+.page{overflow:auto;padding:14px 12px 20px}
+nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(#4a2f1c,#22140c);border-top:3px solid #1a0d06;padding-bottom:env(safe-area-inset-bottom);transition:margin .3s}
+nav.hide{margin-bottom:-90px}
+nav button{min-height:62px;display:grid;justify-items:center;align-content:center;gap:1px;font:600 12px Fredoka;color:var(--mut);position:relative}
+nav button b{font-size:24px;line-height:1;filter:grayscale(.6) brightness(.85);transition:transform .2s}
+nav button.on{color:#fff}
+nav button.on b{filter:none;transform:translateY(-3px) scale(1.15)}
+nav button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:5px;height:3px;border-radius:3px;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+nav .dot{position:absolute;top:8px;right:28%;width:10px;height:10px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 0 2px #1a0d06}
+h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
+.card{position:relative;background:linear-gradient(#3a2518f2,#22140cf2);border:2px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px;box-shadow:0 6px 16px #0007,inset 0 0 0 1px #e8b04a33}
+.card h3{margin:0 0 2px;font-family:"Lilita One";font-weight:400;font-size:20px;color:var(--gold);letter-spacing:.3px}
+.card p{margin:0 0 8px;color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;align-items:center}
+.row img{width:64px;height:64px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 3px #0008)}
+.btn{min-height:44px;padding:0 16px;border-radius:14px;font-family:"Lilita One";font-size:17px;letter-spacing:.4px;color:#3b1d00;background:linear-gradient(#ffe07a,#ffb21e);box-shadow:0 4px 0 #a8650c,0 6px 12px #0007;white-space:nowrap}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a8650c}
+.btn.alt{color:#fff;background:linear-gradient(#5a3a22,#2e1c10);box-shadow:inset 0 0 0 2px #e8b04a,0 4px 0 #1a0d06}
+.btn.blue{color:#fff;background:linear-gradient(#6ac8ff,#2a7fe0);box-shadow:0 4px 0 #154a8a,0 6px 12px #0007}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prob{font-size:12px;color:var(--mut);margin-top:6px}
+.prob b{font-weight:600}
+.tag{display:inline-block;font:600 11px Fredoka;padding:1px 7px;border-radius:8px;background:#1a0d06;border:1px solid var(--line);color:var(--mut)}
+.lg{display:flex;align-items:center;gap:12px}
+.lg .medal{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:radial-gradient(#fff6,var(--lc) 60%);border:3px solid #1a0d06;box-shadow:0 0 14px var(--lc)}
+.bar{height:10px;border-radius:10px;background:#1a0d06;border:2px solid #1a0d06;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe07a,#ffb21e)}
+.rk{list-style:none;margin:0;padding:0}
+.rk li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;margin-bottom:5px;background:#1a0d06aa;border:1px solid #4a3020}
+.rk li b{font-family:"Lilita One";font-weight:400;font-size:18px;text-align:center;color:var(--mut)}
+.rk li:nth-child(1) b{color:#ffd23f}.rk li:nth-child(2) b{color:#d8dde6}.rk li:nth-child(3) b{color:#e0924a}
+.rk li.me{background:#5a3a1c;border-color:var(--gold);box-shadow:0 0 12px #ffc94a66}
+.rk li span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk li em{font-style:normal;font-weight:600}
+.ov{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:#0c0705ee;text-align:center}
+.ov[hidden]{display:none}
+.starters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.starter{display:grid;justify-items:center;gap:3px;padding:10px 4px;border-radius:16px;background:#2c1a10;border:3px solid var(--c);box-shadow:0 0 14px var(--c)}
+.starter img{width:100%;height:96px;object-fit:contain}
+.starter b{font-size:15px}.starter small{color:var(--c);font-weight:600;font-size:12px}
+.reveal img{width:58%;max-height:40vh;object-fit:contain;animation:rv .9s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 0 24px var(--g,#ffd84a))}
+@keyframes rv{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.reveal .what{font-weight:600;font-size:18px}
+.rar{font:700 13px Fredoka;letter-spacing:1px;text-transform:uppercase}
+.toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#1a0d06f0;border:2px solid var(--gold);border-radius:14px;padding:8px 16px;font-weight:600;box-shadow:0 6px 18px #000a;animation:tt 2.4s ease forwards;pointer-events:none;text-align:center;max-width:90%}
+@keyframes tt{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.note{font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="res" id="res">
+    <span title="Monedas"><i>🪙</i><b id="rCoins">0</b></span>
+    <span title="Gemas"><i>💎</i><b id="rGems">0</b></span>
+    <span title="Energía"><i>⚡</i><b id="rEn">5/5</b><small id="rEnT"></small></span>
+    <span title="Trofeos"><i>🏆</i><b id="rTro">0</b></span>
+  </div>
+  <div class="views">
+    <div class="view on" id="vSant"><iframe id="fSant" title="Santuario" src="about:blank"></iframe></div>
+    <div class="view" id="vComb"><iframe id="fComb" title="Combate" src="about:blank"></iframe></div>
+    <div class="view page" id="vShop"></div>
+    <div class="view page" id="vRank"></div>
+  </div>
+  <nav id="nav">
+    <button class="on" data-v="vSant"><b>🏛️</b>Santuario</button>
+    <button data-v="vComb"><b>⚔️</b>Combate</button>
+    <button data-v="vShop"><b>🛒</b>Tienda<span class="dot" id="shopDot" hidden></span></button>
+    <button data-v="vRank"><b>🏆</b>Ranking</button>
+  </nav>
+  <div class="ov" id="ovStart" hidden></div>
+  <div class="ov reveal" id="ovReveal" hidden></div>
+</div>
+<script>
+{
+const tg=window.Telegram&&Telegram.WebApp,inTG=!!(tg&&tg.initData);
+if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#22140c');tg.setBackgroundColor&&tg.setBackgroundColor('#0c0705');tg.disableVerticalSwipes&&tg.disableVerticalSwipes();}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const gt=(e,t)=>{e.innerHTML=`<span class="gs">${esc(t)}</span><span class="gf" aria-hidden="true">${esc(t)}</span>`};
+
+// ---------- datos del juego ----------
+const LINES=[
+ {e:'fire',b:0,r:'atk',n:['Drakón','Pyrodrake','Infernyx']},{e:'fire',b:3,r:'tank',n:['Ignibug','Escarabrasa','Magmatitán']},{e:'fire',b:6,r:'fast',n:['Pyrito','Flamhawk','Fénixar']},
+ {e:'water',b:0,r:'bal',n:['Tiburex','Marekor','Abyssor']},{e:'water',b:3,r:'tank',n:['Pulpín','Krakenor','Leviakraken']},{e:'water',b:6,r:'atk',n:['Ajolín','Mareaxol','Reyajolote']},
+ {e:'plant',b:0,r:'bal',n:['Espinox','Thornvald','Sylvarok']},{e:'plant',b:3,r:'tank',n:['Hongui','Micelor','Reyhongo']},{e:'plant',b:6,r:'atk',n:['Pandi','Pandabú','Pandamaestro']},
+ {e:'elec',b:0,r:'fast',n:['Voltcub','Tormentus','Fulgorex']},{e:'elec',b:3,r:'atk',n:['Kangú','Voltikanga','Truenoboxer']},
+ {e:'earth',b:0,r:'tank',n:['Rocabú','Peñadón','Titanorr']},{e:'earth',b:3,r:'bal',n:['Tortuguí','Cristortuga','Gaiaroca']},
+ {e:'ice',b:0,r:'tank',n:['Yetín','Gélidor','Glaciaxx']},{e:'ice',b:3,r:'fast',n:['Escarchi','Glaciwyrm','Frostdragón']},
+ {e:'light',b:0,r:'bal',n:['Lumi','Solaris','Celestion']},{e:'shadow',b:0,r:'fast',n:['Umbrit','Nocturnix','Abyssar']}];
+const EL={fire:'Fuego',water:'Agua',plant:'Planta',elec:'Rayo',earth:'Tierra',ice:'Hielo',light:'Luz',shadow:'Sombra'};
+const COL={fire:'#ff6a2a',water:'#3fa9ff',plant:'#4fcf4a',elec:'#ffd23f',earth:'#c8873a',ice:'#7fdcff',light:'#ffe680',shadow:'#a64dff'};
+const BASE={fire:{hp:120,atk:30,def:14,spd:22},water:{hp:150,atk:22,def:22,spd:15},plant:{hp:135,atk:25,def:18,spd:19},elec:{hp:115,atk:28,def:13,spd:26},earth:{hp:165,atk:24,def:26,spd:11},ice:{hp:140,atk:26,def:20,spd:16},light:{hp:130,atk:25,def:19,spd:20},shadow:{hp:118,atk:29,def:15,spd:24}};
+const ROLE={bal:{hp:1,atk:1,def:1,spd:1},atk:{hp:.95,atk:1.12,def:.95,spd:1},tank:{hp:1.15,atk:.92,def:1.15,spd:.9},fast:{hp:.92,atk:1.02,def:.92,spd:1.15}};
+const STAGE=['Cría','Adulta','Forma final'],SMUL=[1,1.7,2.6],LMIN=[1,15,30],LMAX=[15,30,50];
+const RAR=['Común','Poco común','Raro','Épico','Legendario'],RCOL=['#b9c2cc','#4fe06a','#4a9bff','#c06bff','#ffa22e'];
+const ITEM={rune:'Runa',orb:'Esfera',pet:'Mascota'};
+const IBON=[.04,.08,.13,.19,.27];      // bonus de runa (ataque) y esfera (vida y defensa)
+const PBON=[.03,.06,.09,.13,.18];      // bonus de mascota (velocidad)
+const EN_MAX=5,EN_MS=2*3600e3;
+const LEAGUE=[{n:'Bronce',m:0,c:'#c87a3a',i:'🥉'},{n:'Plata',m:300,c:'#c8d0da',i:'🥈'},{n:'Oro',m:800,c:'#ffd23f',i:'🥇'},{n:'Diamante',m:1600,c:'#7fdcff',i:'💠'},{n:'Leyenda',m:3000,c:'#c06bff',i:'👑'}];
+const imgOf=(l,s)=>`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
+const itemImg=it=>`sets/${it.e}_${it.t}${it.r+1}.webp`;
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const today=()=>new Date().toISOString().slice(0,10);
+
+// ---------- guardado (nube de Telegram, o este navegador si se abre fuera de Telegram) ----------
+const KEY='criaturix',CH=3800;
+const store={
+ get(cb){if(inTG&&tg.CloudStorage){tg.CloudStorage.getItem(KEY+'_n',(e,n)=>{n=+n||0;if(e||!n){cb(null);return;}
+   const ks=[...Array(n)].map((_,i)=>KEY+'_'+i);tg.CloudStorage.getItems(ks,(e2,v)=>{if(e2||!v){cb(null);return;}try{cb(JSON.parse(ks.map(k=>v[k]||'').join('')));}catch(x){cb(null);}});});}
+   else{let v=null;try{v=JSON.parse(localStorage.getItem(KEY));}catch(x){}cb(v);}},
+ set(obj){const s=JSON.stringify(obj);
+   if(inTG&&tg.CloudStorage){const n=Math.ceil(s.length/CH);for(let i=0;i<n;i++)tg.CloudStorage.setItem(KEY+'_'+i,s.slice(i*CH,(i+1)*CH));tg.CloudStorage.setItem(KEY+'_n',String(n));}
+   else{try{localStorage.setItem(KEY,s);}catch(x){}}}};
+
+let S=null,saveT=0;
+function fresh(){return{v:1,coins:300,gems:60,crystals:0,frags:10,tro:0,en:EN_MAX,enTs:Date.now(),cr:[],items:[],team:[],nid:1,daily:'',streak:0,wins:0,games:0,name:''};}
+const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX,imgOf,itemImg,inTG,
+ get S(){return S},
+ save(){clearTimeout(saveT);saveT=setTimeout(()=>store.set(S),400);hud();},
+ cr(id){return S.cr.find(c=>c.i===id)},
+ item(id){return S.items.find(x=>x.i===id)},
+ // estadísticas reales de una criatura (nivel, fase, rol, objetos)
+ stats(c){const L=LINES[c.l],b=BASE[L.e],r=ROLE[L.r],m=SMUL[c.s]*(1+(c.v-LMIN[c.s])*.035);
+   const eq=c.eq||{},ru=G.item(eq.rune),ob=G.item(eq.orb),pe=G.item(eq.pet);
+   const ka=1+(ru?IBON[ru.r]:0),kd=1+(ob?IBON[ob.r]:0),ks=1+(pe?PBON[pe.r]:0);
+   return{hp:Math.round(b.hp*r.hp*m*kd),atk:Math.round(b.atk*r.atk*m*ka),def:Math.round(b.def*r.def*m*kd),spd:Math.round(b.spd*r.spd*m*ks)};},
+ power(c){const s=G.stats(c);return Math.round(s.hp*.6+s.atk*4+s.def*3+s.spd*2.5);},
+ lvlCost(c){return 20+c.v*15},
+ canLevel(c){return c.v<LMAX[c.s]&&S.coins>=G.lvlCost(c)},
+ levelUp(id){const c=G.cr(id);if(!c||!G.canLevel(c))return false;S.coins-=G.lvlCost(c);c.v++;G.save();return true;},
+ evoReq(c){return c.s===0?{v:15,frags:20,coins:300,crystals:0}:c.s===1?{v:30,frags:60,coins:1000,crystals:1}:null},
+ canEvolve(c){const q=G.evoReq(c);return!!q&&c.v>=q.v&&S.frags>=q.frags&&S.coins>=q.coins&&S.crystals>=q.crystals},
+ evolve(id){const c=G.cr(id);if(!c||!G.canEvolve(c))return false;const q=G.evoReq(c);S.frags-=q.frags;S.coins-=q.coins;S.crystals-=q.crystals;c.s++;G.save();return true;},
+ equip(cid,itemId){const c=G.cr(cid),it=G.item(itemId);if(!c||!it)return;S.cr.forEach(o=>{if(o.eq&&o.eq[it.t]===itemId)delete o.eq[it.t];});c.eq=c.eq||{};c.eq[it.t]=itemId;G.save();},
+ unequip(cid,t){const c=G.cr(cid);if(c&&c.eq){delete c.eq[t];G.save();}},
+ energy(){const now=Date.now();if(S.en<EN_MAX){const g=Math.floor((now-S.enTs)/EN_MS);if(g>0){S.en=Math.min(EN_MAX,S.en+g);S.enTs=S.en>=EN_MAX?now:S.enTs+g*EN_MS;}}else S.enTs=now;return S.en;},
+ useEnergy(){if(G.energy()<1)return false;if(S.en===EN_MAX)S.enTs=Date.now();S.en--;G.save();return true;},
+ setTeam(ids){S.team=ids.slice(0,3);G.save();},
+ addItem(t,e,r){const it={i:S.nid++,t,e,r};S.items.push(it);return it;},
+ addCreature(l,s,v){const c={i:S.nid++,l,s:s||0,v:v||1,eq:{}};S.cr.push(c);return c;},
+ randRarity(w){w=w||[60,25,10,4,1];let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((x-=w[i])<0)return i;}return 0;},
+ league(t){t=t??S.tro;let i=0;LEAGUE.forEach((L,j)=>{if(t>=L.m)i=j;});return i;},
+ // premios al terminar un combate; devuelve la lista para mostrarla
+ reward(win){S.games++;const out=[];const lg=G.league();
+   if(win){S.wins++;const t=18+rnd(5),c=60+rnd(41)+lg*20,f=3+rnd(4);S.tro+=t;S.coins+=c;S.frags+=f;out.push(`+${t} trofeos`,`+${c} monedas`,`+${f} fragmentos`);
+     if(Math.random()<.5){S.gems+=2;out.push('+2 gemas');}
+     if(Math.random()<.3){const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity([70,24,5,1,0]));out.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`);}
+     if(Math.random()<.04){S.crystals++;out.push('+1 cristal de evolución');}}
+   else{const t=Math.min(S.tro,13+rnd(5));S.tro-=t;S.coins+=20;S.frags+=1;out.push(`−${t} trofeos`,'+20 monedas','+1 fragmento');}
+   G.save();return out;},
+ navLock(on){$('nav').classList.toggle('hide',!!on);},
+ go(v){show(v)},
+ toast,
+ haptic(k){try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(k||'light');}catch(e){}},
+ listeners:[],
+ on(fn){G.listeners.push(fn)}
+};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;$('app').appendChild(d);setTimeout(()=>d.remove(),2500);}
+
+// ---------- barra de recursos ----------
+function hud(){if(!S)return;G.energy();
+  $('rCoins').textContent=S.coins.toLocaleString('es');$('rGems').textContent=S.gems;$('rTro').textContent=S.tro;$('rEn').textContent=S.en+'/'+EN_MAX;
+  if(S.en<EN_MAX){const m=Math.max(0,EN_MS-(Date.now()-S.enTs)),h=Math.floor(m/3600e3),mi=Math.floor(m%3600e3/60e3);$('rEnT').textContent=`${h}h${String(mi).padStart(2,'0')}`;}else $('rEnT').textContent='';
+  $('shopDot').hidden=S.daily===today();
+  G.listeners.forEach(f=>{try{f()}catch(e){}});}
+setInterval(hud,30e3);
+
+// ---------- navegación ----------
+const loaded={};
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';}
+  if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
+  if(v==='vShop')renderShop();if(v==='vRank')renderRank();
+  const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
+  G.haptic('light');}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
+
+// ---------- tienda ----------
+const SHOP=[
+ {k:'egg',n:'Huevo de criatura',d:'Una criatura nueva en fase Cría. Si ya tienes todas, da 40 fragmentos.',p:120,img:()=>imgOf(rnd(LINES.length),0),probs:'Cualquiera de las 17 líneas, misma probabilidad. Luz y Sombra incluidas.'},
+ {k:'box',n:'Cofre de objetos',d:'Una runa, esfera o mascota de un elemento al azar.',p:50,img:()=>'sets/fire_orb3.webp',probs:'Común 60 % · Poco común 25 % · Raro 10 % · Épico 4 % · Legendario 1 %'},
+ {k:'cry',n:'Cristal de evolución',d:'Necesario para llegar a forma final.',p:150,img:()=>'sets/ice_rune5.webp'},
+ {k:'frag',n:'40 fragmentos',d:'Para evolucionar.',p:40,img:()=>'sets/light_orb2.webp'},
+ {k:'en',n:'Recargar energía',d:'Llena tu energía de combate.',p:20,img:()=>'sets/elec_rune3.webp'}];
+const PACKS=[{g:100,s:50},{g:550,s:250},{g:1200,s:500}];
+function renderShop(){const v=$('vShop'),dOk=S.daily!==today();
+  v.innerHTML=`<h2 class="gt" id="shT"></h2>
+  <div class="card"><div class="row"><img src="sets/earth_orb5.webp" alt=""><div style="flex:1"><h3>Cofre diario</h3><p>${dOk?`Gratis cada día. Racha: ${S.streak} ${S.streak===1?'día':'días'} (más racha, mejor premio).`:'Ya lo has abierto hoy. Vuelve mañana.'}</p></div></div>
+   <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
+  <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas.</p></div></div>
+   <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">🪙 +30</button></div></div>
+  ${SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
+   <button class="btn" style="width:100%" data-buy="${x.k}" ${S.gems<x.p?'disabled':''}>💎 ${x.p}</button>${x.probs?`<div class="prob">${x.probs}</div>`:''}</div>`).join('')}
+  <div class="card"><h3>Gemas con Telegram Stars</h3><p>Apoya el juego y avanza más rápido.</p>
+   <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${PACKS.map((p,i)=>`<button class="btn blue" data-pack="${i}" style="padding:0 6px;font-size:15px;white-space:normal;min-height:58px">💎 ${p.g}<br>⭐ ${p.s}</button>`).join('')}</div>
+   <div class="note">${inTG?'Los pagos con Stars se activan en la siguiente fase, al conectar el servidor.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;
+  gt($('shT'),'Tienda');}
+$('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='bDaily'){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=S.daily===y?Math.min(S.streak+1,7):1;S.daily=today();
+    const c=80+S.streak*30,g=S.streak>=3?5+S.streak:0;S.coins+=c;S.gems+=g;S.frags+=2+S.streak;const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity(S.streak>=7?[30,40,20,8,2]:[65,25,8,2,0]));G.save();
+    reveal(itemImg(it),RCOL[it.r],`${ITEM[it.t]} de ${EL[it.e]}`,RAR[it.r],`+${c} monedas · +${2+S.streak} fragmentos${g?` · +${g} gemas`:''}`);renderShop();return;}
+  if(b.id==='bAdE'||b.id==='bAdC'){adFake(()=>{if(b.id==='bAdE'){G.energy();S.en=Math.min(EN_MAX,S.en+1);toast('+1 energía');}else{S.coins+=30;toast('+30 monedas');}G.save();renderShop();});return;}
+  if(b.dataset.pack){const p=PACKS[+b.dataset.pack];if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}S.gems+=p.g;G.save();toast(`+${p.g} gemas (prueba)`);renderShop();return;}
+  const k=b.dataset.buy,x=SHOP.find(s=>s.k===k);if(!x||S.gems<x.p)return;S.gems-=x.p;
+  if(k==='egg'){const have=new Set(S.cr.map(c=>c.l)),free=LINES.map((_,i)=>i).filter(i=>!have.has(i));
+    if(!free.length){S.frags+=40;G.save();toast('Ya las tienes todas: +40 fragmentos');}
+    else{const l=pick(free),c=G.addCreature(l,0,1);G.save();reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],EL[LINES[l].e],'¡Nueva criatura en tu Santuario!');}}
+  else if(k==='box'){const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity());G.save();reveal(itemImg(it),RCOL[it.r],`${ITEM[it.t]} de ${EL[it.e]}`,RAR[it.r],'Equípalo desde el Santuario');}
+  else if(k==='cry'){S.crystals++;G.save();toast('+1 cristal de evolución');}
+  else if(k==='frag'){S.frags+=40;G.save();toast('+40 fragmentos');}
+  else if(k==='en'){S.en=EN_MAX;S.enTs=Date.now();G.save();toast('¡Energía llena!');}
+  renderShop();};
+function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
+  let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
+function reveal(src,col,what,rar,sub){const o=$('ovReveal');o.hidden=false;o.style.setProperty('--g',col);G.haptic('heavy');
+  o.innerHTML=`<img src="${src}" alt=""><div class="rar" style="color:${col}">${esc(rar)}</div><span class="gt" id="rvW" style="font-size:28px"></span><div class="note">${esc(sub||'')}</div><button class="btn" id="rvOk">¡Genial!</button>`;
+  gt($('rvW'),what);$('rvOk').onclick=()=>{o.hidden=true;};}
+
+// ---------- ranking ----------
+const BOTS=['Kaito_99','LunaMaster','Rex del Norte','SombraZ','Mika_Pro','ElDragón77','Nerea_GG','TitoBoom','Valkiria','Zeta','Pixelito','Draco_Rey','Aitana','MrFénix','Nova','Gael_7','Iris','Tormenta','Bruno','Kira'];
+function botsFor(){let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;return BOTS.map(n=>({n,t:Math.round(Math.max(0,S.tro+(r()-.45)*600+(r()<.15?900:0)))}));}
+function renderRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];
+  const me={n:S.name||'Tú',t:S.tro,me:1},list=[...botsFor(),me].sort((a,b)=>b.t-a.t),pos=list.indexOf(me);
+  const shown=list.slice(0,10);if(pos>=10)shown.push(me);
+  v.innerHTML=`<h2 class="gt" id="rkT"></h2>
+  <div class="card"><div class="lg" style="--lc:${L.c}"><div class="medal">${L.i}</div><div style="flex:1"><h3>Liga ${L.n}</h3><p style="margin:0">${S.tro} trofeos · puesto ${pos+1}</p>
+   ${nx?`<div class="bar"><i style="width:${Math.min(100,(S.tro-L.m)/(nx.m-L.m)*100)}%"></i></div><div class="note" style="text-align:left">${nx.m-S.tro} trofeos para ${nx.n}</div>`:'<div class="note" style="text-align:left">¡Máxima liga!</div>'}</div></div></div>
+  <ol class="rk">${shown.map(x=>`<li class="${x.me?'me':''}"><b>${list.indexOf(x)+1}</b><span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
+  <div class="card" style="margin-top:12px"><h3>Tus números</h3><p style="margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de 51 criaturas</p></div>
+  <div class="note">Ranking de prueba: los rivales reales llegan al conectar el servidor.</div>`;
+  gt($('rkT'),'Ranking');}
+
+// ---------- bienvenida: elegir criatura inicial ----------
+function onboarding(){const o=$('ovStart');o.hidden=false;
+  o.innerHTML=`<span class="gt" id="obT" style="font-size:40px"></span><div style="font-weight:600">Elige tu primera criatura</div>
+  <div class="starters">${[0,3,6].map(l=>`<button class="starter" data-l="${l}" style="--c:${COL[LINES[l].e]}"><img src="${imgOf(l,0)}" alt=""><b>${LINES[l].n[0]}</b><small>${EL[LINES[l].e]}</small></button>`).join('')}</div>
+  <div class="note">Además te regalamos dos criaturas más para formar tu primer equipo de 3.</div>`;
+  gt($('obT'),'¡Bienvenido a Criaturix!');
+  o.onclick=e=>{const b=e.target.closest('.starter');if(!b)return;const l=+b.dataset.l;
+    const a=G.addCreature(l,0,5);const others=LINES.map((_,i)=>i).filter(i=>LINES[i].e!==LINES[l].e&&LINES[i].e!=='light'&&LINES[i].e!=='shadow').sort(()=>Math.random()-.5);
+    const g1=others[0],g2=others.find(i=>LINES[i].e!==LINES[g1].e);const b1=G.addCreature(g1,0,3),b2=G.addCreature(g2,0,3);
+    const it=G.addItem('pet',LINES[l].e,0);a.eq={pet:it.i};G.addItem('rune',LINES[l].e,0);
+    S.team=[a.i,b1.i,b2.i];G.save();o.hidden=true;start();
+    reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Tu primera criatura',`Y de regalo: ${LINES[g1].n[0]} y ${LINES[g2].n[0]}`);};}
+
+function start(){hud();show('vSant');}
+store.get(v=>{S=v&&v.v===1?v:fresh();if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';
+  if(!S.cr.length)onboarding();else start();});
+}
+</script>
+</body>
+</html>
