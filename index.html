@@ -104,6 +104,7 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .pc{display:grid;justify-items:center;padding:6px 3px;border-radius:12px;background:#2c1a10;border:2px solid var(--c)}
 .pc img{width:100%;height:64px;object-fit:contain}.pc b{font-size:12px}.pc small{font-size:11px;color:var(--mut)}
 .pc.off{opacity:.35;filter:grayscale(1)}
+.eic{display:inline-block!important;width:1.25em!important;height:1.25em!important;max-width:none!important;vertical-align:-.28em;margin-right:3px;transform:none!important;filter:drop-shadow(0 1px 1px #000a)!important;animation:none!important}
 </style>
 </head>
 <body>
@@ -301,12 +302,12 @@ function renderExp(){expInit();const v=$('vExp'),n=expSlots();
   [0,1,2].map(i=>{const x=S.exp.slots[i],z=S.exp.zones[i];
     if(i>=n)return`<div class="card lock">🔒 Tercera expedición<br><small>Se desbloquea al llegar a liga Plata (300 trofeos)</small></div>`;
     if(x){const c=G.cr(x.cid),left=expLeft(x),done=left<=0,pct=100-left/(x.h*3600e3)*100,g=expGain(x.z,x.h,c);
-      return`<div class="card zone" style="--zc:${COL[x.z]}"><div class="zhead"><img src="${ZIMG[x.z]}" alt=""><div><h3>${ZONES[x.z]}</h3><small>Expedición de ${x.h} horas</small></div></div>
+      return`<div class="card zone" style="--zc:${COL[x.z]}"><div class="zhead"><img src="${ZIMG[x.z]}" alt=""><div><h3><img class="eic" src="icons/${x.z}.webp" alt="">${ZONES[x.z]}</h3><small>Expedición de ${x.h} horas</small></div></div>
       <div class="act"><img src="${imgOf(c.l,c.s)}" alt=""><div style="flex:1"><b>${esc(LINES[c.l].n[c.s])}</b><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="tm">${done?'¡Ha vuelto!':'Vuelve en '+fmt(left)}</div><small class="note" style="text-align:left;display:block">💰 ${g.coins} · 🧩 ${g.frags}${x.h>=4?' · y a veces un objeto':''}</small></div></div>
       ${done?`<button class="btn" style="width:100%;margin-top:10px" data-claim="${i}">¡Recoger recompensas!</button>`:
       `<div class="grid2" style="margin-top:10px"><button class="btn alt" data-ad="${i}">📺 −30 min</button><button class="btn blue" data-rush="${i}">💎 ${rushCost(x)} · Ya</button></div>`}</div>`;}
-    return`<div class="card zone" style="--zc:${COL[z]}"><div class="zhead"><img src="${ZIMG[z]}" alt=""><div><h3>${ZONES[z]}</h3><small>Las criaturas de ${EL[z]} traen un 30 % más aquí</small></div></div>
+    return`<div class="card zone" style="--zc:${COL[z]}"><div class="zhead"><img src="${ZIMG[z]}" alt=""><div><h3><img class="eic" src="icons/${z}.webp" alt="">${ZONES[z]}</h3><small>Las criaturas de <img class="eic" src="icons/${z}.webp" alt="">${EL[z]} traen un 30 % más aquí</small></div></div>
      <div class="durs">${DURS.map(h=>`<button class="dur" data-go="${i}" data-h="${h}"><b>${h} h</b><small>${h===2?'Monedas y fragmentos':h===4?'+ objeto a veces':'+ objeto o cristal a veces'}</small></button>`).join('')}</div></div>`;}).join('')
   +`<div class="ov" id="ovExp" hidden><span class="gt" id="exP" style="font-size:26px"></span><div class="pickc" id="exList"></div><button class="btn alt" id="exX">Cancelar</button></div>`;
   gt($('exT'),'Expediciones');}
@@ -317,7 +318,7 @@ setInterval(expTick,20e3);
 $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.go!=null){expPick={i:+b.dataset.go,h:+b.dataset.h};const z=S.exp.zones[expPick.i],o=$('ovExp');o.hidden=false;gt($('exP'),`¿Quién va ${expPick.h} h?`);
     const list=[...S.cr].sort((a,b2)=>(LINES[b2.l].e===z)-(LINES[a.l].e===z)||G.power(b2)-G.power(a));
-    $('exList').innerHTML=list.map(c=>{const busy=G.busy(c.i),g=expGain(z,expPick.h,c);return`<button class="pc${busy?' off':''}" data-c="${c.i}" ${busy?'disabled':''} style="--c:${COL[LINES[c.l].e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(LINES[c.l].n[c.s])}</b><small>${busy?'Ya está fuera':`💰${g.coins} · 🧩${g.frags}`}</small></button>`}).join('');return;}
+    $('exList').innerHTML=list.map(c=>{const busy=G.busy(c.i),g=expGain(z,expPick.h,c);return`<button class="pc${busy?' off':''}" data-c="${c.i}" ${busy?'disabled':''} style="--c:${COL[LINES[c.l].e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b><img class="eic" src="icons/${LINES[c.l].e}.webp" alt="">${esc(LINES[c.l].n[c.s])}</b><small>${busy?'Ya está fuera':`💰${g.coins} · 🧩${g.frags}`}</small></button>`}).join('');return;}
   if(b.id==='exX'){$('ovExp').hidden=true;return;}
   if(b.dataset.c){const c=G.cr(+b.dataset.c),i=expPick.i;
     const go=()=>{S.exp.slots[i]={cid:c.i,z:S.exp.zones[i],h:expPick.h,start:Date.now()};S.team=S.team.filter(t=>t!==c.i);G.save();G.haptic('medium');renderExp();toast(`${LINES[c.l].n[c.s]} sale de expedición`);};
@@ -350,7 +351,7 @@ function renderRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li
 // ---------- bienvenida: elegir criatura inicial ----------
 function onboarding(){const o=$('ovStart');o.hidden=false;
   o.innerHTML=`<span class="gt" id="obT" style="font-size:40px"></span><div style="font-weight:600">Elige tu primera criatura</div>
-  <div class="starters">${[0,3,6].map(l=>`<button class="starter" data-l="${l}" style="--c:${COL[LINES[l].e]}"><img src="${imgOf(l,0)}" alt=""><b>${LINES[l].n[0]}</b><small>${EL[LINES[l].e]}</small></button>`).join('')}</div>
+  <div class="starters">${[0,3,6].map(l=>`<button class="starter" data-l="${l}" style="--c:${COL[LINES[l].e]}"><img src="${imgOf(l,0)}" alt=""><b>${LINES[l].n[0]}</b><small><img class="eic" src="icons/${LINES[l].e}.webp" alt="">${EL[LINES[l].e]}</small></button>`).join('')}</div>
   <div class="note">Además te regalamos dos criaturas más para formar tu primer equipo de 3.</div>`;
   gt($('obT'),'¡Bienvenido a Criaturix!');
   o.onclick=e=>{const b=e.target.closest('.starter');if(!b)return;const l=+b.dataset.l;

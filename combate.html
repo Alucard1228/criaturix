@@ -209,6 +209,7 @@ button:disabled{opacity:.45;cursor:default}
  #ovs .cb,#ovs .btn{min-height:38px}
  .ctl{top:54px}
 }
+.eic{display:inline-block!important;width:1.25em!important;height:1.25em!important;max-width:none!important;vertical-align:-.28em;margin-right:3px;transform:none!important;filter:drop-shadow(0 1px 1px #000a)!important;animation:none!important}
 </style>
 </head>
 <body>
@@ -316,7 +317,7 @@ const imgOf=G.imgOf;
 const FXN=['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws','plant_lotus','plant_roots','plant_poison','plant_whip',
  'elec_claw','elec_bolt','elec_storm','earth_rocks','earth_wall','earth_crack','earth_fist','ice_jaws','ice_shard','ice_tornado','ice_block','light_star','light_halo','light_sun','shadow_claw','shadow_curse','shadow_stream','shadow_eclipse'];
 const pre=[];const ld=s=>{const i=new Image();i.src=s;pre.push(i);};
-for(const k in EL){for(let s=1;s<=4;s++)ld(`skills/${k}${s}.webp`);ld(`ghost/${k}.webp`);}
+for(const k in EL){for(let s=1;s<=4;s++)ld(`skills/${k}${s}.webp`);ld(`ghost/${k}.webp`);ld(`icons/${k}.webp`);}
 FXN.forEach(n=>ld(`fx/${n}.webp`));
 const who=u=>(u.side==='me'?'Tu ':'')+u.name+(u.side==='foe'?' rival':'');
 // c = criatura del jugador o rival generado {l,s,v,eq}
@@ -330,12 +331,12 @@ function newFoe(){loadMy();const n=my.length||1,avS=Math.round(my.reduce((m,x)=>
     const s=Math.max(0,Math.min(2,avS+(Math.random()<.15?(Math.random()<.5?-1:1):0))),v=Math.max(G.LMIN[s],Math.min(G.LMAX[s],Math.round((s===avS?avV:G.LMAX[s]-2)+(Math.random()*4-2)+lg)));team.push({l,s,v,eq:{}});}
   foe={name:FOES[Math.floor(Math.random()*FOES.length)],team};}
 let slot=0;
-function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span>${esc(LINES[m.l].n[m.s])} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
-  $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span>${esc(LINES[m.l].n[m.s])} · ${m.v}</span></div>`).join('');
+function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc(LINES[m.l].n[m.s])} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
+  $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc(LINES[m.l].n[m.s])} · ${m.v}</span></div>`).join('');
   const e=G.energy();$('go').innerHTML=e>0?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'Sin energía';}
 function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
-  $('pgrid').innerHTML=G.S.cr.filter(c=>!G.busy(c.i)).map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small>${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
+  $('pgrid').innerHTML=G.S.cr.filter(c=>!G.busy(c.i)).map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
 // escala toda la escena para que quepa entera en la ventana, sin mover nada de sitio
 function fit(){const k=Math.min(innerWidth/430,innerHeight/765);scr.style.setProperty('--k',k);SC=k;}
 let SC=1;addEventListener('resize',fit);
@@ -349,7 +350,7 @@ function setup(){
   units=[];my.forEach((m,i)=>units.push(mk(m,'me',i)));foe.team.forEach((t,i)=>units.push(mk(t,'foe',i)));drawPick();
   units.forEach(u=>{const [x,b]=POS[u.side][u.i],e=document.createElement('div');
     e.className='unit '+u.side;e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=HGT[u.s]+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
-    e.innerHTML=`<div class="hp"><b><span class="dot" style="background:${COL[u.k]}"></span>${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
+    e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
     scr.appendChild(e);u.el=e;bar(u);});
   $('tr').innerHTML=esc(foe.name)+'<small>Equipo rojo</small>';$('myName').textContent=G.S.name||'Tú';$('vsFoe').textContent='contra '+foe.name;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
   $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');fit();

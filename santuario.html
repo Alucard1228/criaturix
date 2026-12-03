@@ -112,6 +112,7 @@ button:disabled{opacity:.5;cursor:default}
 }
 .note2{text-align:center;color:var(--mut);font-size:12px;margin:-4px 0 8px}
 .it.any{border-style:dashed}
+.eic{display:inline-block!important;width:1.25em!important;height:1.25em!important;max-width:none!important;vertical-align:-.28em;margin-right:3px;transform:none!important;filter:drop-shadow(0 1px 1px #000a)!important;animation:none!important}
 </style>
 </head>
 <body>
@@ -162,7 +163,7 @@ const S=()=>G.S;
 function sortIds(){const t=S().team;order=[...t.filter(i=>G.cr(i)),...S().cr.filter(c=>!t.includes(c.i)).sort((a,b)=>G.power(b)-G.power(a)).map(c=>c.i)];if(idx>=order.length)idx=0;}
 const cur=()=>G.cr(order[idx]);
 function render(){const c=cur();if(!c)return;const L=G.LINES[c.l],k=L.e;
-  gt($('nm'),L.n[c.s]);$('sub').textContent=`${G.EL[k]} · ${G.STAGE[c.s]} · Nv ${c.v}${G.busy(c.i)?' · 🗺️ De expedición':''}`;gt($('pow'),G.power(c).toLocaleString('es'));
+  gt($('nm'),L.n[c.s]);$('sub').innerHTML=`<img class="eic" src="icons/${k}.webp" alt="">${G.EL[k]} · ${G.STAGE[c.s]} · Nv ${c.v}${G.busy(c.i)?' · 🗺️ De expedición':''}`;gt($('pow'),G.power(c).toLocaleString('es'));
   const inT=S().team.includes(c.i);$('teamB').className='team'+(inT?' on':'');$('teamB').textContent=inT?'★ En tu equipo':'☆ Añadir al equipo';
   $('cimg').src=G.imgOf(c.l,c.s);$('cimg').style.height=SC[c.s]*100+'%';$('cimg').alt=L.n[c.s];
   const s=G.stats(c);$('stats').innerHTML=[['Vida',s.hp],['Ataque',s.atk],['Defensa',s.def],['Velocidad',s.spd]].map(([n,v])=>`<span>${v}<small>${n}</small></span>`).join('');
@@ -207,8 +208,8 @@ $('slots').onclick=e=>{const b=e.target.closest('.slot');if(b&&cur().eq&&cur().e
 $('inv').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const id=+b.dataset.i,c=cur(),x=G.item(id);if(c.eq&&c.eq[x.t]===id)G.unequip(c.i,x.t);else G.equip(c.i,id);G.haptic('light');drawItems();};
 // colección
 function drawCol(){gt($('colT'),`Colección ${S().cr.length}/51`);const have=new Map(S().cr.map(c=>[c.l,c]));
-  $('col').innerHTML=G.LINES.map((L,l)=>{const c=have.get(l);return c?`<button class="cc${order[idx]===c.i?' cur':''}" data-i="${c.i}" style="--c:${G.COL[L.e]}">${S().team.includes(c.i)?'<span class="st">★</span>':''}<img src="${G.imgOf(l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small>${G.EL[L.e]} · Nv ${c.v}</small></button>`
-    :`<div class="cc lock" style="--c:${G.COL[L.e]}"><img src="${G.imgOf(l,0)}" alt=""><b>???</b><small>${G.EL[L.e]}</small></div>`}).join('');}
+  $('col').innerHTML=G.LINES.map((L,l)=>{const c=have.get(l);return c?`<button class="cc${order[idx]===c.i?' cur':''}" data-i="${c.i}" style="--c:${G.COL[L.e]}">${S().team.includes(c.i)?'<span class="st">★</span>':''}<img src="${G.imgOf(l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${G.EL[L.e]} · Nv ${c.v}</small></button>`
+    :`<div class="cc lock" style="--c:${G.COL[L.e]}"><img src="${G.imgOf(l,0)}" alt=""><b>???</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${G.EL[L.e]}</small></div>`}).join('');}
 $('colB').onclick=()=>{drawCol();$('shCol').hidden=false;};
 $('colC').onclick=()=>{$('shCol').hidden=true;};
 $('col').onclick=e=>{const b=e.target.closest('button.cc');if(!b)return;sortIds();idx=Math.max(0,order.indexOf(+b.dataset.i));$('shCol').hidden=true;render();};
