@@ -254,7 +254,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  // estadísticas reales de una criatura (nivel, fase, rol, objetos)
  stats(c){const L=LINES[c.l],b=BASE[L.e],r=ROLE[L.r],m=SMUL[c.s]*(1+(c.v-LMIN[c.s])*.035);
    const eq=c.eq||{},ru=G.item(eq.rune),ob=G.item(eq.orb),pe=G.item(eq.pet);
-   const bI=x=>x?(x.e==='any'?ANY_I:IBON[x.r]):0,ka=1+bI(ru),kd=1+bI(ob),ks=1+(pe?(pe.e==='any'?ANY_P:PBON[pe.r]):0);
+   const bI=x=>x?(x.e==='any'?ANY_I:IBON[x.r]):0,ka=1+bI(ru),kd=1+bI(ob),ks=1+(pe?G.petBonus(pe):0);
    return{hp:Math.round(b.hp*r.hp*m*kd),atk:Math.round(b.atk*r.atk*m*ka),def:Math.round(b.def*r.def*m*kd),spd:Math.round(b.spd*r.spd*m*ks)};},
  power(c){const s=G.stats(c);return Math.round(s.hp*.6+s.atk*4+s.def*3+s.spd*2.5);},
  lvlCost(c){return 30+c.v*20},
@@ -274,7 +274,19 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  randRarity(w){w=w||[60,25,10,4,1];let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((x-=w[i])<0)return i;}return 0;},
  league(t){t=t??S.tro;let i=0;LEAGUE.forEach((L,j)=>{if(t>=L.m)i=j;});return i;},
  // premios al terminar un combate; devuelve la lista para mostrarla
+ // ---- mascotas: suben de nivel (1-10) y evolucionan a la rareza siguiente ----
+ petBonus(it){if(it.e==='any')return ANY_P;const lv=it.lv||1,b=PBON[it.r],n=PBON[Math.min(4,it.r+1)];return b+(n-b)*.5*(lv-1)/9;},
+ petNeed(it){return 20+10*(it.lv||1)},
+ addPetXp(it,x){if(!it||it.t!=='pet'||it.e==='any')return 0;it.lv=it.lv||1;it.xp=(it.xp||0)+x;let up=0;while(it.lv<10&&it.xp>=G.petNeed(it)){it.xp-=G.petNeed(it);it.lv++;up++;}if(it.lv>=10)it.xp=0;return up;},
+ petEvoCost(it){return[300,800,2000,5000][it.r]},
+ petCopies(it){return S.items.filter(x=>x.i!==it.i&&x.t==='pet'&&x.e===it.e&&x.r===it.r)},
+ petEvo(it){if(it.e==='any'||it.r>=4)return null;const cps=G.petCopies(it).length,need=(it.lv||1)>=10?1:2;return{need,have:cps,cost:G.petEvoCost(it),ok:cps>=need&&S.coins>=G.petEvoCost(it)};},
+ evolvePet(id){const it=G.item(id),q=it&&G.petEvo(it);if(!q||!q.ok)return false;
+   const cps=G.petCopies(it).sort((a,b)=>(S.cr.some(c=>c.eq&&c.eq.pet===a.i))-(S.cr.some(c=>c.eq&&c.eq.pet===b.i))||(a.lv||1)-(b.lv||1)).slice(0,q.need);
+   cps.forEach(x=>{S.cr.forEach(c=>{if(c.eq&&c.eq.pet===x.i)delete c.eq.pet;});S.items=S.items.filter(y=>y.i!==x.i);});
+   S.coins-=q.cost;it.r++;it.lv=1;it.xp=0;G.save();return true;},
  reward(win){S.games++;const out=[];const lg=G.league();
+   {const px=win?15:6;let ups=0;S.team.forEach(id=>{const c=G.cr(id),pe=c&&c.eq&&G.item(c.eq.pet);if(pe)ups+=G.addPetXp(pe,px);});if(ups)out.push(`¡${ups===1?'Una mascota sube':ups+' mascotas suben'} de nivel!`);}
    if(win){S.wins++;const t=18+rnd(5),c=60+rnd(41)+lg*20,f=3+rnd(4);S.tro+=t;S.coins+=c;S.frags+=f;out.push(`+${t} trofeos`,`+${c} monedas`,`+${f} fragmentos`);
      if(Math.random()<.5){S.gems+=2;out.push('+2 gemas');}
      if(Math.random()<.35){const any=Math.random()<.5,it=G.addItem(pick(['rune','orb','pet']),any?'any':pick(Object.keys(EL)),any?0:G.randRarity([70,24,5,1,0]));out.push(any?itemName(it):`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`);}
@@ -346,6 +358,7 @@ $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retu
   renderShop();};
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
   let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
+G.reveal=(...a)=>reveal(...a);
 function reveal(src,col,what,rar,sub){const o=$('ovReveal');o.hidden=false;o.style.setProperty('--g',col);G.haptic('heavy');
   o.innerHTML=`<img src="${src}" alt=""><div class="rar" style="color:${col}">${esc(rar)}</div><span class="gt" id="rvW" style="font-size:28px"></span><div class="note">${esc(sub||'')}</div><button class="btn" id="rvOk">¡Genial!</button>`;
   gt($('rvW'),what);$('rvOk').onclick=()=>{o.hidden=true;};}
@@ -387,7 +400,7 @@ $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     const go=()=>{S.exp.slots[i]={cid:c.i,z:S.exp.zones[i],h:expPick.h,start:Date.now()};S.team=S.team.filter(t=>t!==c.i);G.save();G.haptic('medium');renderExp();toast(`${LINES[c.l].n[c.s]} sale de expedición`);};
     if(S.team.includes(c.i)&&S.team.length<=1){toast('Es tu única criatura del equipo: añade otra antes');return;}
     go();return;}
-  if(b.dataset.claim!=null){const i=+b.dataset.claim,x=S.exp.slots[i],c=G.cr(x.cid),g=expGain(x.z,x.h,c);S.coins+=g.coins;S.frags+=g.frags;
+  if(b.dataset.claim!=null){const i=+b.dataset.claim,x=S.exp.slots[i],c=G.cr(x.cid),g=expGain(x.z,x.h,c);if(c.eq&&c.eq.pet)G.addPetXp(G.item(c.eq.pet),6*x.h);S.coins+=g.coins;S.frags+=g.frags;
     const extra=[];const pi=x.h===6?.3:x.h===4?.15:.05;
     if(Math.random()<pi||(x.h===2&&Math.random()<.2)){const any=x.h===2||Math.random()<.3,it=G.addItem(pick(['rune','orb','pet']),any?'any':(Math.random()<.6?x.z:pick(Object.keys(EL))),any?0:G.randRarity(x.h===6?[50,32,14,4,0]:[65,27,7,1,0]));extra.push({it});}
     const cc=x.h===6?.06:x.h===4?.02:0;if(Math.random()<cc){S.crystals++;extra.push({cry:1});}
