@@ -260,26 +260,26 @@ function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+
   const list=S().items.filter(x=>(fEl==='all'||(fEl==='mine'?canUse(x,c):x.e===fEl))&&(fRa<0||(x.e!=='any'&&x.r===fRa)||(fRa===0&&x.e==='any'))&&(fTy==='all'||x.t===fTy))
     .sort((a,b)=>canUse(b,c)-canUse(a,c)||(a.e==='any')-(b.e==='any')||b.r-a.r||a.t.localeCompare(b.t));
   $('shN').textContent=`${list.length} de ${S().items.length} objetos`;
-  $('inv').innerHTML=list.length?list.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i),ok=canUse(x,c);return`<button class="it${own&&own.i===c.i?' on':''}${x.e==='any'?' any':''}${ok?'':' no'}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.itemName(x)}"><img src="${G.itemImg(x)}" alt="">${x.e!=='any'?`<img class="el" src="icons/${x.e}.webp" alt="">`:''}${x.t==='pet'&&x.e!=='any'?`<span class="lv">Nv ${x.lv||1}</span>`:''}${own&&own.i!==c.i?`<small>en ${esc(G.LINES[own.l].n[own.s])}</small>`:''}</button>`}).join('')
+  $('inv').innerHTML=list.length?list.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i),ok=canUse(x,c);return`<button class="it${own&&own.i===c.i?' on':''}${x.e==='any'?' any':''}${ok?'':' no'}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.itemName(x)}"><img src="${G.itemImg(x)}" alt="">${x.e!=='any'?`<img class="el" src="icons/${x.e}.webp" alt="">`:''}${x.e!=='any'?`<span class="lv">Nv ${x.lv||1}</span>`:''}${own&&own.i!==c.i?`<small>en ${esc(G.LINES[own.l].n[own.s])}</small>`:''}</button>`}).join('')
     :`<div class="empty">No tienes objetos con estos filtros.<br>Consíguelos en combates, expediciones y la Tienda.</div>`;}
 function showInfo(id){const c=cur(),x=G.item(id);if(!x)return;sel=id;const ok=canUse(x,c),on=c.eq&&c.eq[x.t]===id,own=S().cr.find(o=>o.eq&&o.eq[x.t]===id);
   const box=$('info');box.style.setProperty('--rc',G.RCOL[x.r]);$('iImg').src=G.itemImg(x);$('iName').textContent=G.itemName(x);$('iRar').textContent=G.rarName(x);
-  const pct=x.t==='pet'?G.petBonus(x):x.e==='any'?G.ANY_I:G.IBON[x.r],eff={rune:'ataque',orb:'vida y defensa',pet:'velocidad'}[x.t];
+  const pct=G.itemBonus(x),eff={rune:'ataque',orb:'vida y defensa',pet:'velocidad'}[x.t];
   $('iEff').textContent=`+${Math.round(pct*1000)/10} % de ${eff}`;
   $('iCr').innerHTML=`<img src="${G.imgOf(c.l,c.s)}" alt="">${esc(G.LINES[c.l].n[c.s])} · Nv ${c.v}`;
   const now=G.stats(c),aft=ok?G.stats({...c,eq:{...(c.eq||{}),[x.t]:id}}):now;
   $('iTab').innerHTML=[['Vida','hp'],['Ataque','atk'],['Defensa','def'],['Velocidad','spd']].map(([n,k2])=>{const d=aft[k2]-now[k2];return`<tr><td>${n}</td><td>${now[k2]}</td><td class="${d>0?'up':d<0?'dn':''}">${aft[k2]}${d?` (${d>0?'+':''}${d})`:''}</td></tr>`}).join('')
     +(()=>{const p0=G.power(c),p1=ok?G.power({...c,eq:{...(c.eq||{}),[x.t]:id}}):p0,d=p1-p0;return`<tr><td>Poder</td><td>${p0}</td><td class="${d>0?'up':d<0?'dn':''}">${p1}${d?` (${d>0?'+':''}${d})`:''}</td></tr>`})();
   $('iWarn').textContent=!ok?`Solo lo pueden llevar criaturas de ${G.EL[x.e]}.`:own&&own.i!==c.i?`Ahora lo lleva ${G.LINES[own.l].n[own.s]}: si lo equipas, se lo quitas.`:'';
-  const pe=$('pEv'),q=x.t==='pet'?G.petEvo(x):null;
-  if(x.t==='pet'&&x.e!=='any'){const lv=x.lv||1,need=G.petNeed(x);pe.hidden=false;
-    pe.innerHTML=`<div class="row2"><span>🐾 Nivel ${lv}/10</span><span>${lv<10?`${x.xp||0}/${need} exp`:'¡Nivel máximo!'}</span></div><div class="xb"><i style="width:${lv<10?Math.round((x.xp||0)/need*100):100}%"></i></div>`+
-     (q?`<p>Evolucionar a <b style="color:${G.RCOL[x.r+1]}">${G.RAR[x.r+1]}</b>: ${lv>=10?'':'llega a Nv 10 con 1 repetida, o '}<b class="${q.have>=q.need?'ok':'no'}">${q.need} ${q.need===1?'repetida':'repetidas'} (tienes ${q.have})</b> · <b class="${G.S.coins>=q.cost?'ok':'no'}">💰 ${q.cost}</b></p><button class="btn evo" id="pGo" ${q.ok?'':'disabled'}>✨ Evolucionar mascota</button>`
-      :`<p>${x.r>=4?'Ya es legendaria: la máxima rareza.':''}</p>`)+`<p style="margin-bottom:0">Gana experiencia en combates (si su criatura está en el equipo) y en expediciones.</p>`;}
+  const pe=$('pEv'),q=G.itemEvo(x),ico={rune:'🪨',orb:'🔮',pet:'🐾'}[x.t];
+  if(x.e!=='any'){const lv=x.lv||1,cap=G.CAP[x.r],need=G.itNeed(x),full=lv>=cap;pe.hidden=false;
+    pe.innerHTML=`<div class="row2"><span>${ico} Nivel ${lv}/${cap}${x.r<4?` <small style="color:var(--mut)">(máx. 30)</small>`:''}</span><span>${full?(x.r<4?'¡Lista para evolucionar!':'¡Nivel máximo!'):`${x.xp||0}/${need} exp`}</span></div><div class="xb"><i style="width:${full?100:Math.round((x.xp||0)/need*100)}%"></i></div>`+
+     (q?`<p>Evolucionar a <b style="color:${G.RCOL[x.r+1]}">${G.RAR[x.r+1]}</b> (sube el tope a Nv ${G.CAP[x.r+1]}): ${full?'':`llega a Nv ${cap} y usa 1 repetida, o `}<b class="${q.have>=q.need?'ok':'no'}">${q.need} ${q.need===1?'repetida':'repetidas'} (tienes ${q.have})</b> · <b class="${G.S.coins>=q.cost?'ok':'no'}">💰 ${q.cost}</b></p><button class="btn evo" id="pGo" ${q.ok?'':'disabled'}>✨ Evolucionar</button>`
+      :`<p>Ya es legendario: la máxima rareza.</p>`)+`<p style="margin-bottom:0">Gana experiencia en combates (si su criatura está en el equipo) y en expediciones. Al evolucionar conserva su nivel.</p>`;}
   else pe.hidden=true;
   const g=$('iGo');g.disabled=!ok;g.textContent=on?'Quitar':'Equipar';box.hidden=false;}
-$('pEv').onclick=e=>{if(e.target.id!=='pGo')return;const id=sel,x=G.item(id);if(!G.evolvePet(id))return;$('info').hidden=true;G.haptic('heavy');
-  G.reveal(G.itemImg(x),G.RCOL[x.r],'¡Tu mascota ha evolucionado!',G.RAR[x.r],'Ahora es más rápida y tiene un nuevo aspecto');drawItems();render();};
+$('pEv').onclick=e=>{if(e.target.id!=='pGo')return;const id=sel,x=G.item(id);if(!G.evolveItem(id))return;$('info').hidden=true;G.haptic('heavy');
+  G.reveal(G.itemImg(x),G.RCOL[x.r],`¡${G.ITEM[x.t]} evolucionada!`,G.RAR[x.r],`Nuevo aspecto, más poder y nivel máximo ${G.CAP[x.r]}`);drawItems();render();};
 $('itB').onclick=()=>{fEl='mine';fRa=-1;fTy='all';drawItems();$('shItems').hidden=false;};
 $('shC').onclick=()=>{$('shItems').hidden=true;render();};
 $('slots').onclick=e=>{const b=e.target.closest('.slot');if(!b)return;const id=cur().eq&&cur().eq[b.dataset.t];if(id)showInfo(id);else{fTy=b.dataset.t;fEl='mine';drawItems();}};
