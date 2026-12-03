@@ -30,9 +30,10 @@ button:disabled{opacity:.45;cursor:default}
 .page{overflow:auto;padding:14px 12px 20px}
 nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(var(--n),1fr);background:linear-gradient(#4a2f1c,#22140c);border-top:3px solid #1a0d06;padding-bottom:env(safe-area-inset-bottom);transition:margin .3s}
 nav.hide{margin-bottom:-90px}
-nav button{min-height:min(62px,8.5vh);display:grid;justify-items:center;align-content:center;gap:1px;font:600 12px Fredoka;color:var(--mut);position:relative}
+nav button{min-height:min(62px,8.5vh);display:grid;justify-items:center;align-content:center;gap:1px;font:600 11px Fredoka;color:var(--mut);position:relative}
 nav button b{font-size:24px;line-height:1;filter:grayscale(.6) brightness(.85);transition:transform .2s}
 nav button.on{color:#fff}
+nav button[hidden]{display:none}
 nav button.on b{filter:none;transform:translateY(-3px) scale(1.15)}
 nav button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:5px;height:3px;border-radius:3px;background:var(--gold);box-shadow:0 0 8px var(--gold)}
 nav .dot{position:absolute;top:8px;right:28%;width:10px;height:10px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 0 2px #1a0d06}
@@ -84,6 +85,25 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .rng{width:100%;accent-color:#ffb21e}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;padding:6px 0}
 .tg input{width:22px;height:22px;accent-color:#ffb21e}
+
+.zone{position:relative;overflow:hidden}
+.zone::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,var(--zc) 0,#0000 55%);opacity:.35;pointer-events:none}
+.zhead{display:flex;align-items:center;gap:10px;margin-bottom:8px;position:relative}
+.zhead img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 0 8px var(--zc))}
+.zhead small{display:block;color:var(--mut);font-size:12px}
+.durs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;position:relative}
+.dur{display:grid;gap:1px;justify-items:center;padding:7px 3px;border-radius:12px;background:#1a0d06;border:2px solid var(--line);font-weight:600}
+.dur b{font-family:"Lilita One";font-weight:400;font-size:18px;color:var(--gold)}
+.dur small{font-size:11px;color:var(--mut);line-height:1.25;text-align:center}
+.act{display:flex;gap:10px;align-items:center;position:relative}
+.act img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 3px 3px #0008)}
+.act .bar{height:12px}
+.act .tm{font-weight:600;font-size:14px;margin-top:4px}
+.lock{opacity:.6;text-align:center;padding:16px 8px}
+.pickc{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;overflow:auto;max-height:62vh;padding:2px}
+.pc{display:grid;justify-items:center;padding:6px 3px;border-radius:12px;background:#2c1a10;border:2px solid var(--c)}
+.pc img{width:100%;height:64px;object-fit:contain}.pc b{font-size:12px}.pc small{font-size:11px;color:var(--mut)}
+.pc.off{opacity:.35;filter:grayscale(1)}
 </style>
 </head>
 <body>
@@ -97,13 +117,15 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
   <div class="views">
     <div class="view on" id="vSant"><iframe id="fSant" title="Santuario" src="about:blank"></iframe></div>
     <div class="view" id="vComb"><iframe id="fComb" title="Combate" src="about:blank"></iframe></div>
+    <div class="view page" id="vExp"></div>
     <div class="view page" id="vShop"></div>
     <div class="view page" id="vRank"></div>
     <div class="view page" id="vAdm"></div>
   </div>
-  <nav id="nav" style="--n:4">
+  <nav id="nav" style="--n:5">
     <button class="on" data-v="vSant"><b>🏛️</b>Santuario</button>
     <button data-v="vComb"><b>⚔️</b>Combate</button>
+    <button data-v="vExp"><b>🗺️</b>Expedición<span class="dot" id="expDot" hidden></span></button>
     <button data-v="vShop"><b>🛒</b>Tienda<span class="dot" id="shopDot" hidden></span></button>
     <button data-v="vRank"><b>🏆</b>Ranking</button>
     <button data-v="vAdm" id="admBtn" hidden><b>🛠️</b>Admin</button>
@@ -156,7 +178,7 @@ const store={
    else{try{localStorage.setItem(KEY,s);}catch(x){}}}};
 
 let S=null,saveT=0;
-function fresh(){return{v:1,coins:300,gems:60,crystals:0,frags:10,tro:0,en:EN_MAX,enTs:Date.now(),cr:[],items:[],team:[],nid:1,daily:'',streak:0,wins:0,games:0,name:''};}
+function fresh(){return{exp:null,v:1,coins:300,gems:60,crystals:0,frags:10,tro:0,en:EN_MAX,enTs:Date.now(),cr:[],items:[],team:[],nid:1,daily:'',streak:0,wins:0,games:0,name:''};}
 const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX,imgOf,itemImg,inTG,
  get S(){return S},
  save(){clearTimeout(saveT);saveT=setTimeout(()=>store.set(S),400);hud();},
@@ -168,17 +190,18 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
    const ka=1+(ru?IBON[ru.r]:0),kd=1+(ob?IBON[ob.r]:0),ks=1+(pe?PBON[pe.r]:0);
    return{hp:Math.round(b.hp*r.hp*m*kd),atk:Math.round(b.atk*r.atk*m*ka),def:Math.round(b.def*r.def*m*kd),spd:Math.round(b.spd*r.spd*m*ks)};},
  power(c){const s=G.stats(c);return Math.round(s.hp*.6+s.atk*4+s.def*3+s.spd*2.5);},
- lvlCost(c){return 20+c.v*15},
+ lvlCost(c){return 30+c.v*20},
  canLevel(c){return c.v<LMAX[c.s]&&S.coins>=G.lvlCost(c)},
  levelUp(id){const c=G.cr(id);if(!c||!G.canLevel(c))return false;S.coins-=G.lvlCost(c);c.v++;G.save();return true;},
- evoReq(c){return c.s===0?{v:15,frags:20,coins:300,crystals:0}:c.s===1?{v:30,frags:60,coins:1000,crystals:1}:null},
+ evoReq(c){return c.s===0?{v:15,frags:40,coins:500,crystals:0}:c.s===1?{v:30,frags:120,coins:1500,crystals:1}:null},
  canEvolve(c){const q=G.evoReq(c);return!!q&&c.v>=q.v&&S.frags>=q.frags&&S.coins>=q.coins&&S.crystals>=q.crystals},
  evolve(id){const c=G.cr(id);if(!c||!G.canEvolve(c))return false;const q=G.evoReq(c);S.frags-=q.frags;S.coins-=q.coins;S.crystals-=q.crystals;c.s++;G.save();return true;},
  equip(cid,itemId){const c=G.cr(cid),it=G.item(itemId);if(!c||!it)return;S.cr.forEach(o=>{if(o.eq&&o.eq[it.t]===itemId)delete o.eq[it.t];});c.eq=c.eq||{};c.eq[it.t]=itemId;G.save();},
  unequip(cid,t){const c=G.cr(cid);if(c&&c.eq){delete c.eq[t];G.save();}},
  energy(){const now=Date.now();if(S.en<EN_MAX){const g=Math.floor((now-S.enTs)/EN_MS);if(g>0){S.en=Math.min(EN_MAX,S.en+g);S.enTs=S.en>=EN_MAX?now:S.enTs+g*EN_MS;}}else S.enTs=now;return S.en;},
  useEnergy(){if(S.adm&&S.freeEn)return true;if(G.energy()<1)return false;if(S.en===EN_MAX)S.enTs=Date.now();S.en--;G.save();return true;},
- setTeam(ids){S.team=ids.slice(0,3);G.save();},
+ setTeam(ids){S.team=ids.filter(i=>!G.busy(i)).slice(0,3);G.save();},
+ busy(id){return!!(S.exp&&S.exp.slots.some(x=>x&&x.cid===id));},
  addItem(t,e,r){const it={i:S.nid++,t,e,r};S.items.push(it);return it;},
  addCreature(l,s,v){const c={i:S.nid++,l,s:s||0,v:v||1,eq:{}};S.cr.push(c);return c;},
  randRarity(w){w=w||[60,25,10,4,1];let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((x-=w[i])<0)return i;}return 0;},
@@ -213,7 +236,7 @@ const loaded={};
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
-  if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();
+  if(v==='vExp')renderExp();if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -259,6 +282,53 @@ function reveal(src,col,what,rar,sub){const o=$('ovReveal');o.hidden=false;o.sty
   o.innerHTML=`<img src="${src}" alt=""><div class="rar" style="color:${col}">${esc(rar)}</div><span class="gt" id="rvW" style="font-size:28px"></span><div class="note">${esc(sub||'')}</div><button class="btn" id="rvOk">¡Genial!</button>`;
   gt($('rvW'),what);$('rvOk').onclick=()=>{o.hidden=true;};}
 
+// ---------- expediciones: misiones pasivas de 2, 4 o 6 horas ----------
+const ZONES={fire:'Volcán Rugiente',water:'Cueva Marina',plant:'Bosque Susurrante',elec:'Torre de la Tormenta',earth:'Minas de Cristal',ice:'Picos Helados',light:'Templo del Alba',shadow:'Ruinas Sombrías'};
+const ZIMG={fire:'sets/fire_orb3.webp',water:'sets/water_orb3.webp',plant:'sets/plant_orb3.webp',elec:'sets/elec_orb3.webp',earth:'sets/earth_orb3.webp',ice:'sets/ice_orb3.webp',light:'sets/light_orb3.webp',shadow:'sets/shadow_orb3.webp'};
+const DURS=[2,4,6],SMB=[1,1.25,1.5];
+function expInit(){if(!S.exp)S.exp={slots:[null,null,null],zones:[]};while(S.exp.zones.length<3)S.exp.zones.push(pick(Object.keys(EL)));}
+const expSlots=()=>G.league()>=1?3:2;   // la 3.ª expedición se desbloquea en liga Plata
+function expGain(z,h,c){const L=LINES[c.l],m=SMB[c.s]*(1+c.v/100)*(L.e===z?1.3:1);return{coins:Math.round(55*h*m),frags:Math.round(1.5*h*m)};}
+function expLeft(x){return Math.max(0,x.start+x.h*3600e3-Date.now());}
+const fmt=ms=>{const m=Math.ceil(ms/60e3),h=Math.floor(m/60);return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m} min`;};
+let expPick=null;
+function renderExp(){expInit();const v=$('vExp'),n=expSlots();
+  v.innerHTML=`<h2 class="gt" id="exT"></h2><p class="note" style="margin:-6px 0 10px">Manda criaturas a explorar. Vuelven con recompensas aunque no estés jugando.</p>`+
+  [0,1,2].map(i=>{const x=S.exp.slots[i],z=S.exp.zones[i];
+    if(i>=n)return`<div class="card lock">🔒 Tercera expedición<br><small>Se desbloquea al llegar a liga Plata (300 trofeos)</small></div>`;
+    if(x){const c=G.cr(x.cid),left=expLeft(x),done=left<=0,pct=100-left/(x.h*3600e3)*100,g=expGain(x.z,x.h,c);
+      return`<div class="card zone" style="--zc:${COL[x.z]}"><div class="zhead"><img src="${ZIMG[x.z]}" alt=""><div><h3>${ZONES[x.z]}</h3><small>Expedición de ${x.h} horas</small></div></div>
+      <div class="act"><img src="${imgOf(c.l,c.s)}" alt=""><div style="flex:1"><b>${esc(LINES[c.l].n[c.s])}</b><div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="tm">${done?'¡Ha vuelto!':'Vuelve en '+fmt(left)}</div><small class="note" style="text-align:left;display:block">💰 ${g.coins} · 🧩 ${g.frags}${x.h>=4?' · y a veces un objeto':''}</small></div></div>
+      ${done?`<button class="btn" style="width:100%;margin-top:10px" data-claim="${i}">¡Recoger recompensas!</button>`:
+      `<div class="grid2" style="margin-top:10px"><button class="btn alt" data-ad="${i}">📺 −30 min</button><button class="btn blue" data-rush="${i}">💎 ${rushCost(x)} · Ya</button></div>`}</div>`;}
+    return`<div class="card zone" style="--zc:${COL[z]}"><div class="zhead"><img src="${ZIMG[z]}" alt=""><div><h3>${ZONES[z]}</h3><small>Las criaturas de ${EL[z]} traen un 30 % más aquí</small></div></div>
+     <div class="durs">${DURS.map(h=>`<button class="dur" data-go="${i}" data-h="${h}"><b>${h} h</b><small>${h===2?'Monedas y fragmentos':h===4?'+ objeto a veces':'+ objeto o cristal a veces'}</small></button>`).join('')}</div></div>`;}).join('')
+  +`<div class="ov" id="ovExp" hidden><span class="gt" id="exP" style="font-size:26px"></span><div class="pickc" id="exList"></div><button class="btn alt" id="exX">Cancelar</button></div>`;
+  gt($('exT'),'Expediciones');}
+const rushCost=x=>Math.max(3,Math.ceil(expLeft(x)/60e3/12));
+function expTick(){if(!S||!S.exp)return;const ready=S.exp.slots.some(x=>x&&expLeft(x)<=0);$('expDot').hidden=!ready;
+  if(document.querySelector('#vExp.on')&&$('ovExp')&&$('ovExp').hidden)renderExp();}
+setInterval(expTick,20e3);
+$('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go!=null){expPick={i:+b.dataset.go,h:+b.dataset.h};const z=S.exp.zones[expPick.i],o=$('ovExp');o.hidden=false;gt($('exP'),`¿Quién va ${expPick.h} h?`);
+    const list=[...S.cr].sort((a,b2)=>(LINES[b2.l].e===z)-(LINES[a.l].e===z)||G.power(b2)-G.power(a));
+    $('exList').innerHTML=list.map(c=>{const busy=G.busy(c.i),g=expGain(z,expPick.h,c);return`<button class="pc${busy?' off':''}" data-c="${c.i}" ${busy?'disabled':''} style="--c:${COL[LINES[c.l].e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(LINES[c.l].n[c.s])}</b><small>${busy?'Ya está fuera':`💰${g.coins} · 🧩${g.frags}`}</small></button>`}).join('');return;}
+  if(b.id==='exX'){$('ovExp').hidden=true;return;}
+  if(b.dataset.c){const c=G.cr(+b.dataset.c),i=expPick.i;
+    const go=()=>{S.exp.slots[i]={cid:c.i,z:S.exp.zones[i],h:expPick.h,start:Date.now()};S.team=S.team.filter(t=>t!==c.i);G.save();G.haptic('medium');renderExp();toast(`${LINES[c.l].n[c.s]} sale de expedición`);};
+    if(S.team.includes(c.i)&&S.team.length<=1){toast('Es tu única criatura del equipo: añade otra antes');return;}
+    go();return;}
+  if(b.dataset.claim!=null){const i=+b.dataset.claim,x=S.exp.slots[i],c=G.cr(x.cid),g=expGain(x.z,x.h,c);S.coins+=g.coins;S.frags+=g.frags;
+    const extra=[];const pi=x.h===6?.3:x.h===4?.15:.05;
+    if(Math.random()<pi){const it=G.addItem(pick(['rune','orb','pet']),Math.random()<.6?x.z:pick(Object.keys(EL)),G.randRarity(x.h===6?[50,32,14,4,0]:[65,27,7,1,0]));extra.push({it});}
+    const cc=x.h===6?.06:x.h===4?.02:0;if(Math.random()<cc){S.crystals++;extra.push({cry:1});}
+    S.exp.slots[i]=null;S.exp.zones[i]=pick(Object.keys(EL));if(!S.team.length)S.team=[c.i];G.save();renderExp();expTick();
+    const ex=extra.find(e=>e.it);if(ex)reveal(itemImg(ex.it),RCOL[ex.it.r],`${ITEM[ex.it.t]} de ${EL[ex.it.e]}`,RAR[ex.it.r],`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal':''}`);
+    else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],`¡${LINES[c.l].n[c.s]} ha vuelto!`,ZONES[x.z],`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal de evolución':''}`);return;}
+  if(b.dataset.rush!=null){const x=S.exp.slots[+b.dataset.rush],c=rushCost(x);if(S.gems<c){toast('No tienes gemas suficientes');return;}S.gems-=c;x.start=Date.now()-x.h*3600e3;G.save();renderExp();expTick();return;}
+  if(b.dataset.ad!=null){const x=S.exp.slots[+b.dataset.ad];adFake(()=>{x.start-=30*60e3;G.save();renderExp();expTick();});return;}});
+
 // ---------- ranking ----------
 const BOTS=['Kaito_99','LunaMaster','Rex del Norte','SombraZ','Mika_Pro','ElDragón77','Nerea_GG','TitoBoom','Valkiria','Zeta','Pixelito','Draco_Rey','Aitana','MrFénix','Nova','Gael_7','Iris','Tormenta','Bruno','Kira'];
 function botsFor(){let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;return BOTS.map(n=>({n,t:Math.round(Math.max(0,S.tro+(r()-.45)*600+(r()<.15?900:0)))}));}
@@ -291,14 +361,14 @@ const PIN='1228';let taps=0,tapT=0;
 $('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
 $('pinX').onclick=()=>{$('ovPin').hidden=true;};
 $('pinOk').onclick=()=>{if($('pinI').value===PIN){S.adm=true;G.save();$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}else toast('PIN incorrecto');};
-function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?5:4);}
+function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?6:5);}
 let admSel=null;
 function renderAdm(){const v=$('vAdm');if(!S.adm){v.innerHTML='';return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
   <div class="card adm"><h3>Recursos</h3><div class="grid2">
    <button class="btn" data-a="coins">💰 +10.000</button><button class="btn" data-a="gems">💎 +1.000</button>
    <button class="btn" data-a="frags">🧩 +200 fragm.</button><button class="btn" data-a="cry">🔮 +10 cristales</button>
-   <button class="btn" data-a="en">⚡ Energía llena</button><button class="btn" data-a="tro">🏆 +500 trofeos</button></div>
+   <button class="btn" data-a="en">⚡ Energía llena</button><button class="btn" data-a="tro">🏆 +500 trofeos</button><button class="btn" data-a="expnow" style="grid-column:1/-1">🗺️ Terminar expediciones ya</button></div>
    <label class="tg">Combates sin gastar energía <input type="checkbox" id="admFree" ${S.freeEn?'checked':''}></label></div>
   <div class="card adm"><h3>Criaturas y objetos</h3><div class="grid2">
    <button class="btn" data-a="all">Todas las criaturas</button><button class="btn" data-a="max">Forma final Nv 50</button>
@@ -315,7 +385,7 @@ function renderAdm(){const v=$('vAdm');if(!S.adm){v.innerHTML='';return;}if(!G.c
 $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.closest('#admS')){const c=G.cr(admSel);c.s=+b.dataset.s;c.v=Math.max(G.LMIN[c.s],Math.min(G.LMAX[c.s],c.v));G.save();renderAdm();return;}
   const a=b.dataset.a;if(!a)return;
-  if(a==='coins')S.coins+=10000;if(a==='gems')S.gems+=1000;if(a==='frags')S.frags+=200;if(a==='cry')S.crystals+=10;if(a==='en'){S.en=EN_MAX;S.enTs=Date.now();}if(a==='tro')S.tro+=500;
+  if(a==='coins')S.coins+=10000;if(a==='gems')S.gems+=1000;if(a==='frags')S.frags+=200;if(a==='cry')S.crystals+=10;if(a==='en'){S.en=EN_MAX;S.enTs=Date.now();}if(a==='tro')S.tro+=500;if(a==='expnow'&&S.exp)S.exp.slots.forEach(x=>{if(x)x.start=Date.now()-x.h*3600e3;});
   if(a==='all'){const have=new Set(S.cr.map(c=>c.l));LINES.forEach((_,l)=>{if(!have.has(l))G.addCreature(l,0,1);});toast('51 criaturas: tienes las 17 líneas');}
   if(a==='max'){S.cr.forEach(c=>{c.s=2;c.v=50;});toast('Todas en forma final, nivel 50');}
   if(a==='cria'){S.cr.forEach(c=>{c.s=0;c.v=1;});}
@@ -330,7 +400,7 @@ $('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.targe
   if(e.target.id==='admFree'){S.freeEn=e.target.checked;G.save();}});
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
-function start(){hud();admUI();show('vSant');}
+function start(){expInit();hud();admUI();expTick();show('vSant');}
 store.get(v=>{S=v&&v.v===1?v:fresh();if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';
   if(!S.cr.length)onboarding();else start();});
 }

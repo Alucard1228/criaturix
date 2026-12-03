@@ -323,7 +323,7 @@ const who=u=>(u.side==='me'?'Tu ':'')+u.name+(u.side==='foe'?' rival':'');
 function mk(c,side,i){const L=LINES[c.l],k=L.e,st=G.stats(c);
   return{k,l:c.l,s:c.s,side,i,img:imgOf(c.l,c.s),name:L.n[c.s],lvl:c.v,hp:st.hp,max:st.hp,atk:st.atk,def:st.def,spd:st.spd+Math.floor(Math.random()*3),cd:[0,0,2,3],burn:0,poison:0,shield:0,stun:0,slow:0,curse:0,el:null};}
 const unlocked=(u,j)=>j<2||(j===2&&u.lvl>=20)||(j===3&&u.s===2);
-function loadMy(){my=G.S.team.map(i=>G.cr(i)).filter(Boolean);if(!my.length)my=G.S.cr.slice(0,3);}
+function loadMy(){my=G.S.team.map(i=>G.cr(i)).filter(c=>c&&!G.busy(c.i));if(!my.length)my=G.S.cr.filter(c=>!G.busy(c.i)).slice(0,3);}
 function newFoe(){loadMy();const n=my.length||1,avS=Math.round(my.reduce((m,x)=>m+x.s,0)/n),avV=my.reduce((m,x)=>m+x.v,0)/n,lg=G.league();
   const used=new Set(),team=[],idx=LINES.map((_,i)=>i).sort(()=>Math.random()-.5);
   for(const l of idx){if(team.length===3)break;if(used.has(LINES[l].e))continue;used.add(LINES[l].e);
@@ -335,7 +335,7 @@ function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m
   const e=G.energy();$('go').innerHTML=e>0?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'Sin energía';}
 function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
-  $('pgrid').innerHTML=G.S.cr.map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small>${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
+  $('pgrid').innerHTML=G.S.cr.filter(c=>!G.busy(c.i)).map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small>${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
 // escala toda la escena para que quepa entera en la ventana, sin mover nada de sitio
 function fit(){const k=Math.min(innerWidth/430,innerHeight/765);scr.style.setProperty('--k',k);SC=k;}
 let SC=1;addEventListener('resize',fit);
