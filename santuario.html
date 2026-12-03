@@ -110,6 +110,8 @@ button:disabled{opacity:.5;cursor:default}
  .plate h1.gt{font-size:22px}
  .colbtn{top:74px}
 }
+.note2{text-align:center;color:var(--mut);font-size:12px;margin:-4px 0 8px}
+.it.any{border-style:dashed}
 </style>
 </head>
 <body>
@@ -135,6 +137,7 @@ button:disabled{opacity:.5;cursor:default}
   </div>
   <div class="sheet" id="shItems" hidden>
     <h2 class="gt" id="shT"></h2>
+    <div class="note2" id="shN"></div>
     <div class="slots" id="slots"></div>
     <div class="inv" id="inv"></div>
     <button class="btn alt close" id="shC">Cerrar</button>
@@ -194,10 +197,10 @@ $('evB').onclick=()=>{const c=cur();if(busy||!G.canEvolve(c))return;busy=true;co
     const b=document.createElement('div');b.className='banner gt';gt(b,`¡${old} evolucionó a ${G.LINES[c.l].n[c.s]}!`);scr.appendChild(b);
     setTimeout(()=>{crea.classList.remove('reborn');fl.remove();busy=false;},950);setTimeout(()=>{pil.remove();b.remove();},2600);},1000);};
 // objetos
-function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+G.EL[k]);
-  $('slots').innerHTML=['rune','orb','pet'].map(t=>{const it=G.item(eq[t]);return`<button class="slot${it?' has':''}" data-t="${t}" style="--rc:${it?G.RCOL[it.r]:'#4a3020'}">${it?`<img src="${G.itemImg(it)}" alt="">`:`<span class="em">＋</span>`}${G.ITEM[t]}${it?`<span style="color:${G.RCOL[it.r]}">${G.RAR[it.r]}</span>`:'<span>Vacío</span>'}</button>`}).join('');
-  const mine=S().items.filter(x=>x.e===k).sort((a,b)=>b.r-a.r||a.t.localeCompare(b.t));
-  $('inv').innerHTML=mine.length?mine.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i);return`<button class="it${own&&own.i===c.i?' on':''}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.ITEM[x.t]} ${G.RAR[x.r]}"><img src="${G.itemImg(x)}" alt="">${own&&own.i!==c.i?`<small>en ${esc(G.LINES[own.l].n[own.s])}</small>`:''}</button>`}).join(''):`<div class="empty">Aún no tienes objetos de ${G.EL[k]}.<br>Gánalos en combate o en la Tienda.</div>`;}
+function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+G.EL[k]);$('shN').textContent='Los de tu elemento son más fuertes. Los universales (en gris) valen para todos.';
+  $('slots').innerHTML=['rune','orb','pet'].map(t=>{const it=G.item(eq[t]);return`<button class="slot${it?' has':''}" data-t="${t}" style="--rc:${it?G.RCOL[it.r]:'#4a3020'}">${it?`<img src="${G.itemImg(it)}" alt="">`:`<span class="em">＋</span>`}${G.ITEM[t]}${it?`<span style="color:${G.RCOL[it.r]}">${G.rarName(it)}</span>`:'<span>Vacío</span>'}</button>`}).join('');
+  const mine=S().items.filter(x=>x.e===k||x.e==='any').sort((a,b)=>(a.e==='any')-(b.e==='any')||b.r-a.r||a.t.localeCompare(b.t));
+  $('inv').innerHTML=mine.length?mine.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i);return`<button class="it${own&&own.i===c.i?' on':''}${x.e==='any'?' any':''}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.ITEM[x.t]} ${G.RAR[x.r]}"><img src="${G.itemImg(x)}" alt="">${own&&own.i!==c.i?`<small>en ${esc(G.LINES[own.l].n[own.s])}</small>`:''}</button>`}).join(''):`<div class="empty">Aún no tienes objetos de ${G.EL[k]}.<br>Gánalos en combate o en la Tienda.</div>`;}
 $('itB').onclick=()=>{drawItems();$('shItems').hidden=false;};
 $('shC').onclick=()=>{$('shItems').hidden=true;render();};
 $('slots').onclick=e=>{const b=e.target.closest('.slot');if(b&&cur().eq&&cur().eq[b.dataset.t]){G.unequip(cur().i,b.dataset.t);drawItems();}};

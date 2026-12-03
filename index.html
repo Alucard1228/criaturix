@@ -160,10 +160,13 @@ const RAR=['Común','Poco común','Raro','Épico','Legendario'],RCOL=['#b9c2cc',
 const ITEM={rune:'Runa',orb:'Esfera',pet:'Mascota'};
 const IBON=[.04,.08,.13,.19,.27];      // bonus de runa (ataque) y esfera (vida y defensa)
 const PBON=[.03,.06,.09,.13,.18];      // bonus de mascota (velocidad)
+const ANY_I=.02,ANY_P=.015;            // objetos universales: valen para cualquier elemento, pero dan menos
 const EN_MAX=5,EN_MS=2*3600e3;
 const LEAGUE=[{n:'Bronce',m:0,c:'#c87a3a',i:'🥉'},{n:'Plata',m:300,c:'#c8d0da',i:'🥈'},{n:'Oro',m:800,c:'#ffd23f',i:'🥇'},{n:'Diamante',m:1600,c:'#7fdcff',i:'💠'},{n:'Leyenda',m:3000,c:'#c06bff',i:'👑'}];
 const imgOf=(l,s)=>`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
 const itemImg=it=>`sets/${it.e}_${it.t}${it.r+1}.webp`;
+const itemName=it=>it.e==='any'?`${ITEM[it.t]} universal`:`${ITEM[it.t]} de ${EL[it.e]}`;
+const rarName=it=>it.e==='any'?'Universal':RAR[it.r];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const today=()=>new Date().toISOString().slice(0,10);
 
@@ -179,7 +182,7 @@ const store={
 
 let S=null,saveT=0;
 function fresh(){return{exp:null,v:1,coins:300,gems:60,crystals:0,frags:10,tro:0,en:EN_MAX,enTs:Date.now(),cr:[],items:[],team:[],nid:1,daily:'',streak:0,wins:0,games:0,name:''};}
-const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX,imgOf,itemImg,inTG,
+const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX,imgOf,itemImg,inTG,itemName:null,
  get S(){return S},
  save(){clearTimeout(saveT);saveT=setTimeout(()=>store.set(S),400);hud();},
  cr(id){return S.cr.find(c=>c.i===id)},
@@ -187,7 +190,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  // estadísticas reales de una criatura (nivel, fase, rol, objetos)
  stats(c){const L=LINES[c.l],b=BASE[L.e],r=ROLE[L.r],m=SMUL[c.s]*(1+(c.v-LMIN[c.s])*.035);
    const eq=c.eq||{},ru=G.item(eq.rune),ob=G.item(eq.orb),pe=G.item(eq.pet);
-   const ka=1+(ru?IBON[ru.r]:0),kd=1+(ob?IBON[ob.r]:0),ks=1+(pe?PBON[pe.r]:0);
+   const bI=x=>x?(x.e==='any'?ANY_I:IBON[x.r]):0,ka=1+bI(ru),kd=1+bI(ob),ks=1+(pe?(pe.e==='any'?ANY_P:PBON[pe.r]):0);
    return{hp:Math.round(b.hp*r.hp*m*kd),atk:Math.round(b.atk*r.atk*m*ka),def:Math.round(b.def*r.def*m*kd),spd:Math.round(b.spd*r.spd*m*ks)};},
  power(c){const s=G.stats(c);return Math.round(s.hp*.6+s.atk*4+s.def*3+s.spd*2.5);},
  lvlCost(c){return 30+c.v*20},
@@ -210,7 +213,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  reward(win){S.games++;const out=[];const lg=G.league();
    if(win){S.wins++;const t=18+rnd(5),c=60+rnd(41)+lg*20,f=3+rnd(4);S.tro+=t;S.coins+=c;S.frags+=f;out.push(`+${t} trofeos`,`+${c} monedas`,`+${f} fragmentos`);
      if(Math.random()<.5){S.gems+=2;out.push('+2 gemas');}
-     if(Math.random()<.3){const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity([70,24,5,1,0]));out.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`);}
+     if(Math.random()<.35){const any=Math.random()<.5,it=G.addItem(pick(['rune','orb','pet']),any?'any':pick(Object.keys(EL)),any?0:G.randRarity([70,24,5,1,0]));out.push(any?itemName(it):`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`);}
      if(Math.random()<.04){S.crystals++;out.push('+1 cristal de evolución');}}
    else{const t=Math.min(S.tro,13+rnd(5));S.tro-=t;S.coins+=20;S.frags+=1;out.push(`−${t} trofeos`,'+20 monedas','+1 fragmento');}
    G.save();return out;},
@@ -223,6 +226,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
 };
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;$('app').appendChild(d);setTimeout(()=>d.remove(),2500);}
 
+G.itemName=itemName;G.rarName=rarName;G.ANY_I=ANY_I;G.ANY_P=ANY_P;
 // ---------- barra de recursos ----------
 function hud(){if(!S)return;G.energy();
   $('rCoins').textContent=S.coins.toLocaleString('es');$('rGems').textContent=S.gems;$('rTro').textContent=S.tro;$('rEn').textContent=S.en+'/'+EN_MAX;
@@ -263,15 +267,15 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today();
   gt($('shT'),'Tienda');}
 $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='bDaily'){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=S.daily===y?Math.min(S.streak+1,7):1;S.daily=today();
-    const c=80+S.streak*30,g=S.streak>=3?5+S.streak:0;S.coins+=c;S.gems+=g;S.frags+=2+S.streak;const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity(S.streak>=7?[30,40,20,8,2]:[65,25,8,2,0]));G.save();
-    reveal(itemImg(it),RCOL[it.r],`${ITEM[it.t]} de ${EL[it.e]}`,RAR[it.r],`+${c} monedas · +${2+S.streak} fragmentos${g?` · +${g} gemas`:''}`);renderShop();return;}
+    const c=80+S.streak*30,g=S.streak>=3?5+S.streak:0;S.coins+=c;S.gems+=g;S.frags+=2+S.streak;const anyI=S.streak<3&&Math.random()<.5,it=G.addItem(pick(['rune','orb','pet']),anyI?'any':pick(Object.keys(EL)),anyI?0:G.randRarity(S.streak>=7?[30,40,20,8,2]:[65,25,8,2,0]));G.save();
+    reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${c} monedas · +${2+S.streak} fragmentos${g?` · +${g} gemas`:''}`);renderShop();return;}
   if(b.id==='bAdE'||b.id==='bAdC'){adFake(()=>{if(b.id==='bAdE'){G.energy();S.en=Math.min(EN_MAX,S.en+1);toast('+1 energía');}else{S.coins+=30;toast('+30 monedas');}G.save();renderShop();});return;}
   if(b.dataset.pack){const p=PACKS[+b.dataset.pack];if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}S.gems+=p.g;G.save();toast(`+${p.g} gemas (prueba)`);renderShop();return;}
   const k=b.dataset.buy,x=SHOP.find(s=>s.k===k);if(!x||S.gems<x.p)return;S.gems-=x.p;
   if(k==='egg'){const have=new Set(S.cr.map(c=>c.l)),free=LINES.map((_,i)=>i).filter(i=>!have.has(i));
     if(!free.length){S.frags+=40;G.save();toast('Ya las tienes todas: +40 fragmentos');}
     else{const l=pick(free),c=G.addCreature(l,0,1);G.save();reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],EL[LINES[l].e],'¡Nueva criatura en tu Santuario!');}}
-  else if(k==='box'){const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity());G.save();reveal(itemImg(it),RCOL[it.r],`${ITEM[it.t]} de ${EL[it.e]}`,RAR[it.r],'Equípalo desde el Santuario');}
+  else if(k==='box'){const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity());G.save();reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'Equípalo desde el Santuario');}
   else if(k==='cry'){S.crystals++;G.save();toast('+1 cristal de evolución');}
   else if(k==='frag'){S.frags+=40;G.save();toast('+40 fragmentos');}
   else if(k==='en'){S.en=EN_MAX;S.enTs=Date.now();G.save();toast('¡Energía llena!');}
@@ -321,10 +325,10 @@ $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     go();return;}
   if(b.dataset.claim!=null){const i=+b.dataset.claim,x=S.exp.slots[i],c=G.cr(x.cid),g=expGain(x.z,x.h,c);S.coins+=g.coins;S.frags+=g.frags;
     const extra=[];const pi=x.h===6?.3:x.h===4?.15:.05;
-    if(Math.random()<pi){const it=G.addItem(pick(['rune','orb','pet']),Math.random()<.6?x.z:pick(Object.keys(EL)),G.randRarity(x.h===6?[50,32,14,4,0]:[65,27,7,1,0]));extra.push({it});}
+    if(Math.random()<pi||(x.h===2&&Math.random()<.2)){const any=x.h===2||Math.random()<.3,it=G.addItem(pick(['rune','orb','pet']),any?'any':(Math.random()<.6?x.z:pick(Object.keys(EL))),any?0:G.randRarity(x.h===6?[50,32,14,4,0]:[65,27,7,1,0]));extra.push({it});}
     const cc=x.h===6?.06:x.h===4?.02:0;if(Math.random()<cc){S.crystals++;extra.push({cry:1});}
     S.exp.slots[i]=null;S.exp.zones[i]=pick(Object.keys(EL));if(!S.team.length)S.team=[c.i];G.save();renderExp();expTick();
-    const ex=extra.find(e=>e.it);if(ex)reveal(itemImg(ex.it),RCOL[ex.it.r],`${ITEM[ex.it.t]} de ${EL[ex.it.e]}`,RAR[ex.it.r],`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal':''}`);
+    const ex=extra.find(e=>e.it);if(ex)reveal(itemImg(ex.it),RCOL[ex.it.r],itemName(ex.it),rarName(ex.it),`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal':''}`);
     else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],`¡${LINES[c.l].n[c.s]} ha vuelto!`,ZONES[x.z],`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal de evolución':''}`);return;}
   if(b.dataset.rush!=null){const x=S.exp.slots[+b.dataset.rush],c=rushCost(x);if(S.gems<c){toast('No tienes gemas suficientes');return;}S.gems-=c;x.start=Date.now()-x.h*3600e3;G.save();renderExp();expTick();return;}
   if(b.dataset.ad!=null){const x=S.exp.slots[+b.dataset.ad];adFake(()=>{x.start-=30*60e3;G.save();renderExp();expTick();});return;}});
@@ -353,6 +357,7 @@ function onboarding(){const o=$('ovStart');o.hidden=false;
     const a=G.addCreature(l,0,5);const others=LINES.map((_,i)=>i).filter(i=>LINES[i].e!==LINES[l].e&&LINES[i].e!=='light'&&LINES[i].e!=='shadow').sort(()=>Math.random()-.5);
     const g1=others[0],g2=others.find(i=>LINES[i].e!==LINES[g1].e);const b1=G.addCreature(g1,0,3),b2=G.addCreature(g2,0,3);
     const it=G.addItem('pet',LINES[l].e,0);a.eq={pet:it.i};G.addItem('rune',LINES[l].e,0);
+    const u1=G.addItem('rune','any',0),u2=G.addItem('orb','any',0),u3=G.addItem('pet','any',0);b1.eq={rune:u1.i,pet:u3.i};b2.eq={orb:u2.i};
     S.team=[a.i,b1.i,b2.i];G.save();o.hidden=true;start();
     reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Tu primera criatura',`Y de regalo: ${LINES[g1].n[0]} y ${LINES[g2].n[0]}`);};}
 
@@ -389,7 +394,7 @@ $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(a==='all'){const have=new Set(S.cr.map(c=>c.l));LINES.forEach((_,l)=>{if(!have.has(l))G.addCreature(l,0,1);});toast('51 criaturas: tienes las 17 líneas');}
   if(a==='max'){S.cr.forEach(c=>{c.s=2;c.v=50;});toast('Todas en forma final, nivel 50');}
   if(a==='cria'){S.cr.forEach(c=>{c.s=0;c.v=1;});}
-  if(a==='items'){const have=new Set(S.items.map(x=>x.t+x.e+x.r));Object.keys(EL).forEach(e=>['rune','orb','pet'].forEach(t=>{for(let r=0;r<5;r++)if(!have.has(t+e+r))G.addItem(t,e,r);}));toast('120 objetos añadidos');}
+  if(a==='items'){const have=new Set(S.items.map(x=>x.t+x.e+x.r));Object.keys(EL).forEach(e=>['rune','orb','pet'].forEach(t=>{for(let r=0;r<5;r++)if(!have.has(t+e+r))G.addItem(t,e,r);}));['rune','orb','pet'].forEach(t=>G.addItem(t,'any',0));toast('120 objetos añadidos');}
   if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');}
   if(a==='goC'){show('vComb');return;}
   if(a==='off'){S.adm=false;S.freeEn=false;G.save();admUI();show('vSant');return;}
