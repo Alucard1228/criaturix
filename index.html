@@ -105,10 +105,44 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .pc img{width:100%;height:64px;object-fit:contain}.pc b{font-size:12px}.pc small{font-size:11px;color:var(--mut)}
 .pc.off{opacity:.35;filter:grayscale(1)}
 .eic{display:inline-block!important;width:1.25em!important;height:1.25em!important;max-width:none!important;vertical-align:-.28em;margin-right:3px;transform:none!important;filter:drop-shadow(0 1px 1px #000a)!important;animation:none!important}
+
+/* pantalla de carga */
+#splash{position:absolute;inset:0;z-index:100;overflow:hidden;background:#1a0f08 url(bg/arena.webp) center 35%/cover;transition:opacity .6s}
+#splash.out{opacity:0;pointer-events:none}
+#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#0000 25%,#000b 100%)}
+#splash .logo{position:absolute;left:0;right:0;top:9%;text-align:center;font-size:min(15vw,64px);animation:lg 1.1s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes lg{from{transform:scale(.3);opacity:0}}
+#splash .sptag{position:absolute;left:0;right:0;top:calc(9% + min(15vw,64px) + 16px);text-align:center;font-weight:600;font-size:15px;color:#fff;text-shadow:0 2px 4px #000,0 0 10px #000;animation:fi .6s .6s both}
+@keyframes fi{from{opacity:0}}
+#splash .m{position:absolute;bottom:22%;height:30%;max-width:47%;z-index:1;object-fit:contain;filter:drop-shadow(0 8px 8px #000c)}
+#splash .m.l{left:-3%;transform:scaleX(-1);animation:inL 1s .2s cubic-bezier(.3,1.3,.5,1) both,brL 2.4s 1.2s ease-in-out infinite}
+#splash .m.r{right:-3%;animation:inR 1s .2s cubic-bezier(.3,1.3,.5,1) both,brR 2.4s 1.2s ease-in-out infinite}
+@keyframes inL{from{transform:scaleX(-1) translateX(80%);opacity:0}}
+@keyframes inR{from{transform:translateX(80%);opacity:0}}
+@keyframes brL{50%{transform:scaleX(-1) translateX(-3%) scale(1.03,.97)}}
+@keyframes brR{50%{transform:translateX(-3%) scale(1.03,.97)}}
+#splash .vs{position:absolute;z-index:2;left:0;right:0;bottom:31%;text-align:center;font-size:56px;animation:vs .6s 1s cubic-bezier(.3,1.8,.5,1) both,pulse 1.2s 1.6s ease-in-out infinite}
+@keyframes vs{from{transform:scale(3);opacity:0}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+#splash .spark{position:absolute;z-index:2;left:50%;bottom:35%;width:160px;height:160px;transform:translate(-50%,50%);background:radial-gradient(#fff8,#ffb02e55 35%,#0000 70%);animation:sp 1.2s 1s ease-in-out infinite alternate both}
+@keyframes sp{from{opacity:.4;transform:translate(-50%,50%) scale(.8)}to{opacity:1;transform:translate(-50%,50%) scale(1.15)}}
+#splash .ld{position:absolute;left:10%;right:10%;bottom:max(7%,calc(env(safe-area-inset-bottom) + 24px))}
+#splash .track{height:20px;border-radius:12px;background:#1a0d06;border:3px solid #1a0d06;box-shadow:0 0 0 2px #e8b04a,0 6px 14px #000a;overflow:hidden}
+#splash .fill{height:100%;width:0;border-radius:8px;background:linear-gradient(#fff3b0,#ffc93c 50%,#e07a10);box-shadow:inset 0 -3px 0 #0003;transition:width .25s}
+#splash .msg{margin-top:8px;text-align:center;font-weight:600;font-size:14px;color:#fff;text-shadow:0 2px 3px #000}
 </style>
 </head>
 <body>
 <div class="app" id="app">
+  <div id="splash" role="status" aria-label="Cargando Criaturix">
+    <span class="gt logo" id="spLogo"></span>
+    <div class="sptag">¡Colecciona, evoluciona y combate!</div>
+    <div class="spark"></div>
+    <img class="m l" src="img/fire3.webp" alt="">
+    <img class="m r" src="img/water3.webp" alt="">
+    <span class="gt vs" id="spVs"></span>
+    <div class="ld"><div class="track"><div class="fill" id="spFill"></div></div><div class="msg" id="spMsg">Cargando…</div></div>
+  </div>
   <div class="res" id="res">
     <span title="Monedas"><i>💰</i><b id="rCoins">0</b></span>
     <span title="Gemas"><i>💎</i><b id="rGems">0</b></span>
@@ -407,8 +441,20 @@ $('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.targe
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 function start(){expInit();hud();admUI();expTick();show('vSant');}
+// ---------- pantalla de carga ----------
+gt($('spLogo'),'CRIATURIX');gt($('spVs'),'VS');
+const MSGS=['Despertando a las criaturas…','Encendiendo la arena…','Afilando garras…','Puliendo runas y esferas…','Preparando el combate…'];
+function preload(done){const L=[];['arena','santuario','menu'].forEach(b=>L.push(`bg/${b}.webp`));
+  for(const k in EL){L.push(`icons/${k}.webp`,`ghost/${k}.webp`);for(let i=1;i<=4;i++)L.push(`skills/${k}${i}.webp`);}
+  LINES.forEach((_,l)=>{for(let s=0;s<3;s++)L.push(imgOf(l,s));});
+  let n=0;const t0=Date.now(),step=()=>{n++;const p=n/L.length;$('spFill').style.width=Math.round(p*100)+'%';$('spMsg').textContent=MSGS[Math.min(MSGS.length-1,Math.floor(p*MSGS.length))]+' '+Math.round(p*100)+'%';
+    if(n===L.length){const wait=Math.max(0,1800-(Date.now()-t0));setTimeout(done,wait);}};
+  L.forEach(src=>{const i=new Image();i.onload=i.onerror=step;i.src=src;});}
+let ready=0;const go=()=>{if(++ready<2)return;$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),700);boot();};
+preload(go);
+let boot=()=>{};
 store.get(v=>{S=v&&v.v===1?v:fresh();if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';
-  if(!S.cr.length)onboarding();else start();});
+  boot=()=>{if(!S.cr.length)onboarding();else start();};go();});
 }
 </script>
 </body>
