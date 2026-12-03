@@ -140,7 +140,7 @@ button:disabled{opacity:.5;cursor:default}
 .itab .up{color:#8affa0}.itab .dn{color:#ff9a8a}
 .iwarn{font-size:12px;color:#ffcf8a;text-align:center;min-height:0;margin-bottom:8px}
 .iwarn:empty{display:none}
-.ibt{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.ibt{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:7px}.ibt .btn{padding:0 4px;font-size:15px}#iSell.warn{color:#ffcf8a;box-shadow:inset 0 0 0 2px #ff9a3a,0 4px 0 #1a0d06}
 .pev{background:#1a0d06aa;border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:13px}
 .pev .row2{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
 .pev .xb{height:10px;border-radius:8px;background:#0c0705;overflow:hidden;border:1px solid #4a3020}
@@ -189,7 +189,7 @@ button:disabled{opacity:.5;cursor:default}
         <table class="itab"><thead><tr><th></th><th>Ahora</th><th>Con el objeto</th></tr></thead><tbody id="iTab"></tbody></table>
         <div class="pev" id="pEv" hidden></div>
         <div class="iwarn" id="iWarn"></div>
-        <div class="ibt"><button class="btn alt" id="iX">Cerrar</button><button class="btn" id="iGo"></button></div>
+        <div class="ibt"><button class="btn alt" id="iX">Cerrar</button><button class="btn alt" id="iSell"></button><button class="btn" id="iGo"></button></div>
       </div>
     </div>
   </div>
@@ -273,10 +273,11 @@ function showInfo(id){const c=cur(),x=G.item(id);if(!x)return;sel=id;const ok=ca
   $('iWarn').textContent=!ok?`Solo lo pueden llevar criaturas de ${G.EL[x.e]}.`:own&&own.i!==c.i?`Ahora lo lleva ${G.LINES[own.l].n[own.s]}: si lo equipas, se lo quitas.`:'';
   const pe=$('pEv'),q=G.itemEvo(x),ico={rune:'🪨',orb:'🔮',pet:'🐾'}[x.t];
   if(x.e!=='any'){const lv=x.lv||1,cap=G.CAP[x.r],need=G.itNeed(x),full=lv>=cap;pe.hidden=false;
-    pe.innerHTML=`<div class="row2"><span>${ico} Nivel ${lv}/${cap}${x.r<4?` <small style="color:var(--mut)">(máx. 30)</small>`:''}</span><span>${full?(x.r<4?'¡Lista para evolucionar!':'¡Nivel máximo!'):`${x.xp||0}/${need} exp`}</span></div><div class="xb"><i style="width:${full?100:Math.round((x.xp||0)/need*100)}%"></i></div>`+
+    pe.innerHTML=`<div class="row2"><span>${ico} Nivel ${lv}/${cap}${x.r<4?` <small style="color:var(--mut)">(máx. 50)</small>`:''}</span><span>${full?(x.r<4?'¡Lista para evolucionar!':'¡Nivel máximo!'):`${x.xp||0}/${need} exp`}</span></div><div class="xb"><i style="width:${full?100:Math.round((x.xp||0)/need*100)}%"></i></div>`+
      (q?`<p>Evolucionar a <b style="color:${G.RCOL[x.r+1]}">${G.RAR[x.r+1]}</b> (sube el tope a Nv ${G.CAP[x.r+1]}): ${full?'':`llega a Nv ${cap} y usa 1 repetida, o `}<b class="${q.have>=q.need?'ok':'no'}">${q.need} ${q.need===1?'repetida':'repetidas'} (tienes ${q.have})</b> · <b class="${G.S.coins>=q.cost?'ok':'no'}">💰 ${q.cost}</b></p><button class="btn evo" id="pGo" ${q.ok?'':'disabled'}>✨ Evolucionar</button>`
       :`<p>Ya es legendario: la máxima rareza.</p>`)+`<p style="margin-bottom:0">Gana experiencia en combates (si su criatura está en el equipo) y en expediciones. Al evolucionar conserva su nivel.</p>`;}
   else pe.hidden=true;
+  const sl=$('iSell');sl.classList.remove('warn');sl.dataset.c='';sl.textContent=`Vender 💰${G.sellPrice(x)}`;
   const g=$('iGo');g.disabled=!ok;g.textContent=on?'Quitar':'Equipar';box.hidden=false;}
 $('pEv').onclick=e=>{if(e.target.id!=='pGo')return;const id=sel,x=G.item(id);if(!G.evolveItem(id))return;$('info').hidden=true;G.haptic('heavy');
   G.reveal(G.itemImg(x),G.RCOL[x.r],`¡${G.ITEM[x.t]} evolucionada!`,G.RAR[x.r],`Nuevo aspecto, más poder y nivel máximo ${G.CAP[x.r]}`);drawItems();render();};
@@ -286,6 +287,9 @@ $('slots').onclick=e=>{const b=e.target.closest('.slot');if(!b)return;const id=c
 [$('fEl'),$('fRa'),$('fTy')].forEach(f=>f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(b.dataset.f==='el')fEl=v;if(b.dataset.f==='ra')fRa=+v;if(b.dataset.f==='ty')fTy=v;drawItems();});
 $('inv').onclick=e=>{const b=e.target.closest('.it');if(b)showInfo(+b.dataset.i);};
 $('iX').onclick=()=>{$('info').hidden=true;};
+$('iSell').onclick=()=>{const b=$('iSell'),x=G.item(sel);if(!x)return;const own=S().cr.find(o=>o.eq&&o.eq[x.t]===sel);
+  if(!b.dataset.c){b.dataset.c='1';b.classList.add('warn');b.textContent=own?'¿Seguro? Lo lleva puesto':'¿Seguro? Toca otra vez';return;}
+  const p=G.sellItem(sel);$('info').hidden=true;G.haptic('medium');G.toast(`Vendido por 💰 ${p}`);drawItems();render();};
 $('info').onclick=e=>{if(e.target.id==='info')$('info').hidden=true;};
 $('iGo').onclick=()=>{const c=cur(),x=G.item(sel);if(!x||!canUse(x,c))return;if(c.eq&&c.eq[x.t]===sel)G.unequip(c.i,x.t);else G.equip(c.i,sel);G.haptic('medium');$('info').hidden=true;drawItems();};
 // colección

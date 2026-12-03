@@ -154,6 +154,9 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .hbtns{position:absolute;left:12px;right:12px;bottom:14px;z-index:3;display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
 .hbtns .btn{min-height:52px;font-size:18px}
 .hexp{position:absolute;left:12px;right:12px;bottom:80px;z-index:3;text-align:center;font-weight:600;font-size:13px;background:#1a0d06d0;border:2px solid var(--gold);border-radius:12px;padding:6px;cursor:pointer}
+.grp{display:flex;flex:none}.grp img{width:52px!important;height:62px!important;margin-right:-14px}
+.pc{position:relative}.pc.on{background:#5a3a1c;box-shadow:0 0 12px var(--gold);border-color:var(--gold)}
+.pc .ck{position:absolute;top:4px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#3b1d00;font-weight:700;line-height:22px;text-align:center}
 </style>
 </head>
 <body>
@@ -268,7 +271,8 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  energy(){const now=Date.now();if(S.en<EN_MAX){const g=Math.floor((now-S.enTs)/EN_MS);if(g>0){S.en=Math.min(EN_MAX,S.en+g);S.enTs=S.en>=EN_MAX?now:S.enTs+g*EN_MS;}}else S.enTs=now;return S.en;},
  useEnergy(){if(S.adm&&S.freeEn)return true;if(G.energy()<1)return false;if(S.en===EN_MAX)S.enTs=Date.now();S.en--;G.save();return true;},
  setTeam(ids){S.team=ids.filter(i=>!G.busy(i)).slice(0,3);G.save();},
- busy(id){return!!(S.exp&&S.exp.slots.some(x=>x&&x.cid===id));},
+ busy(id){return!!(S.exp&&S.exp.slots.some(x=>x&&G.mem(x).includes(id)));},
+ mem(x){return x.cids||(x.cid!=null?[x.cid]:[])},
  addItem(t,e,r){const it={i:S.nid++,t,e,r};S.items.push(it);return it;},
  addCreature(l,s,v){const c={i:S.nid++,l,s:s||0,v:v||1,eq:{}};S.cr.push(c);return c;},
  randRarity(w){w=w||[60,25,10,4,1];let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((x-=w[i])<0)return i;}return 0;},
@@ -276,7 +280,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  // premios al terminar un combate; devuelve la lista para mostrarla
  // ---- objetos (runas, esferas y mascotas): suben de nivel y evolucionan a la rareza siguiente ----
  // el nivel no se reinicia al evolucionar: cada rareza tiene un tope (Común 10 ... Legendario 30)
- CAP:[10,15,20,25,30],
+ CAP:[10,20,30,40,50],
  itemBonus(it){if(!it)return 0;const lv=it.lv||1;if(it.e==='any')return it.t==='pet'?ANY_P:ANY_I;return it.t==='pet'?PBON[it.r]+.0015*(lv-1):IBON[it.r]+.002*(lv-1);},
  petBonus(it){return G.itemBonus(it)},
  itNeed(it){return 20+10*(it.lv||1)},petNeed(it){return G.itNeed(it)},
@@ -292,6 +296,9 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
    cps.forEach(x=>{S.cr.forEach(c=>{if(c.eq&&c.eq[x.t]===x.i)delete c.eq[x.t];});S.items=S.items.filter(y=>y.i!==x.i);});
    S.coins-=q.cost;it.r++;it.xp=it.xp||0;G.save();return true;},
  evolvePet(id){return G.evolveItem(id)},
+ // vender objetos que no necesitas
+ sellPrice(it){if(!it)return 0;if(it.e==='any')return 15;return[25,70,200,550,1500][it.r]+5*((it.lv||1)-1);},
+ sellItem(id){const it=G.item(id);if(!it)return 0;const p=G.sellPrice(it);S.cr.forEach(c=>{if(c.eq&&c.eq[it.t]===id)delete c.eq[it.t];});S.items=S.items.filter(x=>x.i!==id);S.coins+=p;G.save();return p;},
  reward(win){S.games++;const out=[];const lg=G.league();
    {const px=win?15:6;let ups=0;S.team.forEach(id=>{const c=G.cr(id);if(c&&c.eq)['rune','orb','pet'].forEach(t=>{const it=G.item(c.eq[t]);if(it)ups+=G.addXp(it,px);});});if(ups)out.push(`¡Tus objetos suben ${ups} ${ups===1?'nivel':'niveles'}!`);}
    if(win){S.wins++;const t=18+rnd(5),c=60+rnd(41)+lg*20,f=3+rnd(4);S.tro+=t;S.coins+=c;S.frags+=f;out.push(`+${t} trofeos`,`+${c} monedas`,`+${f} fragmentos`);
@@ -376,44 +383,47 @@ const ZIMG={fire:'sets/fire_orb3.webp',water:'sets/water_orb3.webp',plant:'sets/
 const DURS=[2,4,6],SMB=[1,1.25,1.5];
 function expInit(){if(!S.exp)S.exp={slots:[null,null,null],zones:[]};while(S.exp.zones.length<3)S.exp.zones.push(pick(Object.keys(EL)));}
 const expSlots=()=>G.league()>=1?3:2;   // la 3.ª expedición se desbloquea en liga Plata
+function groupGain(z,h,cs){const n=cs.length;if(!n)return{coins:0,frags:0};const k=[1,1.45,1.9][n-1]/n;let c0=0,f0=0;cs.forEach(c=>{const g=expGain(z,h,c);c0+=g.coins;f0+=g.frags;});return{coins:Math.round(c0*k),frags:Math.round(f0*k)};}
 function expGain(z,h,c){const L=LINES[c.l],m=SMB[c.s]*(1+c.v/100)*(L.e===z?1.3:1);return{coins:Math.round(55*h*m),frags:Math.round(1.5*h*m)};}
 function expLeft(x){return Math.max(0,x.start+x.h*3600e3-Date.now());}
 const fmt=ms=>{const m=Math.ceil(ms/60e3),h=Math.floor(m/60);return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m} min`;};
 let expPick=null;
+function drawExpPick(){const z=S.exp.zones[expPick.i],sel=expPick.sel,list=[...S.cr].sort((a,b2)=>S.team.includes(a.i)-S.team.includes(b2.i)||(LINES[b2.l].e===z)-(LINES[a.l].e===z)||G.power(b2)-G.power(a));
+  $('exList').innerHTML=list.map(c=>{const busy=G.busy(c.i),on=sel.includes(c.i),g=expGain(z,expPick.h,c),inT=S.team.includes(c.i);return`<button class="pc${busy?' off':''}${on?' on':''}" data-c="${c.i}" ${busy?'disabled':''} style="--c:${COL[LINES[c.l].e]}">${on?'<span class="ck">✓</span>':''}<img src="${imgOf(c.l,c.s)}" alt=""><b><img class="eic" src="icons/${LINES[c.l].e}.webp" alt="">${esc(LINES[c.l].n[c.s])}</b><small>${busy?'Ya está fuera':inT?'⚔️ En tu equipo':`💰${g.coins} · 🧩${g.frags}`}</small></button>`}).join('');
+  const g=groupGain(z,expPick.h,sel.map(id=>G.cr(id)));$('exS').innerHTML=sel.length?`${sel.length}/3 elegidas · traerán <b>💰 ${g.coins} · 🧩 ${g.frags}</b>`:'Elige de 1 a 3 criaturas. Las de tu equipo de combate no podrán pelear mientras estén fuera.';
+  $('exGo').disabled=!sel.length;$('exGo').textContent=sel.length?`Enviar (${sel.length})`:'Enviar';}
 function renderExp(){expInit();const v=$('vExp'),n=expSlots();
   v.innerHTML=`<h2 class="gt" id="exT"></h2><p class="note" style="margin:-6px 0 10px">Manda criaturas a explorar. Vuelven con recompensas aunque no estés jugando.</p>`+
   [0,1,2].map(i=>{const x=S.exp.slots[i],z=S.exp.zones[i];
     if(i>=n)return`<div class="card lock">🔒 Tercera expedición<br><small>Se desbloquea al llegar a liga Plata (300 trofeos)</small></div>`;
-    if(x){const c=G.cr(x.cid),left=expLeft(x),done=left<=0,pct=100-left/(x.h*3600e3)*100,g=expGain(x.z,x.h,c);
+    if(x){const cs=G.mem(x).map(id=>G.cr(id)).filter(Boolean),c=cs[0],left=expLeft(x),done=left<=0,pct=100-left/(x.h*3600e3)*100,g=groupGain(x.z,x.h,cs);
       return`<div class="card zone" style="--zc:${COL[x.z]}"><div class="zhead"><img src="${ZIMG[x.z]}" alt=""><div><h3><img class="eic" src="icons/${x.z}.webp" alt="">${ZONES[x.z]}</h3><small>Expedición de ${x.h} horas</small></div></div>
-      <div class="act"><img src="${imgOf(c.l,c.s)}" alt=""><div style="flex:1"><b>${esc(LINES[c.l].n[c.s])}</b><div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="tm">${done?'¡Ha vuelto!':'Vuelve en '+fmt(left)}</div><small class="note" style="text-align:left;display:block">💰 ${g.coins} · 🧩 ${g.frags}${x.h>=4?' · y a veces un objeto':''}</small></div></div>
+      <div class="act"><div class="grp">${cs.map(m=>`<img src="${imgOf(m.l,m.s)}" alt="">`).join('')}</div><div style="flex:1"><b>${cs.map(m=>esc(LINES[m.l].n[m.s])).join(', ')}</b><div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="tm">${done?(cs.length>1?'¡Han vuelto!':'¡Ha vuelto!'):'Vuelve en '+fmt(left)}</div><small class="note" style="text-align:left;display:block">💰 ${g.coins} · 🧩 ${g.frags}${x.h>=4?' · y a veces un objeto':''}</small></div></div>
       ${done?`<button class="btn" style="width:100%;margin-top:10px" data-claim="${i}">¡Recoger recompensas!</button>`:
       `<div class="grid2" style="margin-top:10px"><button class="btn alt" data-ad="${i}">📺 −30 min</button><button class="btn blue" data-rush="${i}">💎 ${rushCost(x)} · Ya</button></div>`}</div>`;}
-    return`<div class="card zone" style="--zc:${COL[z]}"><div class="zhead"><img src="${ZIMG[z]}" alt=""><div><h3><img class="eic" src="icons/${z}.webp" alt="">${ZONES[z]}</h3><small>Las criaturas de <img class="eic" src="icons/${z}.webp" alt="">${EL[z]} traen un 30 % más aquí</small></div></div>
+    return`<div class="card zone" style="--zc:${COL[z]}"><div class="zhead"><img src="${ZIMG[z]}" alt=""><div><h3><img class="eic" src="icons/${z}.webp" alt="">${ZONES[z]}</h3><small>Las criaturas de <img class="eic" src="icons/${z}.webp" alt="">${EL[z]} traen un 30 % más aquí. Grupo de 1 a 3: cuantas más, más premio.</small></div></div>
      <div class="durs">${DURS.map(h=>`<button class="dur" data-go="${i}" data-h="${h}"><b>${h} h</b><small>${h===2?'Monedas y fragmentos':h===4?'+ objeto a veces':'+ objeto o cristal a veces'}</small></button>`).join('')}</div></div>`;}).join('')
-  +`<div class="ov" id="ovExp" hidden><span class="gt" id="exP" style="font-size:26px"></span><div class="pickc" id="exList"></div><button class="btn alt" id="exX">Cancelar</button></div>`;
+  +`<div class="ov" id="ovExp" hidden><span class="gt" id="exP" style="font-size:26px"></span><div class="note" id="exS"></div><div class="pickc" id="exList"></div><div class="grid2" style="width:100%"><button class="btn alt" id="exX">Cancelar</button><button class="btn" id="exGo" disabled>Enviar</button></div></div>`;
   gt($('exT'),'Expediciones');}
 const rushCost=x=>Math.max(3,Math.ceil(expLeft(x)/60e3/12));
 function expTick(){if(!S||!S.exp)return;const ready=S.exp.slots.some(x=>x&&expLeft(x)<=0);$('expDot').hidden=!ready;
   if(document.querySelector('#vExp.on')&&$('ovExp')&&$('ovExp').hidden)renderExp();}
 setInterval(expTick,20e3);
 $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.go!=null){expPick={i:+b.dataset.go,h:+b.dataset.h};const z=S.exp.zones[expPick.i],o=$('ovExp');o.hidden=false;gt($('exP'),`¿Quién va ${expPick.h} h?`);
-    const list=[...S.cr].sort((a,b2)=>(LINES[b2.l].e===z)-(LINES[a.l].e===z)||G.power(b2)-G.power(a));
-    $('exList').innerHTML=list.map(c=>{const busy=G.busy(c.i),g=expGain(z,expPick.h,c);return`<button class="pc${busy?' off':''}" data-c="${c.i}" ${busy?'disabled':''} style="--c:${COL[LINES[c.l].e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b><img class="eic" src="icons/${LINES[c.l].e}.webp" alt="">${esc(LINES[c.l].n[c.s])}</b><small>${busy?'Ya está fuera':`💰${g.coins} · 🧩${g.frags}`}</small></button>`}).join('');return;}
+  if(b.dataset.go!=null){expPick={i:+b.dataset.go,h:+b.dataset.h,sel:[]};$('ovExp').hidden=false;gt($('exP'),`Grupo para ${expPick.h} h`);drawExpPick();return;}
   if(b.id==='exX'){$('ovExp').hidden=true;return;}
-  if(b.dataset.c){const c=G.cr(+b.dataset.c),i=expPick.i;
-    const go=()=>{S.exp.slots[i]={cid:c.i,z:S.exp.zones[i],h:expPick.h,start:Date.now()};S.team=S.team.filter(t=>t!==c.i);G.save();G.haptic('medium');renderExp();toast(`${LINES[c.l].n[c.s]} sale de expedición`);};
-    if(S.team.includes(c.i)&&S.team.length<=1){toast('Es tu única criatura del equipo: añade otra antes');return;}
-    go();return;}
-  if(b.dataset.claim!=null){const i=+b.dataset.claim,x=S.exp.slots[i],c=G.cr(x.cid),g=expGain(x.z,x.h,c);if(c.eq)['rune','orb','pet'].forEach(t=>{const it=G.item(c.eq[t]);if(it)G.addXp(it,6*x.h);});S.coins+=g.coins;S.frags+=g.frags;
-    const extra=[];const pi=x.h===6?.3:x.h===4?.15:.05;
+  if(b.dataset.c){const id=+b.dataset.c,k=expPick.sel.indexOf(id);if(k>=0)expPick.sel.splice(k,1);else if(expPick.sel.length<3)expPick.sel.push(id);else toast('Máximo 3 criaturas por expedición');drawExpPick();return;}
+  if(b.id==='exGo'){const ids=expPick.sel,i=expPick.i;if(!ids.length)return;const left=S.team.filter(t=>!ids.includes(t));
+    if(!left.length){toast('Deja al menos una criatura para combatir');return;}
+    S.exp.slots[i]={cids:[...ids],z:S.exp.zones[i],h:expPick.h,start:Date.now()};S.team=left;G.save();G.haptic('medium');renderExp();toast(ids.length>1?`Sale un grupo de ${ids.length}`:'Sale de expedición');return;}
+  if(b.dataset.claim!=null){const i=+b.dataset.claim,x=S.exp.slots[i],cs=G.mem(x).map(id=>G.cr(id)).filter(Boolean),c=cs[0],g=groupGain(x.z,x.h,cs);cs.forEach(m=>{if(m.eq)['rune','orb','pet'].forEach(t=>{const it=G.item(m.eq[t]);if(it)G.addXp(it,6*x.h);});});S.coins+=g.coins;S.frags+=g.frags;
+    const extra=[];const pi=(x.h===6?.3:x.h===4?.15:.05)*(1+.25*(cs.length-1));
     if(Math.random()<pi||(x.h===2&&Math.random()<.2)){const any=x.h===2||Math.random()<.3,it=G.addItem(pick(['rune','orb','pet']),any?'any':(Math.random()<.6?x.z:pick(Object.keys(EL))),any?0:G.randRarity(x.h===6?[50,32,14,4,0]:[65,27,7,1,0]));extra.push({it});}
     const cc=x.h===6?.06:x.h===4?.02:0;if(Math.random()<cc){S.crystals++;extra.push({cry:1});}
-    S.exp.slots[i]=null;S.exp.zones[i]=pick(Object.keys(EL));if(!S.team.length)S.team=[c.i];G.save();renderExp();expTick();
+    S.exp.slots[i]=null;S.exp.zones[i]=pick(Object.keys(EL));if(!S.team.length)S.team=cs.slice(0,3).map(m=>m.i);G.save();renderExp();expTick();
     const ex=extra.find(e=>e.it);if(ex)reveal(itemImg(ex.it),RCOL[ex.it.r],itemName(ex.it),rarName(ex.it),`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal':''}`);
-    else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],`¡${LINES[c.l].n[c.s]} ha vuelto!`,ZONES[x.z],`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal de evolución':''}`);return;}
+    else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],cs.length>1?'¡Tu grupo ha vuelto!':`¡${LINES[c.l].n[c.s]} ha vuelto!`,ZONES[x.z],`+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal de evolución':''}`);return;}
   if(b.dataset.rush!=null){const x=S.exp.slots[+b.dataset.rush],c=rushCost(x);if(S.gems<c){toast('No tienes gemas suficientes');return;}S.gems-=c;x.start=Date.now()-x.h*3600e3;G.save();renderExp();expTick();return;}
   if(b.dataset.ad!=null){const x=S.exp.slots[+b.dataset.ad];adFake(()=>{x.start-=30*60e3;G.save();renderExp();expTick();});return;}});
 
