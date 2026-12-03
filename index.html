@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:default}
 .view.on{visibility:visible}
 .view iframe{border:0;width:100%;height:100%;display:block}
 .page{overflow:auto;padding:14px 12px 20px}
-nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(#4a2f1c,#22140c);border-top:3px solid #1a0d06;padding-bottom:env(safe-area-inset-bottom);transition:margin .3s}
+nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(var(--n),1fr);background:linear-gradient(#4a2f1c,#22140c);border-top:3px solid #1a0d06;padding-bottom:env(safe-area-inset-bottom);transition:margin .3s}
 nav.hide{margin-bottom:-90px}
 nav button{min-height:min(62px,8.5vh);display:grid;justify-items:center;align-content:center;gap:1px;font:600 12px Fredoka;color:var(--mut);position:relative}
 nav button b{font-size:24px;line-height:1;filter:grayscale(.6) brightness(.85);transition:transform .2s}
@@ -74,6 +74,16 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#1a0d06f0;border:2px solid var(--gold);border-radius:14px;padding:8px 16px;font-weight:600;box-shadow:0 6px 18px #000a;animation:tt 2.4s ease forwards;pointer-events:none;text-align:center;max-width:90%}
 @keyframes tt{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .note{font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+
+.adm h3{margin-bottom:6px}
+.adm .grid2 .btn{font-size:15px;padding:0 8px}
+.sel{width:100%;min-height:44px;border-radius:12px;background:#1a0d06;color:#fff;border:2px solid var(--line);font:600 15px Fredoka;padding:0 8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.seg button{min-height:40px;border-radius:10px;background:#1a0d06;border:2px solid var(--line);font-weight:600}
+.seg button.on{background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00;border-color:#a8650c}
+.rng{width:100%;accent-color:#ffb21e}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;padding:6px 0}
+.tg input{width:22px;height:22px;accent-color:#ffb21e}
 </style>
 </head>
 <body>
@@ -89,15 +99,18 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
     <div class="view" id="vComb"><iframe id="fComb" title="Combate" src="about:blank"></iframe></div>
     <div class="view page" id="vShop"></div>
     <div class="view page" id="vRank"></div>
+    <div class="view page" id="vAdm"></div>
   </div>
-  <nav id="nav">
+  <nav id="nav" style="--n:4">
     <button class="on" data-v="vSant"><b>🏛️</b>Santuario</button>
     <button data-v="vComb"><b>⚔️</b>Combate</button>
     <button data-v="vShop"><b>🛒</b>Tienda<span class="dot" id="shopDot" hidden></span></button>
     <button data-v="vRank"><b>🏆</b>Ranking</button>
+    <button data-v="vAdm" id="admBtn" hidden><b>🛠️</b>Admin</button>
   </nav>
   <div class="ov" id="ovStart" hidden></div>
   <div class="ov reveal" id="ovReveal" hidden></div>
+  <div class="ov" id="ovPin" hidden><span class="gt" id="pinT" style="font-size:30px"></span><input id="pinI" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="font:600 22px Fredoka;text-align:center;width:160px;padding:8px;border-radius:12px;border:2px solid var(--gold);background:#1a0d06;color:#fff"><div class="grid2" style="width:240px"><button class="btn alt" id="pinX">Cancelar</button><button class="btn" id="pinOk">Entrar</button></div></div>
 </div>
 <script>
 {
@@ -164,7 +177,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  equip(cid,itemId){const c=G.cr(cid),it=G.item(itemId);if(!c||!it)return;S.cr.forEach(o=>{if(o.eq&&o.eq[it.t]===itemId)delete o.eq[it.t];});c.eq=c.eq||{};c.eq[it.t]=itemId;G.save();},
  unequip(cid,t){const c=G.cr(cid);if(c&&c.eq){delete c.eq[t];G.save();}},
  energy(){const now=Date.now();if(S.en<EN_MAX){const g=Math.floor((now-S.enTs)/EN_MS);if(g>0){S.en=Math.min(EN_MAX,S.en+g);S.enTs=S.en>=EN_MAX?now:S.enTs+g*EN_MS;}}else S.enTs=now;return S.en;},
- useEnergy(){if(G.energy()<1)return false;if(S.en===EN_MAX)S.enTs=Date.now();S.en--;G.save();return true;},
+ useEnergy(){if(S.adm&&S.freeEn)return true;if(G.energy()<1)return false;if(S.en===EN_MAX)S.enTs=Date.now();S.en--;G.save();return true;},
  setTeam(ids){S.team=ids.slice(0,3);G.save();},
  addItem(t,e,r){const it={i:S.nid++,t,e,r};S.items.push(it);return it;},
  addCreature(l,s,v){const c={i:S.nid++,l,s:s||0,v:v||1,eq:{}};S.cr.push(c);return c;},
@@ -200,7 +213,7 @@ const loaded={};
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
-  if(v==='vShop')renderShop();if(v==='vRank')renderRank();
+  if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -273,7 +286,51 @@ function onboarding(){const o=$('ovStart');o.hidden=false;
     S.team=[a.i,b1.i,b2.i];G.save();o.hidden=true;start();
     reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Tu primera criatura',`Y de regalo: ${LINES[g1].n[0]} y ${LINES[g2].n[0]}`);};}
 
-function start(){hud();show('vSant');}
+// ---------- modo administrador (para probar el juego) ----------
+const PIN='1228';let taps=0,tapT=0;
+$('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
+$('pinX').onclick=()=>{$('ovPin').hidden=true;};
+$('pinOk').onclick=()=>{if($('pinI').value===PIN){S.adm=true;G.save();$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}else toast('PIN incorrecto');};
+function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?5:4);}
+let admSel=null;
+function renderAdm(){const v=$('vAdm');if(!S.adm){v.innerHTML='';return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
+  v.innerHTML=`<h2 class="gt" id="admT"></h2>
+  <div class="card adm"><h3>Recursos</h3><div class="grid2">
+   <button class="btn" data-a="coins">💰 +10.000</button><button class="btn" data-a="gems">💎 +1.000</button>
+   <button class="btn" data-a="frags">🧩 +200 fragm.</button><button class="btn" data-a="cry">🔮 +10 cristales</button>
+   <button class="btn" data-a="en">⚡ Energía llena</button><button class="btn" data-a="tro">🏆 +500 trofeos</button></div>
+   <label class="tg">Combates sin gastar energía <input type="checkbox" id="admFree" ${S.freeEn?'checked':''}></label></div>
+  <div class="card adm"><h3>Criaturas y objetos</h3><div class="grid2">
+   <button class="btn" data-a="all">Todas las criaturas</button><button class="btn" data-a="max">Forma final Nv 50</button>
+   <button class="btn" data-a="items">Todos los objetos</button><button class="btn alt" data-a="cria">Todas a Cría Nv 1</button></div>
+   <p style="margin:8px 0 0">"Forma final Nv 50" desbloquea la definitiva y la técnica secreta de todas.</p></div>
+  <div class="card adm"><h3>Editar una criatura</h3>
+   <select class="sel" id="admC">${S.cr.map(x=>`<option value="${x.i}" ${x.i===admSel?'selected':''}>${esc(LINES[x.l].n[x.s])} (${EL[LINES[x.l].e]}) · Nv ${x.v}</option>`).join('')}</select>
+   ${c?`<div class="seg" id="admS">${STAGE.map((n,i)=>`<button data-s="${i}" class="${c.s===i?'on':''}">${n}</button>`).join('')}</div>
+   <div class="tg">Nivel <b id="admLv">${c.v}</b></div><input class="rng" type="range" id="admR" min="1" max="50" value="${c.v}">
+   <div class="grid2" style="margin-top:8px"><button class="btn" data-a="team">Poner en mi equipo</button><button class="btn alt" data-a="goC">Ir a combate</button></div>`:''}</div>
+  <div class="card adm"><h3>Partida</h3><p>Tu ID de Telegram: <b>${inTG&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:'(fuera de Telegram)'}</b></p>
+   <div class="grid2"><button class="btn alt" data-a="off">Salir de admin</button><button class="btn alt" data-a="reset" style="color:#ff9a8a">Borrar partida</button></div></div>`;
+  gt($('admT'),'Administrador');}
+$('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.closest('#admS')){const c=G.cr(admSel);c.s=+b.dataset.s;c.v=Math.max(G.LMIN[c.s],Math.min(G.LMAX[c.s],c.v));G.save();renderAdm();return;}
+  const a=b.dataset.a;if(!a)return;
+  if(a==='coins')S.coins+=10000;if(a==='gems')S.gems+=1000;if(a==='frags')S.frags+=200;if(a==='cry')S.crystals+=10;if(a==='en'){S.en=EN_MAX;S.enTs=Date.now();}if(a==='tro')S.tro+=500;
+  if(a==='all'){const have=new Set(S.cr.map(c=>c.l));LINES.forEach((_,l)=>{if(!have.has(l))G.addCreature(l,0,1);});toast('51 criaturas: tienes las 17 líneas');}
+  if(a==='max'){S.cr.forEach(c=>{c.s=2;c.v=50;});toast('Todas en forma final, nivel 50');}
+  if(a==='cria'){S.cr.forEach(c=>{c.s=0;c.v=1;});}
+  if(a==='items'){const have=new Set(S.items.map(x=>x.t+x.e+x.r));Object.keys(EL).forEach(e=>['rune','orb','pet'].forEach(t=>{for(let r=0;r<5;r++)if(!have.has(t+e+r))G.addItem(t,e,r);}));toast('120 objetos añadidos');}
+  if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');}
+  if(a==='goC'){show('vComb');return;}
+  if(a==='off'){S.adm=false;S.freeEn=false;G.save();admUI();show('vSant');return;}
+  if(a==='reset'){const go=()=>{S=fresh();store.set(S);setTimeout(()=>location.reload(),300);};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
+  G.save();renderAdm();});
+$('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.target.value;renderAdm();}
+  if(e.target.id==='admR'){const c=G.cr(admSel);const v=+e.target.value;c.v=v;c.s=v>=30?Math.max(c.s,2):v>=15?Math.max(c.s,1):c.s;c.v=Math.max(G.LMIN[c.s],Math.min(G.LMAX[c.s],v));G.save();renderAdm();}
+  if(e.target.id==='admFree'){S.freeEn=e.target.checked;G.save();}});
+$('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
+
+function start(){hud();admUI();show('vSant');}
 store.get(v=>{S=v&&v.v===1?v:fresh();if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';
   if(!S.cr.length)onboarding();else start();});
 }
