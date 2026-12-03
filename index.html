@@ -131,6 +131,29 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 #splash .track{height:20px;border-radius:12px;background:#1a0d06;border:3px solid #1a0d06;box-shadow:0 0 0 2px #e8b04a,0 6px 14px #000a;overflow:hidden}
 #splash .fill{height:100%;width:0;border-radius:8px;background:linear-gradient(#fff3b0,#ffc93c 50%,#e07a10);box-shadow:inset 0 -3px 0 #0003;transition:width .25s}
 #splash .msg{margin-top:8px;text-align:center;font-weight:600;font-size:14px;color:#fff;text-shadow:0 2px 3px #000}
+
+/* pantalla de inicio: el equipo en pose */
+.home{position:absolute;inset:0;background:#1b2a1a url(bg/santuario.webp) center/cover;overflow:hidden}
+.home::before{content:"";position:absolute;inset:0;background:linear-gradient(#0008,#0000 30%,#0000 62%,#000b)}
+.hplate{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;text-align:center;background:linear-gradient(#5a3a22,#2e1c10);border:3px solid #1a0d06;border-radius:16px;padding:6px 18px 8px;box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #1a0d06,0 8px 14px #0008;white-space:nowrap}
+.hplate .gt{font-size:26px}
+.hplate small{display:block;font-weight:600;font-size:13px;color:#f3d9a8;margin-top:2px}
+.trio{position:absolute;left:0;right:0;top:15%;bottom:27%;z-index:2}
+.mon{position:absolute;bottom:0;display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:translateX(-50%)}
+.mon .fig{display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%;animation:hb 3s ease-in-out infinite}
+.mon img{height:100%;width:auto;max-width:46vw;object-fit:contain;filter:drop-shadow(0 8px 6px #000a)}
+.mon .sh{width:70%;height:14px;margin-top:-8px;border-radius:50%;background:radial-gradient(#000a,#0000 70%)}
+.mon .nm{margin-top:4px;font:600 13px Fredoka;background:#1a0d06d0;border:2px solid var(--c);border-radius:99px;padding:2px 10px;white-space:nowrap;box-shadow:0 0 8px var(--c)}
+.mon.c{left:50%;height:62%;z-index:3}.mon.l{left:21%;height:50%;bottom:16%;z-index:2}.mon.r{left:79%;height:50%;bottom:16%;z-index:2}
+.mon.l img,.mon.r img{max-width:40vw}.mon.c img{max-width:50vw}
+.mon .fig{height:calc(100% - 34px)}
+.mon.l img{transform:scaleX(-1)}
+.mon.l .fig{animation-delay:-1s}.mon.r .fig{animation-delay:-2s}
+@keyframes hb{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985) translateY(1%)}}
+.mon.empty .fig{opacity:.35;font-size:60px;align-items:center}
+.hbtns{position:absolute;left:12px;right:12px;bottom:14px;z-index:3;display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+.hbtns .btn{min-height:52px;font-size:18px}
+.hexp{position:absolute;left:12px;right:12px;bottom:80px;z-index:3;text-align:center;font-weight:600;font-size:13px;background:#1a0d06d0;border:2px solid var(--gold);border-radius:12px;padding:6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -147,17 +170,26 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
     <span title="Trofeos"><i>🏆</i><b id="rTro">0</b></span>
   </div>
   <div class="views">
-    <div class="view on" id="vSant"><iframe id="fSant" title="Santuario" src="about:blank"></iframe></div>
+    <div class="view on" id="vHome">
+      <div class="home" id="home">
+        <div class="hplate"><span class="gt" id="hT"></span><small id="hP"></small></div>
+        <div class="trio" id="trio"></div>
+        <div class="hbtns"><button class="btn" id="hFight">⚔️ ¡A combatir!</button><button class="btn alt" id="hTeam">🛡️ Equipo</button></div>
+        <div class="hexp" id="hExp" hidden></div>
+      </div>
+    </div>
+    <div class="view" id="vSant"><iframe id="fSant" title="Santuario" src="about:blank"></iframe></div>
     <div class="view" id="vComb"><iframe id="fComb" title="Combate" src="about:blank"></iframe></div>
     <div class="view page" id="vExp"></div>
     <div class="view page" id="vShop"></div>
     <div class="view page" id="vRank"></div>
     <div class="view page" id="vAdm"></div>
   </div>
-  <nav id="nav" style="--n:5">
-    <button class="on" data-v="vSant"><b>🏛️</b>Santuario</button>
+  <nav id="nav" style="--n:6">
+    <button class="on" data-v="vHome"><b>🏛️</b>Inicio</button>
+    <button data-v="vSant"><b>🛡️</b>Equipo</button>
     <button data-v="vComb"><b>⚔️</b>Combate</button>
-    <button data-v="vExp"><b>🗺️</b>Expedición<span class="dot" id="expDot" hidden></span></button>
+    <button data-v="vExp"><b>🗺️</b>Explorar<span class="dot" id="expDot" hidden></span></button>
     <button data-v="vShop"><b>🛒</b>Tienda<span class="dot" id="shopDot" hidden></span></button>
     <button data-v="vRank"><b>🏆</b>Ranking</button>
     <button data-v="vAdm" id="admBtn" hidden><b>🛠️</b>Admin</button>
@@ -270,9 +302,9 @@ setInterval(hud,30e3);
 // ---------- navegación ----------
 const loaded={};
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';}
+  if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
-  if(v==='vExp')renderExp();if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();
+  if(v==='vHome')renderHome();if(v==='vExp')renderExp();if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -398,7 +430,7 @@ const PIN='1228';let taps=0,tapT=0;
 $('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
 $('pinX').onclick=()=>{$('ovPin').hidden=true;};
 $('pinOk').onclick=()=>{if($('pinI').value===PIN){S.adm=true;G.save();$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}else toast('PIN incorrecto');};
-function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?6:5);}
+function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
 let admSel=null;
 function renderAdm(){const v=$('vAdm');if(!S.adm){v.innerHTML='';return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
@@ -437,7 +469,17 @@ $('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.targe
   if(e.target.id==='admFree'){S.freeEn=e.target.checked;G.save();}});
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
-function start(){expInit();hud();admUI();expTick();show('vSant');}
+// ---------- inicio: el equipo de 3 en pose ----------
+function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
+  gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
+  const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
+  $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
+    const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]}"><div class="fig"><img src="${imgOf(c.l,c.s)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
+  const ready=S.exp&&S.exp.slots.filter(x=>x&&Date.now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
+$('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
+$('hFight').onclick=()=>show('vComb');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
+G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
+function start(){expInit();hud();admUI();expTick();show('vHome');}
 // ---------- pantalla de carga ----------
 gt($('spLogo'),'CRIATURIX');
 const MSGS=['Despertando a las criaturas…','Encendiendo la arena…','Afilando garras…','Puliendo runas y esferas…','Preparando el combate…'];

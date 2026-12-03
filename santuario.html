@@ -113,6 +113,33 @@ button:disabled{opacity:.5;cursor:default}
 .note2{text-align:center;color:var(--mut);font-size:12px;margin:-4px 0 8px}
 .it.any{border-style:dashed}
 .eic{display:inline-block!important;width:1.25em!important;height:1.25em!important;max-width:none!important;vertical-align:-.28em;margin-right:3px;transform:none!important;filter:drop-shadow(0 1px 1px #000a)!important;animation:none!important}
+.flt{display:flex;gap:5px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.flt::-webkit-scrollbar{display:none}
+.flt button{flex:none;min-height:32px;padding:0 10px;border-radius:99px;background:#1a0d06;border:2px solid #4a3020;font:600 12px Fredoka;color:var(--mut);display:inline-flex;align-items:center;gap:3px}
+.flt button.on{background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00;border-color:#a8650c}
+.flt button i{width:9px;height:9px;border-radius:50%;background:var(--rc);display:inline-block}
+.cnt{font-size:12px;color:var(--mut);margin:0 0 6px;text-align:center}
+.it.no{opacity:.4}
+.it.no::before{content:"🔒";position:absolute;top:2px;left:4px;font-size:12px}
+.it .el{position:absolute;bottom:3px;right:3px;width:18px;height:18px}
+.info{position:absolute;inset:0;z-index:5;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}
+.info[hidden]{display:none}
+.ibox{width:100%;max-width:400px;background:linear-gradient(#3a2518,#1c100a);border:3px solid #1a0d06;border-radius:18px;box-shadow:inset 0 0 0 2px #e8b04a,0 10px 30px #000;padding:14px}
+.ihead{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.ihead img{width:76px;height:76px;object-fit:contain;padding:6px;border-radius:14px;background:radial-gradient(#2c1a10,#140b06);border:3px solid var(--rc);box-shadow:0 0 12px var(--rc)}
+.ihead b{display:block;font-family:"Lilita One";font-weight:400;font-size:20px;line-height:1.1}
+.ihead span{display:block;font:700 12px Fredoka;letter-spacing:1px;text-transform:uppercase;color:var(--rc)}
+.ihead small{display:block;font-size:13px;color:#8affa0;font-weight:600;margin-top:2px}
+.icr{display:flex;align-items:center;gap:8px;background:#1a0d06aa;border-radius:12px;padding:6px 8px;margin-bottom:8px;font-weight:600;font-size:14px}
+.icr img{width:44px;height:44px;object-fit:contain}
+.itab{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}
+.itab th{font:600 11px Fredoka;color:var(--mut);text-align:right;padding:3px 6px}
+.itab td{padding:5px 6px;text-align:right;border-top:1px solid #4a3020;font-weight:600}
+.itab td:first-child{text-align:left;color:var(--mut);font-weight:500}
+.itab .up{color:#8affa0}.itab .dn{color:#ff9a8a}
+.iwarn{font-size:12px;color:#ffcf8a;text-align:center;min-height:0;margin-bottom:8px}
+.iwarn:empty{display:none}
+.ibt{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
 </style>
 </head>
 <body>
@@ -138,10 +165,22 @@ button:disabled{opacity:.5;cursor:default}
   </div>
   <div class="sheet" id="shItems" hidden>
     <h2 class="gt" id="shT"></h2>
-    <div class="note2" id="shN"></div>
     <div class="slots" id="slots"></div>
+    <div class="flt" id="fEl"></div>
+    <div class="flt" id="fRa"></div>
+    <div class="flt" id="fTy"></div>
+    <div class="cnt" id="shN"></div>
     <div class="inv" id="inv"></div>
     <button class="btn alt close" id="shC">Cerrar</button>
+    <div class="info" id="info" hidden>
+      <div class="ibox">
+        <div class="ihead"><img id="iImg" alt=""><div><b id="iName"></b><span id="iRar"></span><small id="iEff"></small></div></div>
+        <div class="icr" id="iCr"></div>
+        <table class="itab"><thead><tr><th></th><th>Ahora</th><th>Con el objeto</th></tr></thead><tbody id="iTab"></tbody></table>
+        <div class="iwarn" id="iWarn"></div>
+        <div class="ibt"><button class="btn alt" id="iX">Cerrar</button><button class="btn" id="iGo"></button></div>
+      </div>
+    </div>
   </div>
   <div class="sheet" id="shCol" hidden>
     <h2 class="gt" id="colT"></h2>
@@ -198,14 +237,38 @@ $('evB').onclick=()=>{const c=cur();if(busy||!G.canEvolve(c))return;busy=true;co
     const b=document.createElement('div');b.className='banner gt';gt(b,`¡${old} evolucionó a ${G.LINES[c.l].n[c.s]}!`);scr.appendChild(b);
     setTimeout(()=>{crea.classList.remove('reborn');fl.remove();busy=false;},950);setTimeout(()=>{pil.remove();b.remove();},2600);},1000);};
 // objetos
-function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+G.EL[k]);$('shN').textContent='Los de tu elemento son más fuertes. Los universales (en gris) valen para todos.';
+// objetos: todos los que tienes, con filtros por elemento, rareza y tipo
+let fEl='mine',fRa=-1,fTy='all',sel=null;
+const canUse=(x,c)=>x.e==='any'||x.e===G.LINES[c.l].e;
+function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+G.LINES[c.l].n[c.s]);
   $('slots').innerHTML=['rune','orb','pet'].map(t=>{const it=G.item(eq[t]);return`<button class="slot${it?' has':''}" data-t="${t}" style="--rc:${it?G.RCOL[it.r]:'#4a3020'}">${it?`<img src="${G.itemImg(it)}" alt="">`:`<span class="em">＋</span>`}${G.ITEM[t]}${it?`<span style="color:${G.RCOL[it.r]}">${G.rarName(it)}</span>`:'<span>Vacío</span>'}</button>`}).join('');
-  const mine=S().items.filter(x=>x.e===k||x.e==='any').sort((a,b)=>(a.e==='any')-(b.e==='any')||b.r-a.r||a.t.localeCompare(b.t));
-  $('inv').innerHTML=mine.length?mine.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i);return`<button class="it${own&&own.i===c.i?' on':''}${x.e==='any'?' any':''}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.ITEM[x.t]} ${G.RAR[x.r]}"><img src="${G.itemImg(x)}" alt="">${own&&own.i!==c.i?`<small>en ${esc(G.LINES[own.l].n[own.s])}</small>`:''}</button>`}).join(''):`<div class="empty">Aún no tienes objetos de ${G.EL[k]}.<br>Gánalos en combate o en la Tienda.</div>`;}
-$('itB').onclick=()=>{drawItems();$('shItems').hidden=false;};
+  const els=[['mine','Para '+G.EL[k]],['all','Todos'],['any','Universales'],...Object.keys(G.EL).map(e=>[e,G.EL[e]])];
+  $('fEl').innerHTML=els.map(([v,n])=>`<button data-f="el" data-v="${v}" class="${fEl===v?'on':''}">${G.EL[v]?`<img class="eic" src="icons/${v}.webp" alt="">`:''}${n}</button>`).join('');
+  $('fRa').innerHTML=[[-1,'Todas']].concat(G.RAR.map((n,i)=>[i,n])).map(([v,n])=>`<button data-f="ra" data-v="${v}" class="${fRa===v?'on':''}">${v>=0?`<i style="--rc:${G.RCOL[v]}"></i>`:''}${n}</button>`).join('');
+  $('fTy').innerHTML=[['all','Todo'],['rune','Runas'],['orb','Esferas'],['pet','Mascotas']].map(([v,n])=>`<button data-f="ty" data-v="${v}" class="${fTy===v?'on':''}">${n}</button>`).join('');
+  const list=S().items.filter(x=>(fEl==='all'||(fEl==='mine'?canUse(x,c):x.e===fEl))&&(fRa<0||(x.e!=='any'&&x.r===fRa)||(fRa===0&&x.e==='any'))&&(fTy==='all'||x.t===fTy))
+    .sort((a,b)=>canUse(b,c)-canUse(a,c)||(a.e==='any')-(b.e==='any')||b.r-a.r||a.t.localeCompare(b.t));
+  $('shN').textContent=`${list.length} de ${S().items.length} objetos`;
+  $('inv').innerHTML=list.length?list.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i),ok=canUse(x,c);return`<button class="it${own&&own.i===c.i?' on':''}${x.e==='any'?' any':''}${ok?'':' no'}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.itemName(x)}"><img src="${G.itemImg(x)}" alt="">${x.e!=='any'?`<img class="el" src="icons/${x.e}.webp" alt="">`:''}${own&&own.i!==c.i?`<small>en ${esc(G.LINES[own.l].n[own.s])}</small>`:''}</button>`}).join('')
+    :`<div class="empty">No tienes objetos con estos filtros.<br>Consíguelos en combates, expediciones y la Tienda.</div>`;}
+function showInfo(id){const c=cur(),x=G.item(id);if(!x)return;sel=id;const ok=canUse(x,c),on=c.eq&&c.eq[x.t]===id,own=S().cr.find(o=>o.eq&&o.eq[x.t]===id);
+  const box=$('info');box.style.setProperty('--rc',G.RCOL[x.r]);$('iImg').src=G.itemImg(x);$('iName').textContent=G.itemName(x);$('iRar').textContent=G.rarName(x);
+  const pct=x.e==='any'?(x.t==='pet'?G.ANY_P:G.ANY_I):(x.t==='pet'?G.PBON[x.r]:G.IBON[x.r]),eff={rune:'ataque',orb:'vida y defensa',pet:'velocidad'}[x.t];
+  $('iEff').textContent=`+${Math.round(pct*1000)/10} % de ${eff}`;
+  $('iCr').innerHTML=`<img src="${G.imgOf(c.l,c.s)}" alt="">${esc(G.LINES[c.l].n[c.s])} · Nv ${c.v}`;
+  const now=G.stats(c),aft=ok?G.stats({...c,eq:{...(c.eq||{}),[x.t]:id}}):now;
+  $('iTab').innerHTML=[['Vida','hp'],['Ataque','atk'],['Defensa','def'],['Velocidad','spd']].map(([n,k2])=>{const d=aft[k2]-now[k2];return`<tr><td>${n}</td><td>${now[k2]}</td><td class="${d>0?'up':d<0?'dn':''}">${aft[k2]}${d?` (${d>0?'+':''}${d})`:''}</td></tr>`}).join('')
+    +(()=>{const p0=G.power(c),p1=ok?G.power({...c,eq:{...(c.eq||{}),[x.t]:id}}):p0,d=p1-p0;return`<tr><td>Poder</td><td>${p0}</td><td class="${d>0?'up':d<0?'dn':''}">${p1}${d?` (${d>0?'+':''}${d})`:''}</td></tr>`})();
+  $('iWarn').textContent=!ok?`Solo lo pueden llevar criaturas de ${G.EL[x.e]}.`:own&&own.i!==c.i?`Ahora lo lleva ${G.LINES[own.l].n[own.s]}: si lo equipas, se lo quitas.`:'';
+  const g=$('iGo');g.disabled=!ok;g.textContent=on?'Quitar':'Equipar';box.hidden=false;}
+$('itB').onclick=()=>{fEl='mine';fRa=-1;fTy='all';drawItems();$('shItems').hidden=false;};
 $('shC').onclick=()=>{$('shItems').hidden=true;render();};
-$('slots').onclick=e=>{const b=e.target.closest('.slot');if(b&&cur().eq&&cur().eq[b.dataset.t]){G.unequip(cur().i,b.dataset.t);drawItems();}};
-$('inv').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const id=+b.dataset.i,c=cur(),x=G.item(id);if(c.eq&&c.eq[x.t]===id)G.unequip(c.i,x.t);else G.equip(c.i,id);G.haptic('light');drawItems();};
+$('slots').onclick=e=>{const b=e.target.closest('.slot');if(!b)return;const id=cur().eq&&cur().eq[b.dataset.t];if(id)showInfo(id);else{fTy=b.dataset.t;fEl='mine';drawItems();}};
+[$('fEl'),$('fRa'),$('fTy')].forEach(f=>f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(b.dataset.f==='el')fEl=v;if(b.dataset.f==='ra')fRa=+v;if(b.dataset.f==='ty')fTy=v;drawItems();});
+$('inv').onclick=e=>{const b=e.target.closest('.it');if(b)showInfo(+b.dataset.i);};
+$('iX').onclick=()=>{$('info').hidden=true;};
+$('info').onclick=e=>{if(e.target.id==='info')$('info').hidden=true;};
+$('iGo').onclick=()=>{const c=cur(),x=G.item(sel);if(!x||!canUse(x,c))return;if(c.eq&&c.eq[x.t]===sel)G.unequip(c.i,x.t);else G.equip(c.i,sel);G.haptic('medium');$('info').hidden=true;drawItems();};
 // colección
 function drawCol(){gt($('colT'),`Colección ${S().cr.length}/51`);const have=new Map(S().cr.map(c=>[c.l,c]));
   $('col').innerHTML=G.LINES.map((L,l)=>{const c=have.get(l);return c?`<button class="cc${order[idx]===c.i?' cur':''}" data-i="${c.i}" style="--c:${G.COL[L.e]}">${S().team.includes(c.i)?'<span class="st">★</span>':''}<img src="${G.imgOf(l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${G.EL[L.e]} · Nv ${c.v}</small></button>`
@@ -224,11 +287,12 @@ function loop(now){const t=(now-t0)/1000,W=scr.clientWidth,pe=$('pet');
   if(cur()&&now-lastAmb>450&&!document.hidden){lastAmb=now;const c=center();const p=document.createElement('div');p.className='p '+PK(el());p.style.width=p.style.height='8px';
     p.style.left=(c.x+(Math.random()-.5)*c.h*.8)+'px';p.style.top=(c.y+c.h*.4)+'px';p.style.setProperty('--dx',(Math.random()-.5)*30+'px');p.style.setProperty('--dy',-c.h*(.6+Math.random()*.4)+'px');p.style.setProperty('--r','90deg');p.style.setProperty('--t','2.6s');scr.appendChild(p);setTimeout(()=>p.remove(),3000);}
   requestAnimationFrame(loop);}
-window.onShow=()=>{sortIds();render();};
+window.onShow=()=>{sortIds();if(G.selPending){const i=order.indexOf(G.selPending);if(i>=0)idx=i;G.selPending=null;}render();};
+window.selectCr=id=>{sortIds();const i=order.indexOf(id);if(i>=0){idx=i;render();}};
 G.on(()=>{if(!busy&&$('shItems').hidden)render();});
 // precarga
 const pre=[];S().cr.forEach(c=>{for(let s=0;s<3;s++){const i=new Image();i.src=G.imgOf(c.l,s);pre.push(i);}});
-sortIds();render();requestAnimationFrame(loop);
+window.onShow();requestAnimationFrame(loop);
 }
 </script>
 </body>
