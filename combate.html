@@ -336,15 +336,20 @@ function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m
 function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
   $('pgrid').innerHTML=G.S.cr.map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small>${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
+// coloca las criaturas entre la parte de arriba y la barra de ataques, según la altura real de la ventana
+function layout(){const H=scr.clientHeight;if(!H)return;const bar=Math.max($('acts').offsetHeight,Math.min(185,120+H*.08))+14,top=Math.max(140,H*.21),avail=H-bar-top;
+  const full=HGT[2]/100*H,uMax=Math.min(full,avail*.46),k=uMax/full,range=Math.max(0,avail-uMax);
+  units.forEach(u=>{if(!u.el)return;const b=+u.el.dataset.b,f=(b-23)/24;u.el.style.bottom=(bar+f*range)+'px';u.el.style.height=(HGT[u.s]/100*H*k)+'px';});}
+addEventListener('resize',layout);
 function setup(){
   scr.querySelectorAll('.unit,.dmg,.p,.skill,.flash').forEach(e=>e.remove());
   units=[];my.forEach((m,i)=>units.push(mk(m,'me',i)));foe.team.forEach((t,i)=>units.push(mk(t,'foe',i)));drawPick();
   units.forEach(u=>{const [x,b]=POS[u.side][u.i],e=document.createElement('div');
-    e.className='unit '+u.side;e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=HGT[u.s]+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
+    e.className='unit '+u.side;e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=HGT[u.s]+'%';e.style.zIndex=100-b;e.dataset.b=b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><span class="dot" style="background:${COL[u.k]}"></span>${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
     scr.appendChild(e);u.el=e;bar(u);});
   $('tr').innerHTML=esc(foe.name)+'<small>Equipo rojo</small>';$('myName').textContent=G.S.name||'Tú';$('vsFoe').textContent='contra '+foe.name;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
-  $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');
+  $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');layout();
 }
 function bar(u){const p=Math.max(0,u.hp/u.max*100),sp=u.el.querySelector('.bar span');sp.style.width=p+'%';u.el.querySelector('.bar i').style.width=p+'%';sp.className=p<25?'low':p<55?'mid':'';
   u.el.querySelector('.st').innerHTML=(u.burn?`<em style="background:#e0581c">QUEMA ${u.burn}</em>`:'')+(u.poison?`<em style="background:#8a3ad0">VENENO ${u.poison}</em>`:'')+(u.shield?`<em style="background:#2a8fe0">ESCUDO ${u.shield}</em>`:'')
@@ -629,7 +634,7 @@ $('pgrid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const id=+
   if(o>=0&&o!==slot){ids[o]=ids[slot];}ids[slot]=id;G.setTeam(ids.filter(x=>x!=null));loadMy();$('ovp').hidden=true;setup();};
 $('pclose').onclick=()=>{$('ovp').hidden=true;};
 $('again').onclick=()=>{newFoe();setup();};
-window.onShow=()=>{if(!running){loadMy();if(!foe)newFoe();setup();}};
+window.onShow=()=>{if(!running){loadMy();if(!foe)newFoe();setup();}else layout();};
 $('newFoe').onclick=()=>{if(!running){newFoe();setup();}};
 $('auto').onclick=()=>{auto=!auto;$('auto').classList.toggle('on',auto);$('auto').setAttribute('aria-pressed',auto);if(auto&&acts_res){acts_res();}};
 if(parent.location.hash==='#test')speed=6;

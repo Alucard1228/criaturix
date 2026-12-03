@@ -163,9 +163,9 @@ function render(){const c=cur();if(!c)return;const L=G.LINES[c.l],k=L.e;
   const inT=S().team.includes(c.i);$('teamB').className='team'+(inT?' on':'');$('teamB').textContent=inT?'★ En tu equipo':'☆ Añadir al equipo';
   $('cimg').src=G.imgOf(c.l,c.s);$('cimg').style.height=SC[c.s]*100+'%';$('cimg').alt=L.n[c.s];
   const s=G.stats(c);$('stats').innerHTML=[['Vida',s.hp],['Ataque',s.atk],['Defensa',s.def],['Velocidad',s.spd]].map(([n,v])=>`<span>${v}<small>${n}</small></span>`).join('');
-  const max=c.v>=G.LMAX[c.s];$('lvB').disabled=max||S().coins<G.lvlCost(c);$('lvB').innerHTML=max?`Nivel máximo<small>${c.s<2?'¡Evoluciona!':'Nivel 50'}</small>`:`Subir a Nv ${c.v+1}<small>🪙 ${G.lvlCost(c)}</small>`;
+  const max=c.v>=G.LMAX[c.s];$('lvB').disabled=max||S().coins<G.lvlCost(c);$('lvB').innerHTML=max?`Nivel máximo<small>${c.s<2?'¡Evoluciona!':'Nivel 50'}</small>`:`Subir a Nv ${c.v+1}<small>💰 ${G.lvlCost(c)}</small>`;
   const q=G.evoReq(c);$('evB').disabled=!q||!G.canEvolve(c);$('evB').innerHTML=q?`¡Evolucionar!<small>a ${esc(L.n[c.s+1])}</small>`:'Forma final<small>Técnica secreta desbloqueada</small>';
-  $('req').innerHTML=q?`Para evolucionar: ${[[`Nv ${q.v}`,c.v>=q.v],[`${q.frags} fragmentos (${S().frags})`,S().frags>=q.frags],[`🪙 ${q.coins}`,S().coins>=q.coins],q.crystals?[`${q.crystals} cristal (${S().crystals})`,S().crystals>=q.crystals]:null].filter(Boolean).map(([t,ok])=>`<b class="${ok?'ok':'no'}">${t}</b>`).join(' · ')}`:`Poder de su técnica secreta listo para el combate`;
+  $('req').innerHTML=q?`Para evolucionar: ${[[`Nv ${q.v}`,c.v>=q.v],[`${q.frags} fragmentos (${S().frags})`,S().frags>=q.frags],[`💰 ${q.coins}`,S().coins>=q.coins],q.crystals?[`${q.crystals} cristal (${S().crystals})`,S().crystals>=q.crystals]:null].filter(Boolean).map(([t,ok])=>`<b class="${ok?'ok':'no'}">${t}</b>`).join(' · ')}`:`Poder de su técnica secreta listo para el combate`;
   $('dots').innerHTML=order.length>1&&order.length<=12?order.map((_,i)=>`<i class="${i===idx?'on':''}"></i>`).join(''):'';
   $('prev').hidden=$('next').hidden=order.length<2;
   setPet();}

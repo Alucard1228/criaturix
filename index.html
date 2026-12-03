@@ -79,7 +79,7 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 <body>
 <div class="app" id="app">
   <div class="res" id="res">
-    <span title="Monedas"><i>🪙</i><b id="rCoins">0</b></span>
+    <span title="Monedas"><i>💰</i><b id="rCoins">0</b></span>
     <span title="Gemas"><i>💎</i><b id="rGems">0</b></span>
     <span title="Energía"><i>⚡</i><b id="rEn">5/5</b><small id="rEnT"></small></span>
     <span title="Trofeos"><i>🏆</i><b id="rTro">0</b></span>
@@ -218,7 +218,7 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today();
   <div class="card"><div class="row"><img src="sets/earth_orb5.webp" alt=""><div style="flex:1"><h3>Cofre diario</h3><p>${dOk?`Gratis cada día. Racha: ${S.streak} ${S.streak===1?'día':'días'} (más racha, mejor premio).`:'Ya lo has abierto hoy. Vuelve mañana.'}</p></div></div>
    <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
   <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas.</p></div></div>
-   <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">🪙 +30</button></div></div>
+   <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>
   ${SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
    <button class="btn" style="width:100%" data-buy="${x.k}" ${S.gems<x.p?'disabled':''}>💎 ${x.p}</button>${x.probs?`<div class="prob">${x.probs}</div>`:''}</div>`).join('')}
   <div class="card"><h3>Gemas con Telegram Stars</h3><p>Apoya el juego y avanza más rápido.</p>
