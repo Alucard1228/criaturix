@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:#0c0705;color:var(--ink);font:16px/1.4
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
-.app{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:#140c08 url(bg/menu.webp) center/cover;overflow:hidden;box-shadow:0 0 40px #000}
+.app{position:relative;width:100%;max-width:min(480px,62.5vh);height:100%;margin:0 auto;display:flex;flex-direction:column;background:#140c08 url(bg/menu.webp) center/cover;overflow:hidden;box-shadow:0 0 40px #000}
 .app::before{content:"";position:absolute;inset:0;background:#140c08b0;pointer-events:none}
 .gt{position:relative;display:block;font-family:"Luckiest Guy","Lilita One",sans-serif;letter-spacing:1px;line-height:1.05}
 .gt .gs{display:block;color:#3a1800;-webkit-text-stroke:7px #3a1800;text-shadow:0 4px 0 #1a0d06}
@@ -30,7 +30,7 @@ button:disabled{opacity:.45;cursor:default}
 .page{overflow:auto;padding:14px 12px 20px}
 nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(#4a2f1c,#22140c);border-top:3px solid #1a0d06;padding-bottom:env(safe-area-inset-bottom);transition:margin .3s}
 nav.hide{margin-bottom:-90px}
-nav button{min-height:62px;display:grid;justify-items:center;align-content:center;gap:1px;font:600 12px Fredoka;color:var(--mut);position:relative}
+nav button{min-height:min(62px,8.5vh);display:grid;justify-items:center;align-content:center;gap:1px;font:600 12px Fredoka;color:var(--mut);position:relative}
 nav button b{font-size:24px;line-height:1;filter:grayscale(.6) brightness(.85);transition:transform .2s}
 nav button.on{color:#fff}
 nav button.on b{filter:none;transform:translateY(-3px) scale(1.15)}

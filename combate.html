@@ -197,6 +197,18 @@ button:disabled{opacity:.45;cursor:default}
 .tile b{font:600 11px/1.1 Fredoka;color:#fff}
 .tile small{font:500 10px/1.1 Fredoka;color:var(--c)}
 .tile.on{border-color:var(--gold);box-shadow:0 0 10px #ffd84a88;background:#5a3a1c}
+
+/* ventanas bajas (Telegram en PC, móviles pequeños) */
+#ovs{justify-content:center;overflow:auto}
+#ovs .pick{width:min(84px,13vh)}
+#ovs .pick img{width:min(70px,11vh);height:min(62px,9.5vh)}
+#ovs .vs{font-size:min(84px,12vh)}
+@media (max-height:720px){
+ .ov{gap:min(12px,1.4vh);padding-top:max(96px,14vh)!important;padding-bottom:10px}
+ #ovs .pick span{font-size:10px}
+ #ovs .cb,#ovs .btn{min-height:38px}
+ .ctl{top:54px}
+}
 </style>
 </head>
 <body>
