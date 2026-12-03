@@ -363,7 +363,7 @@ function bar(u){const p=Math.max(0,u.hp/u.max*100),sp=u.el.querySelector('.bar s
   tog(u.curse,'cursefx','<img src="fx/shadow_curse.webp" alt="">');u.el.classList.toggle('slowed',!!u.slow);}
 const wait=ms=>new Promise(r=>setTimeout(r,ms/speed));
 scr.addEventListener('scroll',()=>{scr.scrollLeft=0;scr.scrollTop=0;});
-function ctr(u){const c=rel(u.el.querySelector('img'));return{x:c.left+c.width/2,y:c.top+c.height*.5}}
+function ctr(u){const c=rel(u.el.querySelector('.body img'));return{x:c.left+c.width/2,y:c.top+c.height*.5}}
 function part(k,x,y,s){const p=document.createElement('div');p.className='p '+k;p.style.width=p.style.height=s+'px';p.style.left=(x-s/2)+'px';p.style.top=(y-s/2)+'px';scr.appendChild(p);return p;}
 function burst(k,x,y,n,spread,up){for(let i=0;i<n;i++){const s=6+Math.random()*10,p=part(i%3?k:'spark',x,y,s),a=Math.random()*6.283,d=spread*(.3+Math.random()*.7);
   p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d*(up?.4:1)}px,${up?-d*1.3:Math.sin(a)*d-spread*.3}px) rotate(${Math.random()*360}deg) scale(.3)`,opacity:0}],{duration:(650+Math.random()*500)/speed,easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish=()=>p.remove();}}
@@ -379,7 +379,7 @@ function shot(a,t,size){return new Promise(res=>{const A=ctr(a),T=ctr(t),p=part(
 async function melee(a,t,p){try{return await melee0(a,t,p);}catch(e){console.error(e);return hit(a,t,p);}
   finally{const bd=a.el.querySelector('.body');bd.getAnimations().forEach(x=>x.cancel());}}
 async function melee0(a,t,p){
-  const bd=a.el.querySelector('.body'),A=rel(a.el.querySelector('img')),T=rel(t.el.querySelector('img'));
+  const bd=a.el.querySelector('.body'),A=rel(a.el.querySelector('.body img')),T=rel(t.el.querySelector('.body img'));
   const dir=a.side==='me'?1:-1,dx=(T.left+T.width/2)-(A.left+A.width/2)-dir*(T.width*.45+A.width*.3),dy=(T.bottom)-(A.bottom);
   const z=a.el.style.zIndex;a.el.style.zIndex=140;
   await bd.animate([{transform:'none'},{transform:`translateX(${-dir*10}px) scale(.96,1.04)`}],{duration:160/speed,easing:'ease-out',fill:'forwards'}).finished;
@@ -538,7 +538,7 @@ const est=(a,t,p)=>a.atk*p*(60/(60+t.def))*mult(a,t)*(t.curse?1.3:1);
 function hit(a,t,p){const m=mult(a,t),crit=Math.random()<.12;let d=Math.max(1,Math.round(est(a,t,p)*(crit?1.5:1)*(.9+Math.random()*.2)));
   let abs=0;if(t.shield){abs=Math.min(t.shield,d);t.shield-=abs;d-=abs;}
   t.hp=Math.max(0,t.hp-d);bar(t);t.el.classList.remove('shake');void t.el.offsetWidth;t.el.classList.add('shake');
-  t.el.querySelector('img').animate([{filter:'brightness(3) saturate(0)'},{filter:'drop-shadow(0 5px 3px #0007)'}],{duration:350/speed});
+  t.el.querySelector('.body img').animate([{filter:'brightness(3) saturate(0)'},{filter:'drop-shadow(0 5px 3px #0007)'}],{duration:350/speed});
   pop(t,'-'+d,crit?'crit red':'red',crit?'¡Crítico!':abs?'Escudo −'+abs:m>1?'¡Súper eficaz!':m<1?'Poco eficaz':'');
   return {d,crit,m,abs};}
 async function koCheck(t){if(t.hp<=0&&!t.el.classList.contains('ko')){const im=t.el.querySelector('.body');await im.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7,.3)',filter:'brightness(4)'}],{duration:450/speed}).finished;t.el.style.width=rel(t.el).width+'px';t.el.classList.add('ko');const g=document.createElement('div');g.className='ghost in';g.innerHTML=`<img src="ghost/${t.k}.webp" alt="Fantasma" style="width:100%;display:block">`;t.el.appendChild(g);t.burn=t.poison=t.shield=t.stun=t.slow=t.curse=0;bar(t);log(`<b>${esc(who(t))}</b> ha sido derrotado.`,'k');await wait(350);}}
