@@ -42,7 +42,8 @@ var CORE = (function () {
     { k: 'start', s: 100, g: 300, frags: 60, cry: 1, item: 3, once: 1, t: 'Pack de inicio' },
     { k: 'myth', s: 300, g: 300, myth: 1, t: 'Pack mítico' },
     { k: 'pass', s: 300, g: 0, pass: 1, t: 'Pase premium' },
-    { k: 'pass10', s: 600, g: 0, pass: 1, lv: 10, t: 'Pase premium + 10 niveles' }];
+    { k: 'pass10', s: 600, g: 0, pass: 1, lv: 10, t: 'Pase premium + 10 niveles' },
+    { k: 'vip', s: 150, g: 0, vip: 1, sub: 1, t: 'Club VIP (1 mes)' }];
   // oferta del día (con gemas): una distinta cada día, igual para todos
   const OFFERS = [
     { k: 'evo', t: 'Pack de evolución', d: '80 fragmentos y 1 cristal de evolución', p: 150, was: 230, give: { frags: 80, cry: 1 } },
@@ -53,7 +54,7 @@ var CORE = (function () {
   // mercado con monedas: 6 cosas al día, distintas para cada jugador
   // perfil: avatares y marcos
   const AVATARS = [{ n: 'Explorador' }, { n: 'Llama' }, { n: 'Marea' }, { n: 'Flor' }, { n: 'Chispa', g: 80 }, { n: 'Montaraz', g: 80 }, { n: 'Sombra', g: 80 }, { n: 'Caballera', g: 80 }];
-  const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', soon: 'Con el Club VIP' }, { n: 'Fuego', g: 250 }];
+  const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }];
   const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }];
   // ---------- pase de batalla: uno por mes, 30 niveles ----------
   const BP_LV = 30, BP_XP = 500, BP_LVL_GEMS = 50;
@@ -81,7 +82,7 @@ var CORE = (function () {
   function bpSeason(now) { const d = new Date(now); return Math.max(1, (d.getUTCFullYear() - 2026) * 12 + d.getUTCMonth() - 10); }
   function bpInit(S, now) { const id = bpId(now); if (!S.bp || S.bp.id !== id) S.bp = { id, xp: 0, prem: 0, f: [], p: [] }; return S.bp; }
   const bpLevel = bp => Math.min(BP_LV, Math.floor(bp.xp / BP_XP));
-  function bpAdd(S, now, k) { const bp = bpInit(S, now); bp.xp = Math.min(BP_LV * BP_XP, bp.xp + (BP_PTS[k] || 0)); }
+  function bpAdd(S, now, k) { const bp = bpInit(S, now); bp.xp = Math.min(BP_LV * BP_XP, bp.xp + (BP_PTS[k] || 0) * (k === 'task' && isVip(S, now) ? 2 : 1)); }
   function grantReward(S, r, rnd) {
     if (r.coins) S.coins += r.coins; if (r.gems) S.gems += r.gems; if (r.frags) S.frags += r.frags; if (r.cry) S.crystals += r.cry; if (r.ess) S.ess = (S.ess || 0) + r.ess;
     if (r.en) { S.en = Math.max(S.en, EN_MAX); }
@@ -145,6 +146,11 @@ var CORE = (function () {
     S.coins += c; S.gems += g; S.ess = (S.ess || 0) + e; parts.unshift(`${c.toLocaleString('es')} monedas`); if (g) parts.push(`${g} gemas`); if (e) parts.push(`${e} esencias`);
     return `Jefe mundial: ${dead ? '¡derrotado entre todos!' : 'sobrevivió esta vez'} · quedaste ${rank}.º en daño · ${parts.join(' · ')}`;
   }
+  // ---------- Club VIP y amigos ----------
+  const VIP_GEMS = 20, REF_GEMS = 100, REF_DAYS = 3, REF_BIG = 5;
+  const isVip = (S, now) => (S.vip || 0) > now;
+  const refCode = uid => (uid * 7 + 13).toString(36);
+  const refUid = code => { const n = parseInt(String(code || ''), 36); return n > 13 && (n - 13) % 7 === 0 ? (n - 13) / 7 : 0; };
   const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
   const ADS = { en: 5, coins: 10, exp: 6 };
@@ -244,7 +250,7 @@ var CORE = (function () {
   // ---------- expediciones ----------
   function expInit(S) { if (!S.exp) S.exp = {}; const e = S.exp; if (!e.act) { e.act = (e.slots || []).filter(Boolean).map(x => ({ ...x })); delete e.slots; delete e.zones; } e.mast = e.mast || {}; e.daily = e.daily || null; e.spDone = e.spDone || ''; }
   const expAct = S => (S.exp && S.exp.act) || [];
-  const expSlots = S => league(S) >= 1 ? 3 : 2;
+  const expSlots = (S, now) => (league(S) >= 1 ? 3 : 2) + (isVip(S, now || Date.now()) ? 1 : 0);
   const actIn = (S, z) => expAct(S).find(x => x.z === z && !x.sp);
   const spAct = S => expAct(S).find(x => x.sp);
   const mast = (S, z) => (S.exp && S.exp.mast[z]) || { lv: 1, xp: 0 };
@@ -290,14 +296,15 @@ var CORE = (function () {
   }
   const own = S => (S.own = S.own || { av: [], fr: [] });
   const avOk = (S, i) => !!AVATARS[i] && (!AVATARS[i].g || own(S).av.includes(i));
-  const frOk = (S, i) => { const f = FRAMES[i]; if (!f || f.soon) return false; if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
+  const frOk = (S, i, now) => { const f = FRAMES[i]; if (f && f.vip) return isVip(S, now || Date.now()); if (!f || f.soon) return false; if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
   const arOk = (S, i) => { const a = ARENAS[i]; if (!a) return false; if (!a.g) return true; return (own(S).ar || []).includes(i) || (!!a.lg && ((S.maxLg || 0) >= a.lg || league(S) >= a.lg)); };
   const mkGot = (S, now) => (S.mk && S.mk.d === day(now)) ? S.mk.got : [];
   // da el contenido de un pack pagado con Stars (lo llama el servidor al confirmarse el pago)
   function grantPack(S, i, rnd) {
     const p = PACKS[i]; if (!p) return null; S.bought = S.bought || {};
-    const first = !p.once && !p.myth && !p.pass && !S.bought[p.k], g = p.g * (first ? 2 : 1); S.bought[p.k] = (S.bought[p.k] || 0) + 1;
+    const first = !p.once && !p.myth && !p.pass && !p.vip && !S.bought[p.k], g = p.g * (first ? 2 : 1); S.bought[p.k] = (S.bought[p.k] || 0) + 1;
     S.gems += g; const parts = g ? [`+${g} gemas${first ? ' (¡doble por primera compra!)' : ''}`] : [];
+    if (p.vip) { S.vip = Math.max(Date.now(), S.vip || 0) + 30 * 864e5; parts.push('Club VIP activo 30 días más'); }
     if (p.pass) { const bp = bpInit(S, Date.now()); bp.prem = 1; if (p.lv) bp.xp = Math.min(BP_LV * BP_XP, bp.xp + p.lv * BP_XP); parts.push('Ruta premium activada' + (p.lv ? ` y +${p.lv} niveles` : '')); }
     if (p.myth) { const free = MYTHS.filter(l => !S.cr.some(c => c.l === l)); if (free.length) { const l = pick(free, rnd); addCreature(S, l, 0, 1); parts.push(`¡${LINES[l].n[0]}, criatura mítica!`); } else { S.ess = (S.ess || 0) + 100; parts.push('+100 esencias míticas'); } }
     if (p.frags) { S.frags += p.frags; parts.push(`+${p.frags} fragmentos`); }
@@ -552,6 +559,7 @@ var CORE = (function () {
       T.runs++; T.run = { n: 0, w: 0 }; return true;
     },
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
+    vipDaily(S, _, ctx) { if (!isVip(S, ctx.now)) throw E('Solo para el Club VIP'); const d = day(ctx.now); if (S.vipDay === d) throw E('Ya has recogido las gemas de hoy'); S.vipDay = d; S.gems += VIP_GEMS; return VIP_GEMS; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
       if (!S.mk || S.mk.d !== d) S.mk = { d, n: 0, got: [] }; S.gems -= MK_REFRESH; S.mk.n++; S.mk.got = []; return true;
@@ -561,7 +569,7 @@ var CORE = (function () {
       if (!ZONES[z] || !DURS.includes(h) || !Array.isArray(ids) || !ids.length || ids.length > 3) throw E('Expedición no válida');
       const u = [...new Set(ids)]; if (u.length !== ids.length || u.some(id => !cr(S, id) || busy(S, id))) throw E('Alguna criatura no está disponible');
       if (sp) { if (z !== spZone(now) || S.exp.spDone === day(now) || spAct(S) || h !== 4) throw E('La expedición dorada no está disponible'); }
-      else { if (actIn(S, z)) throw E('Ya hay una expedición en esa zona'); if (expAct(S).filter(x => !x.sp).length >= expSlots(S)) throw E('No hay hueco libre'); }
+      else { if (actIn(S, z)) throw E('Ya hay una expedición en esa zona'); if (expAct(S).filter(x => !x.sp).length >= expSlots(S, now)) throw E('No hay hueco libre'); }
       const cs = u.map(id => cr(S, id)), q = sp ? { k: 'pow', p: spReq(S) } : zoneReq(S, z, now), met = reqMet(S, q, cs);
       if (sp && !met) throw E('Al grupo le falta poder');
       if (!S.team.filter(t => !u.includes(t)).length && S.cr.filter(c => !busy(S, c.i) && !u.includes(c.i)).length === 0) throw E('Deja al menos una criatura para combatir');
@@ -646,16 +654,16 @@ var CORE = (function () {
   function apply(S, name, args, ctx) {
     const f = A[name]; if (!f || !Object.prototype.hasOwnProperty.call(A, name)) throw E('Acción desconocida');
     if (!S.exp) expInit(S);
-    if (ctx && ctx.now) seasonRoll(S, ctx.now);
+    if (ctx && ctx.now) { seasonRoll(S, ctx.now); const d = day(ctx.now); if (S.dl !== d) { S.dl = d; S.dn = (S.dn || 0) + 1; } }
     const snap = JSON.stringify(S);
     try { return f(S, Array.isArray(args) ? args : [], ctx); }
     catch (e) { const o = JSON.parse(snap); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o); throw e; }
   }
 
   return {
-    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
@@ -690,6 +698,7 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS tour (id TEXT, uid INTEGER, name TEXT, best INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS boss (id TEXT PRIMARY KEY, hp INTEGER, max INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS refs (invitee INTEGER PRIMARY KEY, referrer INTEGER, ok INTEGER DEFAULT 0, ts INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS bossdmg (id TEXT, uid INTEGER, name TEXT, dmg INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
   ]);
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
@@ -714,7 +723,7 @@ async function userFrom(initData, env) {
   if (hex(await hmac(secret, dcs)) !== hash) return null;
   const age = Date.now() / 1000 - Number(p.get('auth_date') || 0);
   if (age > 7 * 86400) return null;
-  try { return JSON.parse(p.get('user')); } catch (e) { return null; }
+  try { const u = JSON.parse(p.get('user')); u.start_param = p.get('start_param') || ''; return u; } catch (e) { return null; }
 }
 
 async function tg(env, method, body) {
@@ -750,6 +759,8 @@ async function onUpdate(u, env) {
   }
   const t = (m.text || '').split('@')[0];
   const play = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', web_app: { url: GAME_URL } }]] };
+  if (t.split(' ')[0] === '/start' && /^ref_/.test(t.split(' ')[1] || '')) { await addRef(env, m.from.id, t.split(' ')[1].slice(4), Date.now());
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '¡Un amigo te ha invitado a Criaturix! Juega 3 días y los dos ganaréis 100 gemas. 💎', reply_markup: play }); return; }
   if (t === '/start') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '¡Bienvenido a Criaturix! Colecciona criaturas, hazlas evolucionar y compite en las ligas.', reply_markup: play });
   } else if (t === '/paysupport') {
@@ -766,6 +777,7 @@ async function loadState(env, user, owner, now) {
   const row = await env.DB.prepare('SELECT s.data AS data, COALESCE(v.v,0) AS v FROM saves s LEFT JOIN ver v ON v.uid=s.uid WHERE s.uid=?').bind(user.id).first();
   let S = null; if (row && row.data) { try { S = JSON.parse(row.data); } catch (e) {} }
   const isNew = !S || S.v !== 1; if (isNew) S = CORE.fresh(now);
+  if (isNew && /^ref_/.test(user.start_param || '')) await addRef(env, user.id, user.start_param.slice(4), now);
   if (!S.name) S.name = String(user.first_name || 'Jugador').slice(0, 24);
   if (!S.salt) S.salt = Math.floor(rnd() * 1e9).toString(36);
   if (!owner) { S.adm = false; S.freeEn = false; }
@@ -808,6 +820,22 @@ async function pickOpp(env, uid, S, now, skip) {
     }
   }
   return null;
+}
+// invitaciones: guarda quién invitó a un jugador nuevo
+async function addRef(env, invitee, code, now) {
+  const by = CORE.refUid(code); if (!by || by === invitee) return;
+  const has = await env.DB.prepare('SELECT uid FROM saves WHERE uid=?').bind(invitee).first(); if (has) return; // solo jugadores nuevos
+  await env.DB.prepare('INSERT OR IGNORE INTO refs (invitee, referrer, ok, ts) VALUES (?,?,0,?)').bind(invitee, by, now).run();
+}
+async function refRewards(env, uid, S, notes) {
+  if (S.refBy == null) { const r = await env.DB.prepare('SELECT referrer FROM refs WHERE invitee=?').bind(uid).first(); S.refBy = r ? r.referrer : 0; }
+  if (S.refBy && !S.refOk && (S.dn || 0) >= CORE.REF_DAYS) { S.refOk = 1; S.gems += CORE.REF_GEMS; notes.push(`🤝 +${CORE.REF_GEMS} gemas por jugar ${CORE.REF_DAYS} días tras aceptar la invitación de un amigo`);
+    await env.DB.prepare('UPDATE refs SET ok=1 WHERE invitee=?').bind(uid).run(); }
+  const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM refs WHERE referrer=? AND ok=1').bind(uid).first(), n = c ? c.n : 0, prev = S.refN || 0;
+  if (n > prev) { const add = (n - prev) * CORE.REF_GEMS; S.gems += add; notes.push(`🤝 +${add} gemas: ${n - prev === 1 ? 'un amigo tuyo ya juega' : (n - prev) + ' amigos tuyos ya juegan'}`);
+    if (prev < CORE.REF_BIG && n >= CORE.REF_BIG) { const o = S.own = S.own || { av: [], fr: [] }; o.ar = o.ar || []; if (!o.ar.includes(3)) o.ar.push(3); S.ess = (S.ess || 0) + 50; notes.push('🎉 ¡5 amigos! Arena «Templo celeste» y 50 esencias míticas'); }
+    S.refN = n; }
+  S.refAll = (await env.DB.prepare('SELECT COUNT(*) AS n FROM refs WHERE referrer=?').bind(uid).first() || {}).n || 0;
 }
 // jefe mundial: crea su vida del día (según jugadores activos) y resta el daño de cada ataque
 async function bossRow(env, id, now) {
@@ -902,6 +930,7 @@ export default {
         const now = Date.now(), { S, v } = await loadState(env, user, owner, now);
         const notes = await applyPurchases(env, uid, S);
         await seasonAndTour(env, uid, S, now, notes);
+        await refRewards(env, uid, S, notes);
         const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
         const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         const res = [];
@@ -951,16 +980,18 @@ export default {
     if (path === '/api/invoice') {
       const i = Number(body.pack), pk = PACKS[i];
       if (!pk) return json({ error: 'pack no existe' }, 400);
-      if (pk.once || pk.pass || pk.myth) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
+      if (pk.once || pk.pass || pk.myth || pk.vip) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
         if (pk.once && S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400);
         if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
-        if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400); }
+        if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400);
+        if (pk.vip && CORE.isVip(S, Date.now() + 2 * 864e5)) return json({ error: 'Ya eres del Club VIP: se renueva solo cada mes' }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
+        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],
+        ...(pk.sub ? { subscription_period: 2592000 } : {}),
       });
       if (!r.ok) return json({ error: r.description || 'no se pudo crear el pago' }, 500);
       return json({ link: r.result });

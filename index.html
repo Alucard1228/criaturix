@@ -462,23 +462,30 @@ $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}c
 
 // ---------- perfil ----------
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
-  const fNeed=f=>f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
+  const fNeed=f=>f.vip?'Club VIP':f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
      <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>💎 ${a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
+   <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
+     <p>Amigos que ya juegan: <b>${S.refN||0}</b>${S.refAll?` de ${S.refAll} invitados`:''}</p><div class="bar"><i style="width:${Math.min(100,(S.refN||0)/CORE.REF_BIG*100)}%"></i></div>
+     <button class="btn" style="width:100%;margin-top:8px" id="pfInv">📨 Invitar amigos</button><div class="prob" style="word-break:break-all">${refLink()}</div></div>
    <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}</em>`}</button>`;}).join('')}</div>
    <div class="note">Tu arena se ve en todos tus combates.</div></div>`;
   gt($('pfN'),S.name||'Tú');}
 const ask=(m,fn)=>{if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)fn();});else if(confirm(m))fn();};
+const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}`;
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
+  if(b.id==='pfInv'){const url=refLink(),txt='¡Juega conmigo a Criaturix! Colecciona criaturas y lucha en las ligas. Entra con mi enlace y los dos ganamos gemas 💎';
+    if(inTG&&tg.openTelegramLink)tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`);else{try{navigator.clipboard.writeText(url);toast('Enlace copiado');}catch(x){toast(url);}}return;}
   if(b.dataset.av!=null){const i=+b.dataset.av,a=CORE.AVATARS[i];
     if(CORE.avOk(S,i)){if(tryAct('setProf',[i,P.fr])!==false){renderProf();renderHome();}return;}
     if(S.gems<a.g){toast('No tienes gemas suficientes');return;}
     ask(`¿Comprar el avatar «${a.n}» por ${a.g} gemas?`,()=>{if(tryAct('buyAv',[i])!==false){toast('¡Avatar nuevo!');renderProf();renderHome();}});return;}
   if(b.dataset.fr!=null){const i=+b.dataset.fr,f=CORE.FRAMES[i];
     if(CORE.frOk(S,i)){if(tryAct('setProf',[P.av,i])!==false){renderProf();renderHome();}return;}
+    if(f.vip){toast('Hazte del Club VIP en la Tienda (Ofertas)');return;}
     if(f.soon){toast(f.soon+': muy pronto');return;}
     if(f.lg){toast(`Llega a la liga ${LEAGUE[f.lg].n} para conseguirlo`);return;}
     if(S.gems<f.g){toast('No tienes gemas suficientes');return;}
@@ -576,6 +583,9 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
      <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
     <div class="card deal"><div class="row"><img src="sets/light_orb5.webp" alt=""><div style="flex:1"><h3>Oferta del día: ${O.t}</h3><p>${O.d}</p><div class="tm">⏳ Termina en ${untilTomorrow()}</div></div></div>
      <button class="btn" style="width:100%" id="bOffer" ${oOk&&S.gems>=O.p?'':'disabled'}>${oOk?`💎 ${O.p}<span class="old">💎 ${O.was}</span>`:'Comprada hoy'}</button></div>
+    ${(()=>{const vi=PACKS.findIndex(p=>p.vip),on=CORE.isVip(S,now()),got=S.vipDay===today();
+      return vi<0?'':`<div class="card deal"><div class="row"><img src="ui/it7.webp" alt=""><div style="flex:1"><h3>Club VIP</h3><p>${on?`Eres VIP hasta el <b>${new Date(S.vip).toLocaleDateString('es')}</b>. Se renueva solo cada mes.`:`${CORE.VIP_GEMS} gemas cada día (600 al mes), un hueco más de expedición, doble de puntos del pase en las misiones diarias y el marco VIP.`}</p></div></div>
+       ${on?`<button class="btn" style="width:100%" id="bVip" ${got?'disabled':''}>${got?'Mañana más gemas':`¡Recoger ${CORE.VIP_GEMS} gemas!`}</button>`:`<button class="btn blue" style="width:100%" data-pack="${vi}">⭐ ${PACKS[vi].s} Stars al mes</button><div class="prob">Se cobra cada mes en Stars. Puedes cancelarlo cuando quieras desde los ajustes de Telegram.</div>`}</div>`;})()}
     ${(()=>{const mi=PACKS.findIndex(p=>p.myth),left=CORE.MYTHS.filter(l=>!S.cr.some(c=>c.l===l));return mi>=0&&left.length?`<div class="card deal"><div class="row"><img src="${imgOf(left[0],2)}" alt=""><div style="flex:1"><h3>Pack mítico</h3><p>Una criatura mítica al azar que aún no tengas (con su definitiva única) y 300 gemas.</p></div></div>
      <button class="btn blue" style="width:100%" data-pack="${mi}">⭐ ${PACKS[mi].s} Stars</button></div>`:''})()}
     ${stOk&&st>=0?`<div class="card deal"><span class="x2" style="transform:rotate(-4deg)">Solo una vez</span><div class="row"><img src="sets/fire_pet5.webp" alt=""><div style="flex:1"><h3>Pack de inicio</h3><p>300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico de tu elemento.</p></div></div>
@@ -584,7 +594,7 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
      <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>`;}
   else if(shTab==='ge'){
     body=`<div class="card"><h3>Gemas con Telegram Stars</h3><p>La primera compra de cada pack trae el <b>doble de gemas</b>.</p>
-     <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth?'':packBtn(i)).join('')}</div>
+     <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth||p.pass||p.vip?'':packBtn(i)).join('')}</div>
      <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;}
   else if(shTab==='co'){
     const left=CORE.PITY-(S.pity||0),E=S.ess||0;
@@ -609,6 +619,7 @@ $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.d
     ask(`¿Crear a ${LINES[l].n[0]} con ${CORE.ESS_CRAFT} esencias míticas?`,()=>{if(tryAct('mythCraft',[l])!==false){reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Criatura mítica de '+EL[LINES[l].e],'Su definitiva: '+CORE.MSK[LINES[l].e].n);renderShop();}});return;}
   if(b.id==='bDaily'){busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}`);renderShop();}).catch(e=>toast(e.message));return;}
   if(b.id==='bOffer'){const O=CORE.offerToday(now());busy(G.act('offer')).then(r=>{if(r.it!=null){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),O.t);}else toast(`${O.t}: ${O.d}`);renderShop();}).catch(e=>toast(e.message));return;}
+  if(b.id==='bVip'){if(tryAct('vipDaily')!==false){toast(`💎 +${CORE.VIP_GEMS} gemas del Club VIP`);renderShop();}return;}
   if(b.id==='bMkR'){if(tryAct('mkRefresh')!==false){toast('Mercado renovado');renderShop();}return;}
   if(b.dataset.mk!=null){const r=tryAct('mkBuy',[+b.dataset.mk]);if(r!==false){if(typeof r==='number'){const it=G.item(r);toast(`${itemName(it)} ${RAR[it.r].toLowerCase()} comprado`);}else toast('¡Comprado!');renderShop();}return;}
   if(b.id==='bAdE'||b.id==='bAdC'){const k=b.id==='bAdE'?'en':'coins';if(!CORE.adsLeft(S,now(),k)){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}
@@ -648,7 +659,7 @@ const STORIES={fire:['{n} encontró un cofre medio enterrado en la ceniza.','{n}
  light:['{n} rezó en el templo y una luz dorada le mostró el camino.','El grupo resolvió el acertijo de la puerta del alba.','{n} encontró una pluma de ángel entre las columnas.'],
  shadow:['{n} se movió entre las sombras sin ser visto.','El grupo espantó a unos espectros y se quedó con su botín.','{n} encontró una cripta olvidada a la luz de la luna.']};
 const dayKey=()=>today();
-const expInit=()=>CORE.expInit(S),expAct=()=>CORE.expAct(S),expSlots=()=>CORE.expSlots(S),actIn=z=>CORE.actIn(S,z),spAct=()=>CORE.spAct(S);
+const expInit=()=>CORE.expInit(S),expAct=()=>CORE.expAct(S),expSlots=()=>CORE.expSlots(S,now()),actIn=z=>CORE.actIn(S,z),spAct=()=>CORE.spAct(S);
 const mast=z=>CORE.mast(S,z),mastNeed=CORE.mastNeed,zoneReq=z=>CORE.zoneReq(S,z,now()),reqMet=(q,cs)=>CORE.reqMet(S,q,cs),spZone=()=>CORE.spZone(now()),spReq=()=>CORE.spReq(S);
 const groupGain=(z,h,cs,e)=>CORE.groupGain(S,z,h,cs,e),expLeft=x=>CORE.expLeft(x,now()),rushCost=x=>CORE.rushCost(x,now());
 const fmt=ms=>{const m=Math.ceil(ms/60e3),h=Math.floor(m/60);if(h>=48)return `${Math.floor(h/24)} días`;return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m} min`;};
@@ -816,7 +827,7 @@ $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textCo
 // ---------- inicio: el equipo de 3 en pose ----------
 function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
   gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
-  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${esc(S.name||'Tú')}</small>`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
+  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${CORE.isVip(S,now())?'👑 ':''}${esc(S.name||'Tú')}</small>`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
    const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;
    const bid=CORE.bossId(now(),S),BB=S.boss&&S.boss.id===bid?S.boss:null;$('hBoss').innerHTML=`<img src="ui/boss1.webp" alt=""><small>${bid?'¡Jefe!':'Jefe'}</small>${bid&&(!BB||BB.att<CORE.BOSS_ATT)?'<span class="dot"></span>':''}`;}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];

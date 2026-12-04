@@ -27,6 +27,7 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS tour (id TEXT, uid INTEGER, name TEXT, best INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS boss (id TEXT PRIMARY KEY, hp INTEGER, max INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS refs (invitee INTEGER PRIMARY KEY, referrer INTEGER, ok INTEGER DEFAULT 0, ts INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS bossdmg (id TEXT, uid INTEGER, name TEXT, dmg INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
   ]);
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
@@ -51,7 +52,7 @@ async function userFrom(initData, env) {
   if (hex(await hmac(secret, dcs)) !== hash) return null;
   const age = Date.now() / 1000 - Number(p.get('auth_date') || 0);
   if (age > 7 * 86400) return null;
-  try { return JSON.parse(p.get('user')); } catch (e) { return null; }
+  try { const u = JSON.parse(p.get('user')); u.start_param = p.get('start_param') || ''; return u; } catch (e) { return null; }
 }
 
 async function tg(env, method, body) {
@@ -87,6 +88,8 @@ async function onUpdate(u, env) {
   }
   const t = (m.text || '').split('@')[0];
   const play = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', web_app: { url: GAME_URL } }]] };
+  if (t.split(' ')[0] === '/start' && /^ref_/.test(t.split(' ')[1] || '')) { await addRef(env, m.from.id, t.split(' ')[1].slice(4), Date.now());
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '¡Un amigo te ha invitado a Criaturix! Juega 3 días y los dos ganaréis 100 gemas. 💎', reply_markup: play }); return; }
   if (t === '/start') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '¡Bienvenido a Criaturix! Colecciona criaturas, hazlas evolucionar y compite en las ligas.', reply_markup: play });
   } else if (t === '/paysupport') {
@@ -103,6 +106,7 @@ async function loadState(env, user, owner, now) {
   const row = await env.DB.prepare('SELECT s.data AS data, COALESCE(v.v,0) AS v FROM saves s LEFT JOIN ver v ON v.uid=s.uid WHERE s.uid=?').bind(user.id).first();
   let S = null; if (row && row.data) { try { S = JSON.parse(row.data); } catch (e) {} }
   const isNew = !S || S.v !== 1; if (isNew) S = CORE.fresh(now);
+  if (isNew && /^ref_/.test(user.start_param || '')) await addRef(env, user.id, user.start_param.slice(4), now);
   if (!S.name) S.name = String(user.first_name || 'Jugador').slice(0, 24);
   if (!S.salt) S.salt = Math.floor(rnd() * 1e9).toString(36);
   if (!owner) { S.adm = false; S.freeEn = false; }
@@ -145,6 +149,22 @@ async function pickOpp(env, uid, S, now, skip) {
     }
   }
   return null;
+}
+// invitaciones: guarda quién invitó a un jugador nuevo
+async function addRef(env, invitee, code, now) {
+  const by = CORE.refUid(code); if (!by || by === invitee) return;
+  const has = await env.DB.prepare('SELECT uid FROM saves WHERE uid=?').bind(invitee).first(); if (has) return; // solo jugadores nuevos
+  await env.DB.prepare('INSERT OR IGNORE INTO refs (invitee, referrer, ok, ts) VALUES (?,?,0,?)').bind(invitee, by, now).run();
+}
+async function refRewards(env, uid, S, notes) {
+  if (S.refBy == null) { const r = await env.DB.prepare('SELECT referrer FROM refs WHERE invitee=?').bind(uid).first(); S.refBy = r ? r.referrer : 0; }
+  if (S.refBy && !S.refOk && (S.dn || 0) >= CORE.REF_DAYS) { S.refOk = 1; S.gems += CORE.REF_GEMS; notes.push(`🤝 +${CORE.REF_GEMS} gemas por jugar ${CORE.REF_DAYS} días tras aceptar la invitación de un amigo`);
+    await env.DB.prepare('UPDATE refs SET ok=1 WHERE invitee=?').bind(uid).run(); }
+  const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM refs WHERE referrer=? AND ok=1').bind(uid).first(), n = c ? c.n : 0, prev = S.refN || 0;
+  if (n > prev) { const add = (n - prev) * CORE.REF_GEMS; S.gems += add; notes.push(`🤝 +${add} gemas: ${n - prev === 1 ? 'un amigo tuyo ya juega' : (n - prev) + ' amigos tuyos ya juegan'}`);
+    if (prev < CORE.REF_BIG && n >= CORE.REF_BIG) { const o = S.own = S.own || { av: [], fr: [] }; o.ar = o.ar || []; if (!o.ar.includes(3)) o.ar.push(3); S.ess = (S.ess || 0) + 50; notes.push('🎉 ¡5 amigos! Arena «Templo celeste» y 50 esencias míticas'); }
+    S.refN = n; }
+  S.refAll = (await env.DB.prepare('SELECT COUNT(*) AS n FROM refs WHERE referrer=?').bind(uid).first() || {}).n || 0;
 }
 // jefe mundial: crea su vida del día (según jugadores activos) y resta el daño de cada ataque
 async function bossRow(env, id, now) {
@@ -239,6 +259,7 @@ export default {
         const now = Date.now(), { S, v } = await loadState(env, user, owner, now);
         const notes = await applyPurchases(env, uid, S);
         await seasonAndTour(env, uid, S, now, notes);
+        await refRewards(env, uid, S, notes);
         const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
         const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         const res = [];
@@ -288,16 +309,18 @@ export default {
     if (path === '/api/invoice') {
       const i = Number(body.pack), pk = PACKS[i];
       if (!pk) return json({ error: 'pack no existe' }, 400);
-      if (pk.once || pk.pass || pk.myth) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
+      if (pk.once || pk.pass || pk.myth || pk.vip) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
         if (pk.once && S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400);
         if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
-        if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400); }
+        if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400);
+        if (pk.vip && CORE.isVip(S, Date.now() + 2 * 864e5)) return json({ error: 'Ya eres del Club VIP: se renueva solo cada mes' }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
+        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],
+        ...(pk.sub ? { subscription_period: 2592000 } : {}),
       });
       if (!r.ok) return json({ error: r.description || 'no se pudo crear el pago' }, 500);
       return json({ link: r.result });
