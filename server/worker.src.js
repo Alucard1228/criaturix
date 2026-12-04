@@ -26,6 +26,8 @@ async function init(env) {
     env.DB.prepare('CREATE INDEX IF NOT EXISTS players_tro ON players (tro DESC)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS tour (id TEXT, uid INTEGER, name TEXT, best INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS boss (id TEXT PRIMARY KEY, hp INTEGER, max INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS bossdmg (id TEXT, uid INTEGER, name TEXT, dmg INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
   ]);
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
   for (const c of ['av', 'fr']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
@@ -144,6 +146,22 @@ async function pickOpp(env, uid, S, now, skip) {
   }
   return null;
 }
+// jefe mundial: crea su vida del día (según jugadores activos) y resta el daño de cada ataque
+async function bossRow(env, id, now) {
+  let b = await env.DB.prepare('SELECT hp, max FROM boss WHERE id=?').bind(id).first(); if (b) return b;
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE ts>?').bind(now - 7 * 864e5).first();
+  const max = Math.max(15000, ((n && n.n) || 0) * 2000);
+  await env.DB.prepare('INSERT OR IGNORE INTO boss (id, hp, max) VALUES (?,?,?)').bind(id, max, max).run();
+  return await env.DB.prepare('SELECT hp, max FROM boss WHERE id=?').bind(id).first();
+}
+async function bossHits(env, user, S, res, now) {
+  const P = S.prof || {};
+  for (const r of res) { const b = r.ok && r.r && r.r.boss; if (!b || !(b.dmg > 0)) continue;
+    await bossRow(env, b.id, now);
+    await env.DB.prepare('UPDATE boss SET hp=MAX(0, hp-?) WHERE id=?').bind(b.dmg, b.id).run();
+    await env.DB.prepare('INSERT INTO bossdmg (id, uid, name, dmg, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET dmg=dmg+excluded.dmg, name=excluded.name, av=excluded.av, fr=excluded.fr, ts=excluded.ts')
+      .bind(b.id, user.id, String(S.name || 'Jugador').slice(0, 24), b.dmg, P.av | 0, P.fr | 0, now).run(); }
+}
 // fin de temporada (cada mes) y premios del torneo cuando ya ha terminado
 async function seasonAndTour(env, uid, S, now, notes) {
   if (CORE.seasonRoll(S, now) && S.sznRew) notes.push(`🏁 Fin de temporada: ${S.sznRew.t}`);
@@ -154,6 +172,14 @@ async function seasonAndTour(env, uid, S, now, notes) {
     T.paid = 1; notes.push('🏆 ' + CORE.tourPrize(S, (r ? r.n : 0) + 1, T.best));
   }
   if (S.tourOld && S.tourOld.paid) delete S.tourOld;
+  const curB = CORE.bossId(now, S);
+  for (const T of [S.bossOld, S.boss]) {
+    if (!T || T.paid || !(T.dmg > 0) || T.id === curB) continue;
+    const b = await env.DB.prepare('SELECT hp FROM boss WHERE id=?').bind(T.id).first();
+    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>?').bind(T.id, T.dmg).first();
+    T.paid = 1; notes.push('🐉 ' + CORE.bossPrize(S, (r ? r.n : 0) + 1, !!b && b.hp <= 0, T.dmg, rnd));
+  }
+  if (S.bossOld && S.bossOld.paid) delete S.bossOld;
 }
 // gemas compradas con Stars: se apuntan dentro de la partida para no darlas nunca dos veces
 async function applyPurchases(env, uid, S) {
@@ -222,7 +248,7 @@ export default {
         }
         if (!owner) { S.adm = false; S.freeEn = false; }
         const ok = (res.some(r => r.ok) || notes.length || v < 0) ? await saveState(env, user, S, v, now) : true;
-        if (ok) return json({ S, res, notes, now });
+        if (ok) { await bossHits(env, user, S, res, now); return json({ S, res, notes, now }); }
       }
       return json({ error: 'ocupado, inténtalo otra vez' }, 503);
     }
@@ -235,6 +261,15 @@ export default {
       let pos = null; if (me) { const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=? AND best>?').bind(id, me.best).first(); pos = c.n + 1; }
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=?').bind(id).first();
       return json({ top: r.results, pos, n: n ? n.n : 0 });
+    }
+    // estado del jefe mundial y clasificación de daño
+    if (path === '/api/boss') {
+      const id = String(body.id || '').slice(0, 20), b = await bossRow(env, id, Date.now());
+      const r = await env.DB.prepare('SELECT name, dmg, av, fr FROM bossdmg WHERE id=? ORDER BY dmg DESC LIMIT 20').bind(id).all();
+      const me = await env.DB.prepare('SELECT dmg FROM bossdmg WHERE id=? AND uid=?').bind(id, uid).first();
+      let pos = null; if (me) { const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>?').bind(id, me.dmg).first(); pos = c.n + 1; }
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=?').bind(id).first();
+      return json({ hp: b.hp, max: b.max, top: r.results, pos, n: n ? n.n : 0 });
     }
     // ajustes que solo puede cambiar el dueño (por ejemplo, el bote de la temporada)
     if (path === '/api/cfg') {

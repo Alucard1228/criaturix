@@ -127,6 +127,24 @@ var CORE = (function () {
     S.gems += g; S.ess = (S.ess || 0) + e; S.coins += c; if (g) parts.push(`${g} gemas`); if (e) parts.push(`${e} esencias`); if (c) parts.push(`${c} monedas`);
     return `Torneo: quedaste ${rank}.º${parts.length ? ' · ' + parts.join(' · ') : ''}`;
   }
+  // ---------- jefe mundial (los viernes, hora UTC) ----------
+  const BOSS_ATT = 3, BOSS_ROUNDS = 6, BOSS_NAME = 'Golem de Magma';
+  function bossId(now, S) { if (S && S.adm && S.bossTest) return 'test-' + day(now); return new Date(now).getUTCDay() === 5 ? day(now) : null; }
+  function bossNext(now) { const d = new Date(now), w = d.getUTCDay(), add = (5 - w + 7) % 7 || 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add); }
+  function bossInit(S, now) { const id = bossId(now, S); if (!id) return null; if (!S.boss || S.boss.id !== id) { if (S.boss && !S.boss.paid && S.boss.dmg > 0) S.bossOld = S.boss; S.boss = { id, att: 0, dmg: 0, best: 0 }; } return S.boss; }
+  // el jefe pega en proporción a la vida de tu equipo (para que aguantes las 6 rondas), pero su defensa es fija: cuanto más fuerte tu equipo, más daño haces
+  function bossFoe(S) {
+    const my = fightTeam(S).slice(0, 3), n = Math.max(1, my.length), hp = my.reduce((m, c) => m + stats(S, c).hp, 0) / n, sp = Math.max(...my.map(c => stats(S, c).spd), 10);
+    const atk = Math.round(hp * .2 / (1.15 * 60 / (60 + my.reduce((m, c) => m + stats(S, c).def, 0) / n)));
+    return { name: BOSS_NAME, tro: 0, boss: 1, items: [], team: [{ l: 0, s: 2, v: 99, eq: {}, boss: { n: BOSS_NAME, k: 'fire', lv: 99, hp: 9999999, ref: Math.round(hp * 3), atk, def: 60, spd: sp + 4, rounds: BOSS_ROUNDS } }] };
+  }
+  function bossPrize(S, rank, dead, dmg, rnd) {
+    const parts = []; let g = 0, e = 0; const c = Math.min(5000, Math.round(dmg / 4));
+    if (rank === 1) { g = 300; e = 30; } else if (rank <= 10) { g = 150; e = 15; } else if (rank <= 100) { g = 50; e = 5; }
+    if (dead) { g += 100; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 3); parts.push('cofre de victoria: objeto épico'); }
+    S.coins += c; S.gems += g; S.ess = (S.ess || 0) + e; parts.unshift(`${c.toLocaleString('es')} monedas`); if (g) parts.push(`${g} gemas`); if (e) parts.push(`${e} esencias`);
+    return `Jefe mundial: ${dead ? '¡derrotado entre todos!' : 'sobrevivió esta vez'} · quedaste ${rank}.º en daño · ${parts.join(' · ')}`;
+  }
   const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
   const ADS = { en: 5, coins: 10, exp: 6 };
@@ -317,8 +335,10 @@ var CORE = (function () {
   // Motor de combate: mismo resultado en el juego y en el servidor con la misma semilla y las mismas decisiones
   function Battle(S, myCs, foeTeam, seed, foeItems) {
     const rnd = mulberry(seed), B = this; B.rnd = rnd; B.round = 1; B.order = null; B.oi = 0; B.done = false; B.win = null;
-    const FS = { items: foeItems || [] }, mk = (c, side, i) => { const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!L.myth, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
+    const FS = { items: foeItems || [] }, mk = (c, side, i) => { if (c.boss) { const b = c.boss; return { k: b.k, l: -1, boss: true, dotRef: b.ref, myth: false, s: 2, side, i, name: b.n, lvl: b.lv, hp: b.hp, max: b.hp, atk: b.atk, def: b.def, spd: b.spd, cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; }
+      const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!L.myth, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
     B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
+    B.maxR = (foeTeam[0] && foeTeam[0].boss && foeTeam[0].boss.rounds) || MAX_ROUNDS;
   }
   Battle.prototype.alive = function (side) { return this.units.filter(u => u.side === side && u.hp > 0); };
   Battle.prototype.check = function () { const me = this.alive('me').length, fo = this.alive('foe').length; if (me && fo) return false; this.done = true; this.win = !!me; return true; };
@@ -330,7 +350,7 @@ var CORE = (function () {
     for (;;) {
       if (!this.order || this.oi >= this.order.length) {
         if (this.order) this.round++;
-        if (this.round > MAX_ROUNDS) { this.done = true; this.win = false; return null; }
+        if (this.round > this.maxR) { this.done = true; this.win = false; return null; }
         this.order = this.units.filter(u => u.hp > 0).sort((a, b) => b.spd * (b.slow ? .01 : 1) - a.spd * (a.slow ? .01 : 1)); this.oi = 0;
         this.newRound = true;
       }
@@ -339,8 +359,9 @@ var CORE = (function () {
       if (u.roots) u.roots = 0;
       if (u.regen) { const h = Math.min(Math.round(u.max * .1), u.max - u.hp); u.hp += h; u.regen--; ev.regen = { v: h, hp: u.hp }; }
       let d = 0, why = '';
-      if (u.burn) { d += Math.round(u.max * .08); u.burn--; why = 'quemadura'; }
-      if (u.poison) { d += Math.round(u.max * .06); u.poison--; why = why ? 'quemadura y veneno' : 'veneno'; }
+      const ref = u.dotRef || u.max;
+      if (u.burn) { d += Math.round(ref * .08); u.burn--; why = 'quemadura'; }
+      if (u.poison) { d += Math.round(ref * .06); u.poison--; why = why ? 'quemadura y veneno' : 'veneno'; }
       if (u.curse) u.curse--; if (u.slow) u.slow--;
       if (d) { u.hp = Math.max(u.roots ? 1 : 0, u.hp - d); ev.dot = { d, why, hp: u.hp }; if (this.ko(u)) { ev.ko = true; ev.over = this.check(); return ev; } }
       if (u.stun) { const fz = u.frz; u.stun--; if (!u.stun) u.frz = false; u.cd = u.cd.map(c => Math.max(0, c - 1)); ev.stun = { fz }; return ev; }
@@ -383,7 +404,7 @@ var CORE = (function () {
       if (t.roots && t.hp - d < 1) d = Math.max(0, t.hp - 1);
       t.hp = Math.max(0, t.hp - d); const h = { t, d, crit, m, abs, hp: t.hp }; R.hits.push(h); return h; };
     const heal = (u, v) => { const real = Math.min(v, u.max - u.hp); u.hp += real; R.heals.push({ u, v: real, hp: u.hp }); };
-    const fx = (t, f, frz) => { if (f === 'stun') { t.stun = 1; t.frz = !!frz; } else if (f === 'slow') t.slow = 2; else if (f === 'curse') t.curse = 2; if (f === 'stun' || f === 'slow' || f === 'curse') R.fx.push({ t, f, frz: !!frz }); };
+    const fx = (t, f, frz) => { if (t.boss && f === 'stun') return; if (f === 'stun') { t.stun = 1; t.frz = !!frz; } else if (f === 'slow') t.slow = 2; else if (f === 'curse') t.curse = 2; if (f === 'stun' || f === 'slow' || f === 'curse') R.fx.push({ t, f, frz: !!frz }); };
     if (s.t === 'one') {
       const r = hit(t, s.p);
       if (s.fx === 'burn') t.burn = 2; if (s.fx === 'poison') t.poison = 3;
@@ -401,7 +422,7 @@ var CORE = (function () {
       else if (s.my === 'revive') allies.forEach(u => heal(u, Math.round(u.max * .2)));
       if (s.my === 'mirror' && a.hp > 0) { a.mirror = 1; R.my.push({ k: 'mirror', u: a }); }
       if (s.my === 'regen') allies.forEach(u => { if (u.hp > 0) { u.regen = 3; R.my.push({ k: 'regen', u }); } });
-      if (s.my === 'glacier') { const al = this.units.filter(u => u.side !== a.side && u.hp > 0); if (al.length) { const t2 = al.reduce((m, u) => u.atk > m.atk ? u : m, al[0]); t2.stun = 2; t2.frz = true; R.fx.push({ t: t2, f: 'stun', frz: true }); } }
+      if (s.my === 'glacier') { const al = this.units.filter(u => u.side !== a.side && u.hp > 0 && !u.boss); if (al.length) { const t2 = al.reduce((m, u) => u.atk > m.atk ? u : m, al[0]); t2.stun = 2; t2.frz = true; R.fx.push({ t: t2, f: 'stun', frz: true }); } }
       if (s.my === 'double' && a.hp > 0) { this.again = a; R.my.push({ k: 'double', u: a }); }
       if (s.my === 'roots') allies.forEach(u => { if (u.hp > 0) { u.roots = 1; R.my.push({ k: 'roots', u }); } });
     } else if (s.t === 'self') { const v = Math.round(a.max * s.p); a.shield = Math.max(a.shield, v); R.shields.push({ u: a, v }); }
@@ -421,7 +442,7 @@ var CORE = (function () {
       B.use(u, c.j, c.t);
     }
     if (!B.done) { B.done = true; B.win = false; }
-    return B.win;
+    return B;
   }
 
   // ---------- premios de combate ----------
@@ -567,15 +588,18 @@ var CORE = (function () {
     // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
     foe(S, [again], ctx) {
       let lost = null; if (S.fight && S.fight.seed) { lost = A.fightEnd(S, [[], true], ctx).out; } // abandonar un combate empezado cuenta como derrota
-      const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; return { foe: S.fight.foe, lost };
+      const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; return { foe: S.fight.foe, lost };
     },
-    fightStart(S, [tour], ctx) {
+    fightStart(S, [mode], ctx) {
+      const tour = mode === true || mode === 'tour', bossM = mode === 'boss';
       const now = ctx.now; let lost = null;
       if (S.fight && S.fight.seed) { lost = A.fightEnd(S, [[], true], ctx).out; } // combate anterior sin terminar: cuenta como derrota
       const my = fightTeam(S); if (!my.length) throw E('No tienes criaturas para combatir');
-      let T = null; if (tour) { T = tourInit(S, now); if (!T || !T.run) throw E('Entra al torneo para combatir'); if (T.run.n >= T_FIGHTS) throw E('Ya has hecho los 10 combates de esta entrada'); }
+      let T = null, BS = null; if (bossM) { BS = bossInit(S, now); if (!BS) throw E('El jefe mundial aparece los viernes'); if (BS.att >= BOSS_ATT) throw E('Ya has usado tus 3 ataques de hoy'); }
+      else if (tour) { T = tourInit(S, now); if (!T || !T.run) throw E('Entra al torneo para combatir'); if (T.run.n >= T_FIGHTS) throw E('Ya has hecho los 10 combates de esta entrada'); }
       else if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
-      const sig = teamSig(S); if (!S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig };
+      const sig = teamSig(S); if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig };
+      S.fight.boss = BS ? BS.id : null;
       S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now; S.fight.tour = T ? T.id : null;
       // foto del equipo al empezar: lo que cambie durante el combate no cuenta
       const its = []; my.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) its.push(JSON.parse(JSON.stringify(it))); }));
@@ -585,7 +609,14 @@ var CORE = (function () {
     fightEnd(S, [choices, quit], ctx) {
       const F = S.fight; if (!F || !F.seed) throw E('No hay combate en curso');
       const snap = F.snap || { cr: [], items: [] };
-      const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items);
+      if (F.boss) { // ataque al jefe: cuenta el daño hecho en las 6 rondas
+        const Bt = quit || !snap.cr.length ? null : simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], []);
+        const bu = Bt && Bt.units.find(u => u.boss), dmg = bu ? bu.max - bu.hp : 0; S.fight = null;
+        const B0 = S.boss && S.boss.id === F.boss ? S.boss : null; if (B0) { B0.dmg += dmg; B0.best = Math.max(B0.best || 0, dmg); }
+        const c = Math.min(600, Math.round(dmg / 8)); S.coins += c; S.games++; track(S, ctx.now, 'fight'); bpAdd(S, ctx.now, 'loss');
+        return { win: false, boss: { dmg, id: F.boss }, out: [`Daño al jefe: ${dmg.toLocaleString('es')}`, `+${c} monedas`] };
+      }
+      const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
       const ft = F.foe.tro, tid = F.tour; S.fight = null; const out = reward(S, win, ctx, ft, !!tid);
       let tr = null; if (tid && S.tour && S.tour.id === tid && S.tour.run) { const R = S.tour.run; R.n++; if (win) R.w++; tr = { n: R.n, w: R.w };
         if (R.n >= T_FIGHTS) { S.tour.best = Math.max(S.tour.best ?? 0, R.w); S.tour.run = null; tr.done = 1; out.push(`Torneo: ${R.w} victorias de ${T_FIGHTS}`); } }
@@ -598,6 +629,7 @@ var CORE = (function () {
       if (a === 'on') S.adm = true; if (a === 'off') { S.adm = false; S.freeEn = false; }
       if (a === 'free') S.freeEn = !!x;
       if (a === 'tour') S.tourTest = !!x;
+      if (a === 'boss') S.bossTest = !!x;
       if (a === 'coins') S.coins += 10000; if (a === 'gems') S.gems += 1000; if (a === 'frags') S.frags += 200; if (a === 'cry') S.crystals += 10; if (a === 'en') { S.en = EN_MAX; S.enTs = now; } if (a === 'tro') S.tro += 500;
       if (a === 'expnow') expAct(S).forEach(e => { e.start = now - e.h * 3600e3; });
       if (a === 'all') { const have = new Set(S.cr.map(c => c.l)); LINES.forEach((_, l) => { if (!have.has(l)) addCreature(S, l, 0, 1); }); }
@@ -621,9 +653,9 @@ var CORE = (function () {
   }
 
   return {
-    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
@@ -657,6 +689,8 @@ async function init(env) {
     env.DB.prepare('CREATE INDEX IF NOT EXISTS players_tro ON players (tro DESC)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS tour (id TEXT, uid INTEGER, name TEXT, best INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS boss (id TEXT PRIMARY KEY, hp INTEGER, max INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS bossdmg (id TEXT, uid INTEGER, name TEXT, dmg INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
   ]);
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
   for (const c of ['av', 'fr']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
@@ -775,6 +809,22 @@ async function pickOpp(env, uid, S, now, skip) {
   }
   return null;
 }
+// jefe mundial: crea su vida del día (según jugadores activos) y resta el daño de cada ataque
+async function bossRow(env, id, now) {
+  let b = await env.DB.prepare('SELECT hp, max FROM boss WHERE id=?').bind(id).first(); if (b) return b;
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE ts>?').bind(now - 7 * 864e5).first();
+  const max = Math.max(15000, ((n && n.n) || 0) * 2000);
+  await env.DB.prepare('INSERT OR IGNORE INTO boss (id, hp, max) VALUES (?,?,?)').bind(id, max, max).run();
+  return await env.DB.prepare('SELECT hp, max FROM boss WHERE id=?').bind(id).first();
+}
+async function bossHits(env, user, S, res, now) {
+  const P = S.prof || {};
+  for (const r of res) { const b = r.ok && r.r && r.r.boss; if (!b || !(b.dmg > 0)) continue;
+    await bossRow(env, b.id, now);
+    await env.DB.prepare('UPDATE boss SET hp=MAX(0, hp-?) WHERE id=?').bind(b.dmg, b.id).run();
+    await env.DB.prepare('INSERT INTO bossdmg (id, uid, name, dmg, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET dmg=dmg+excluded.dmg, name=excluded.name, av=excluded.av, fr=excluded.fr, ts=excluded.ts')
+      .bind(b.id, user.id, String(S.name || 'Jugador').slice(0, 24), b.dmg, P.av | 0, P.fr | 0, now).run(); }
+}
 // fin de temporada (cada mes) y premios del torneo cuando ya ha terminado
 async function seasonAndTour(env, uid, S, now, notes) {
   if (CORE.seasonRoll(S, now) && S.sznRew) notes.push(`🏁 Fin de temporada: ${S.sznRew.t}`);
@@ -785,6 +835,14 @@ async function seasonAndTour(env, uid, S, now, notes) {
     T.paid = 1; notes.push('🏆 ' + CORE.tourPrize(S, (r ? r.n : 0) + 1, T.best));
   }
   if (S.tourOld && S.tourOld.paid) delete S.tourOld;
+  const curB = CORE.bossId(now, S);
+  for (const T of [S.bossOld, S.boss]) {
+    if (!T || T.paid || !(T.dmg > 0) || T.id === curB) continue;
+    const b = await env.DB.prepare('SELECT hp FROM boss WHERE id=?').bind(T.id).first();
+    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>?').bind(T.id, T.dmg).first();
+    T.paid = 1; notes.push('🐉 ' + CORE.bossPrize(S, (r ? r.n : 0) + 1, !!b && b.hp <= 0, T.dmg, rnd));
+  }
+  if (S.bossOld && S.bossOld.paid) delete S.bossOld;
 }
 // gemas compradas con Stars: se apuntan dentro de la partida para no darlas nunca dos veces
 async function applyPurchases(env, uid, S) {
@@ -853,7 +911,7 @@ export default {
         }
         if (!owner) { S.adm = false; S.freeEn = false; }
         const ok = (res.some(r => r.ok) || notes.length || v < 0) ? await saveState(env, user, S, v, now) : true;
-        if (ok) return json({ S, res, notes, now });
+        if (ok) { await bossHits(env, user, S, res, now); return json({ S, res, notes, now }); }
       }
       return json({ error: 'ocupado, inténtalo otra vez' }, 503);
     }
@@ -866,6 +924,15 @@ export default {
       let pos = null; if (me) { const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=? AND best>?').bind(id, me.best).first(); pos = c.n + 1; }
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=?').bind(id).first();
       return json({ top: r.results, pos, n: n ? n.n : 0 });
+    }
+    // estado del jefe mundial y clasificación de daño
+    if (path === '/api/boss') {
+      const id = String(body.id || '').slice(0, 20), b = await bossRow(env, id, Date.now());
+      const r = await env.DB.prepare('SELECT name, dmg, av, fr FROM bossdmg WHERE id=? ORDER BY dmg DESC LIMIT 20').bind(id).all();
+      const me = await env.DB.prepare('SELECT dmg FROM bossdmg WHERE id=? AND uid=?').bind(id, uid).first();
+      let pos = null; if (me) { const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>?').bind(id, me.dmg).first(); pos = c.n + 1; }
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=?').bind(id).first();
+      return json({ hp: b.hp, max: b.max, top: r.results, pos, n: n ? n.n : 0 });
     }
     // ajustes que solo puede cambiar el dueño (por ejemplo, el bote de la temporada)
     if (path === '/api/cfg') {

@@ -74,6 +74,10 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .htour img{width:52px;height:38px;object-fit:contain;filter:drop-shadow(0 3px 4px #000a)}
 .htour small{font:600 11px Fredoka;color:#fff;background:#1a0d06cc;border:1px solid var(--line);border-radius:8px;padding:1px 6px}
 .htour .dot{position:absolute;top:0;right:2px}
+.hboss{top:150px}.hboss img{width:58px;height:44px}
+.bossHero{position:relative;border-radius:16px;overflow:hidden;border:3px solid #1a0d06;box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #1a0d06;margin-bottom:10px;background:radial-gradient(#5a1a08,#1a0806);text-align:center;padding:10px}
+.bossHero img{width:88%;max-height:220px;object-fit:contain;filter:drop-shadow(0 0 20px #ff6a2a88)}
+.bhp{height:22px;border-radius:11px;background:#1a0806;border:2px solid #000;overflow:hidden;position:relative;margin-top:6px}.bhp i{display:block;height:100%;background:linear-gradient(#ff7a3a,#c02a0a)}.bhp span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:13px;text-shadow:0 1px 2px #000}
 .cups{display:flex;gap:10px;justify-content:center;margin-top:6px}.cups span{display:flex;align-items:center;gap:3px;font-weight:700}.cups img{width:26px;height:26px;object-fit:contain}
 .trow{display:grid;grid-template-columns:30px 40px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:#1a0d06aa;margin-bottom:4px}
 .trow.me{background:#5a3a1c;box-shadow:inset 0 0 0 2px var(--gold)}.trow b{font-family:"Lilita One";font-weight:400;font-size:18px;text-align:center}
@@ -284,6 +288,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
         <button class="hprof" id="hProf" aria-label="Tu perfil"></button>
         <button class="hpass" id="hPass" aria-label="Pase de temporada"></button>
         <button class="htour" id="hTour" aria-label="Torneo"></button>
+        <button class="htour hboss" id="hBoss" aria-label="Jefe mundial"></button>
         <div class="hplate"><span class="gt" id="hT"></span><small id="hP"></small></div>
         <div class="trio" id="trio"></div>
         <div class="hbtns"><button class="btn" id="hFight"><img class="bi" src="ui/ico3.webp" alt="">¡A combatir!</button><button class="btn alt" id="hTeam"><img class="bi" src="ui/ico2.webp" alt="">Equipo</button></div>
@@ -299,6 +304,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <div class="view page" id="vProf"></div>
     <div class="view page" id="vPass"></div>
     <div class="view page" id="vTour"></div>
+    <div class="view page" id="vBoss"></div>
   </div>
   <nav id="nav" style="--n:6">
     <button class="on" data-v="vHome"><b><img src="ui/ico1.webp" alt=""></b>Inicio</button>
@@ -376,7 +382,7 @@ async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(fl
 // recarga la partida oficial (por ejemplo, después de pagar con Stars)
 function sync(){if(!online)return Promise.resolve();Q.push({a:'__noop',args:[],res:()=>{},rej:()=>{}});return flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(online&&S)sync();});
-function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();if(id==='vPass')renderPass();if(id==='vTour')renderTour();
+function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();if(id==='vPass')renderPass();if(id==='vTour')renderTour();if(id==='vBoss')renderBoss();
   if(id==='vSant'||id==='vComb'){const f=v.querySelector('iframe');try{f&&f.contentWindow.onShow&&f.contentWindow.onShow();}catch(e){}}}
 function claimGems(tries=1){if(!online)return;const g0=S.gems;sync().then(()=>{if(S.gems===g0&&tries>1)setTimeout(()=>claimGems(tries-1),2000);else if(!$('vShop').hidden)renderShop();});}
 
@@ -437,17 +443,17 @@ function avatarHTML(av,fr,D){const f=FRM[fr]||FRM[0],k=Math.min(D*.37/f[4],D*1.3
 const myProf=()=>S.prof||{av:0,fr:0};
 let curV='vHome';
 // lo que se ve arriba a la derecha en cada modo
-const TBR={vTour:['gems'],vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
+const TBR={vBoss:['coins'],vTour:['gems'],vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
 function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
   el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${S.coins.toLocaleString('es')}</span>`:x==='gems'?`<span>💎 ${S.gems.toLocaleString('es')}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');}
-const VNAME={vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
+const VNAME={vBoss:'Jefe mundial',vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
-function chrome(v){const home=v==='vHome';if(v!=='vComb')G.tourMode=false;curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
+function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
-  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();
+  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -530,6 +536,25 @@ $('vTour').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retu
   if(b.id==='tJoin'){const go=()=>{if(tryAct('tJoin')!==false){toast('¡Dentro del torneo!');renderTour();}};const T=S.tour;if(T&&T.id===CORE.tourId(now(),S)&&T.runs>=1)ask(`¿Otra entrada por ${CORE.T_EXTRA} gemas?`,go);else go();return;}
   if(b.id==='tFight'){G.tourMode=true;show('vComb');G.tourMode=true;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
 $('hTour').onclick=()=>{trData=null;show('vTour');};
+
+// ---------- jefe mundial (viernes) ----------
+let bsData=null,bsReq=0;
+function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S);
+  const info=`<div class="card"><h3>Premios</h3><div class="szn"><span>💰 Cada ataque: monedas según el daño</span><span>🎁 Si entre todos lo derrotáis: 100 💎 y un objeto épico para cada participante</span><span>🏆 1.º en daño: 300 💎 · 30 esencias</span><span>🥈 2.º a 10.º: 150 💎 · 15 esencias</span><span>🥉 11.º a 100.º: 50 💎 · 5 esencias</span></div>
+    <div class="prob">Cada viernes tienes ${CORE.BOSS_ATT} ataques de ${CORE.BOSS_ROUNDS} rondas. El jefe no se puede aturdir ni congelar. Cuanto más fuerte tu equipo, más daño haces. Los premios llegan solos al terminar el día.</div></div>`;
+  if(!id){v.innerHTML=`<div class="bossHero"><img src="ui/boss1.webp" alt=""><h3>${CORE.BOSS_NAME}</h3><p>Aparece el viernes. Faltan <b>${fmt(CORE.bossNext(now())-now())}</b>.</p></div>`+info;return;}
+  const Bm=(S.boss&&S.boss.id===id)?S.boss:{att:0,dmg:0},left=CORE.BOSS_ATT-Bm.att,d=bsData&&bsData.id===id?bsData:null;
+  const hp=d?`<div class="bhp"><i style="width:${d.hp/d.max*100}%"></i><span>${d.hp.toLocaleString('es')} / ${d.max.toLocaleString('es')}</span></div>${d.hp<=0?'<p style="color:#7fe07f"><b>¡Derrotado entre todos!</b></p>':''}`:'';
+  v.innerHTML=`<div class="bossHero"><img src="ui/boss1.webp" alt=""><h3 class="gt" id="bsT"></h3>${hp}<div class="tm">⏳ Termina en ${fmt(864e5-now()%864e5)}</div></div>
+   <div class="card"><p>Tu daño de hoy: <b>${Bm.dmg.toLocaleString('es')}</b>${d&&d.pos?` · puesto ${d.pos}`:''}</p>
+     <button class="btn" style="width:100%" id="bsGo" ${left>0?'':'disabled'}><img class="bi" src="ui/ico3.webp" alt="">${left>0?`¡Atacar! (${left} ${left===1?'ataque':'ataques'})`:'Ya no te quedan ataques hoy'}</button></div>
+   <div class="card"><h3>Más daño</h3>${!online?'<div class="note">Se ve dentro de Telegram.</div>':!d?'<div class="note">Cargando…</div>':!d.top.length?'<div class="note">Nadie ha atacado todavía. ¡Sé el primero!</div>':
+     d.top.map((x,i)=>`<div class="trow"><b>${i+1}</b>${avatarHTML(x.av|0,x.fr|0,36)}<span>${esc(x.name)}</span><em>💥 ${x.dmg.toLocaleString('es')}</em></div>`).join('')+`<div class="note">${d.n} ${d.n===1?'jugador ha':'jugadores han'} atacado</div>`}</div>`+info;
+  gt($('bsT'),CORE.BOSS_NAME);
+  if(online&&!d){const n=++bsReq;srv('/api/boss',{id}).then(j=>{if(n!==bsReq)return;bsData={id,...j};if(curV==='vBoss')renderBoss();}).catch(()=>{});}}
+$('vBoss').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='bsGo'){bsData=null;show('vComb');G.bossMode=true;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
+$('hBoss').onclick=()=>{bsData=null;show('vBoss');};
 
 // ---------- tienda ----------
 const SHOP=[
@@ -756,6 +781,7 @@ function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return
    <button class="btn" data-a="en">⚡ Energía llena</button><button class="btn" data-a="tro">🏆 +500 trofeos</button><button class="btn" data-a="expnow" style="grid-column:1/-1">🗺️ Terminar expediciones ya</button></div>
    <label class="tg">Combates sin gastar energía <input type="checkbox" id="admFree" ${S.freeEn?'checked':''}></label>
    <label class="tg">Torneo abierto para pruebas (solo para ti) <input type="checkbox" id="admTour" ${S.tourTest?'checked':''}></label>
+   <label class="tg">Jefe mundial para pruebas (solo para ti) <input type="checkbox" id="admBoss" ${S.bossTest?'checked':''}></label>
    <div class="row" style="gap:6px;margin-top:6px"><input id="admBote" placeholder="Bote de la temporada, p. ej. 50 TON" style="flex:1;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#1a0d06;color:#fff;padding:0 10px"><button class="btn alt" data-a="bote" style="min-height:40px">Guardar</button></div></div>
   <div class="card adm"><h3>Criaturas y objetos</h3><div class="grid2">
    <button class="btn" data-a="all">Todas las criaturas</button><button class="btn" data-a="max">Forma final Nv 50</button>
@@ -783,14 +809,16 @@ $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.target.value;renderAdm();}
   if(e.target.id==='admR')adm('level',admSel,+e.target.value);
   if(e.target.id==='admFree')adm('free',e.target.checked);
-  if(e.target.id==='admTour')adm('tour',e.target.checked);});
+  if(e.target.id==='admTour')adm('tour',e.target.checked);
+  if(e.target.id==='admBoss')adm('boss',e.target.checked);});
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 // ---------- inicio: el equipo de 3 en pose ----------
 function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
   gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
   {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${esc(S.name||'Tú')}</small>`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
-   const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;}
+   const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;
+   const bid=CORE.bossId(now(),S),BB=S.boss&&S.boss.id===bid?S.boss:null;$('hBoss').innerHTML=`<img src="ui/boss1.webp" alt=""><small>${bid?'¡Jefe!':'Jefe'}</small>${bid&&(!BB||BB.att<CORE.BOSS_ATT)?'<span class="dot"></span>':''}`;}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgOf(c.l,c.s)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
