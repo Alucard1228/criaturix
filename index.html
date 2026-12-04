@@ -69,6 +69,14 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .bar{height:10px;border-radius:10px;background:#1a0d06;border:2px solid #1a0d06;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe07a,#ffb21e)}
 .rk{list-style:none;margin:0;padding:0}
+.szn{display:grid;gap:3px;margin-top:4px}.szn span{font-size:12.5px;font-weight:600;padding:3px 8px;border-radius:8px;background:#1a0d06aa;color:var(--mut)}.szn span.on{background:#5a3a1c;color:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
+.htour{position:absolute;right:10px;top:84px;z-index:4;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.htour img{width:52px;height:38px;object-fit:contain;filter:drop-shadow(0 3px 4px #000a)}
+.htour small{font:600 11px Fredoka;color:#fff;background:#1a0d06cc;border:1px solid var(--line);border-radius:8px;padding:1px 6px}
+.htour .dot{position:absolute;top:0;right:2px}
+.cups{display:flex;gap:10px;justify-content:center;margin-top:6px}.cups span{display:flex;align-items:center;gap:3px;font-weight:700}.cups img{width:26px;height:26px;object-fit:contain}
+.trow{display:grid;grid-template-columns:30px 40px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:#1a0d06aa;margin-bottom:4px}
+.trow.me{background:#5a3a1c;box-shadow:inset 0 0 0 2px var(--gold)}.trow b{font-family:"Lilita One";font-weight:400;font-size:18px;text-align:center}
 nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .btn img.bi{width:28px;height:28px;object-fit:contain;vertical-align:middle;margin:-4px 6px 0 0}
 .avt{position:relative;display:inline-block;flex:none}
@@ -275,6 +283,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
       <div class="home" id="home">
         <button class="hprof" id="hProf" aria-label="Tu perfil"></button>
         <button class="hpass" id="hPass" aria-label="Pase de temporada"></button>
+        <button class="htour" id="hTour" aria-label="Torneo"></button>
         <div class="hplate"><span class="gt" id="hT"></span><small id="hP"></small></div>
         <div class="trio" id="trio"></div>
         <div class="hbtns"><button class="btn" id="hFight"><img class="bi" src="ui/ico3.webp" alt="">¡A combatir!</button><button class="btn alt" id="hTeam"><img class="bi" src="ui/ico2.webp" alt="">Equipo</button></div>
@@ -289,6 +298,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <div class="view page" id="vAdm"></div>
     <div class="view page" id="vProf"></div>
     <div class="view page" id="vPass"></div>
+    <div class="view page" id="vTour"></div>
   </div>
   <nav id="nav" style="--n:6">
     <button class="on" data-v="vHome"><b><img src="ui/ico1.webp" alt=""></b>Inicio</button>
@@ -366,7 +376,7 @@ async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(fl
 // recarga la partida oficial (por ejemplo, después de pagar con Stars)
 function sync(){if(!online)return Promise.resolve();Q.push({a:'__noop',args:[],res:()=>{},rej:()=>{}});return flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(online&&S)sync();});
-function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();if(id==='vPass')renderPass();
+function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();if(id==='vPass')renderPass();if(id==='vTour')renderTour();
   if(id==='vSant'||id==='vComb'){const f=v.querySelector('iframe');try{f&&f.contentWindow.onShow&&f.contentWindow.onShow();}catch(e){}}}
 function claimGems(tries=1){if(!online)return;const g0=S.gems;sync().then(()=>{if(S.gems===g0&&tries>1)setTimeout(()=>claimGems(tries-1),2000);else if(!$('vShop').hidden)renderShop();});}
 
@@ -427,17 +437,17 @@ function avatarHTML(av,fr,D){const f=FRM[fr]||FRM[0],k=Math.min(D*.37/f[4],D*1.3
 const myProf=()=>S.prof||{av:0,fr:0};
 let curV='vHome';
 // lo que se ve arriba a la derecha en cada modo
-const TBR={vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
+const TBR={vTour:['gems'],vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
 function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
   el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${S.coins.toLocaleString('es')}</span>`:x==='gems'?`<span>💎 ${S.gems.toLocaleString('es')}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');}
-const VNAME={vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
+const VNAME={vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
-function chrome(v){const home=v==='vHome';curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
+function chrome(v){const home=v==='vHome';if(v!=='vComb')G.tourMode=false;curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
-  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();
+  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -448,7 +458,7 @@ $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}c
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   const fNeed=f=>f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
-     <p>${L.i} Liga ${L.n} · 🏆 ${S.tro}</p><p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
+     <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>💎 ${a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
@@ -498,6 +508,28 @@ $('vPass').onclick=e=>{const c=e.target.closest('[data-cl]');
   if(b.id==='bpLvl'){ask(`¿Subir un nivel del pase por ${CORE.BP_LVL_GEMS} gemas?`,()=>{if(tryAct('bpBuyLvl')!==false)renderPass();});return;}
   if(b.dataset.pack!=null)buyPack(b);};
 $('hPass').onclick=()=>show('vPass');
+
+// ---------- torneo de fin de semana ----------
+let trData=null,trReq=0;
+const cupsHTML=()=>{const c=S.cups||{g:0,s:0,b:0};return`<div class="cups"><span><img src="ui/it1.webp" alt="">${c.g}</span><span><img src="ui/it2.webp" alt="">${c.s}</span><span><img src="ui/it3.webp" alt="">${c.b}</span></div>`;};
+function renderTour(){const v=$('vTour'),id=CORE.tourId(now(),S);
+  const prizes=`<div class="card"><h3>Premios</h3><div class="szn"><span>🏆 1.º: copa de oro · 300 💎 · 30 esencias</span><span>🥈 2.º a 10.º: copa de plata · 150 💎 · 15 esencias</span><span>🥉 11.º a 50.º: copa de bronce · 60 💎 · 5 esencias</span><span>💰 Todos: 100 monedas por cada victoria de tu mejor tanda</span></div>
+    <div class="prob">Cada entrada son ${CORE.T_FIGHTS} combates con tu equipo, sin gastar energía ni copas. Cuenta tu mejor entrada. La primera es gratis; las siguientes cuestan ${CORE.T_EXTRA} gemas. Los premios llegan solos al terminar el domingo.</div></div>
+    <div class="card"><h3>Tus copas</h3>${cupsHTML()}</div>`;
+  if(!id){v.innerHTML=`<div class="card deal" style="text-align:center"><img src="ui/it4.webp" alt="" style="width:110px"><h3>Torneo de fin de semana</h3><p>Abre el sábado. Faltan <b>${fmt(CORE.tourNext(now())-now())}</b>.</p></div>`+prizes;return;}
+  const T=(S.tour&&S.tour.id===id)?S.tour:{runs:0,best:null,run:null},R=T.run;
+  let st;
+  if(R)st=`<p>Entrada en curso: combate <b>${Math.min(R.n+1,CORE.T_FIGHTS)} de ${CORE.T_FIGHTS}</b> · <b>${R.w}</b> victorias</p><div class="bar"><i style="width:${R.n/CORE.T_FIGHTS*100}%"></i></div><button class="btn" style="width:100%;margin-top:8px" id="tFight"><img class="bi" src="ui/ico3.webp" alt="">¡A luchar!</button>`;
+  else st=`${T.best!=null?`<p>Tu mejor entrada: <b>${T.best} victorias</b>.</p>`:'<p>Aún no has jugado este fin de semana.</p>'}<button class="btn" style="width:100%" id="tJoin" ${T.runs>=1&&S.gems<CORE.T_EXTRA?'disabled':''}>${T.runs>=1?`Otra entrada · 💎 ${CORE.T_EXTRA}`:'¡Entrar gratis!'}</button>`;
+  const lb=trData&&trData.id===id?trData:null;
+  v.innerHTML=`<div class="card deal"><div class="row"><img src="ui/it4.webp" alt=""><div style="flex:1"><h3>Torneo de fin de semana</h3><div class="tm">⏳ Termina en ${fmt(CORE.tourEnd(now())-now())}</div></div></div>${st}</div>
+   <div class="card"><h3>Clasificación</h3>${!online?'<div class="note">La clasificación se ve dentro de Telegram.</div>':!lb?'<div class="note">Cargando…</div>':!lb.top.length?'<div class="note">Todavía no hay nadie. ¡Sé el primero!</div>':
+     lb.top.slice(0,20).map((x,i)=>`<div class="trow${lb.pos===i+1&&x.name===S.name?' me':''}"><b>${i+1}</b>${avatarHTML(x.av|0,x.fr|0,36)}<span>${esc(x.name)}</span><em>⚔️ ${x.best}</em></div>`).join('')+(lb.pos&&lb.pos>20?`<div class="trow me"><b>${lb.pos}</b>${avatarHTML(myProf().av,myProf().fr,36)}<span>${esc(S.name||'Tú')}</span><em>⚔️ ${T.best}</em></div>`:'')+`<div class="note">${lb.n} ${lb.n===1?'jugador':'jugadores'} en el torneo</div>`}</div>`+prizes;
+  if(online&&!lb){const n=++trReq;srv('/api/tour',{id}).then(j=>{if(n!==trReq)return;trData={id,...j};if(curV==='vTour')renderTour();}).catch(()=>{});}}
+$('vTour').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='tJoin'){const go=()=>{if(tryAct('tJoin')!==false){toast('¡Dentro del torneo!');renderTour();}};const T=S.tour;if(T&&T.id===CORE.tourId(now(),S)&&T.runs>=1)ask(`¿Otra entrada por ${CORE.T_EXTRA} gemas?`,go);else go();return;}
+  if(b.id==='tFight'){G.tourMode=true;show('vComb');G.tourMode=true;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
+$('hTour').onclick=()=>{trData=null;show('vTour');};
 
 // ---------- tienda ----------
 const SHOP=[
@@ -677,7 +709,7 @@ const BOTS=['Kaito_99','LunaMaster','Rex del Norte','SombraZ','Mika_Pro','ElDrag
 function botsFor(){let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;return BOTS.map(n=>({n,t:Math.round(Math.max(0,S.tro+(r()-.45)*600+(r()<.15?900:0))),av:Math.floor(r()*8),fr:Math.floor(r()*3)}));}
 let rkData=null;
 function renderRank(){if(online){if(!rkData){$('vRank').innerHTML='<div class="note" style="margin-top:40px">Cargando ranking…</div>';}
-    flush();setTimeout(()=>Promise.all([fetch(API+'/api/top').then(r=>r.json()),srv('/api/rank')]).then(([a,b])=>{rkData={top:a.top||[],pos:b.pos};drawRank();}).catch(()=>{if(!rkData)drawRank();}),600);
+    flush();setTimeout(()=>Promise.all([fetch(API+'/api/top').then(r=>r.json()),srv('/api/rank')]).then(([a,b])=>{rkData={top:a.top||[],pos:b.pos,bote:a.bote||''};drawRank();}).catch(()=>{if(!rkData)drawRank();}),600);
     if(rkData)drawRank();return;}
   drawRank();}
 function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];const real=online&&rkData;
@@ -687,8 +719,12 @@ function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1
   else{list=[...botsFor(),me].sort((a,b)=>b.t-a.t);pos=list.indexOf(me);}
   const shown=list.slice(0,10);if(!shown.includes(me))shown.push(me);
   v.innerHTML=`<h2 class="gt" id="rkT"></h2>
-  <div class="card"><div class="lg" style="--lc:${L.c}"><div class="medal">${L.i}</div><div style="flex:1"><h3>Liga ${L.n}</h3><p style="margin:0">${S.tro} trofeos · puesto ${pos+1}</p>
-   ${nx?`<div class="bar"><i style="width:${Math.min(100,(S.tro-L.m)/(nx.m-L.m)*100)}%"></i></div><div class="note" style="text-align:left">${nx.m-S.tro} trofeos para ${nx.n}</div>`:'<div class="note" style="text-align:left">¡Máxima liga!</div>'}</div></div></div>
+  ${real&&rkData.bote?`<div class="card deal"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Bote de la temporada</h3><p><b style="color:#ffe680;font-size:18px">${esc(rkData.bote)}</b><br>Para los 10 primeros de la liga Leyenda al terminar el mes.</p></div></div></div>`:''}
+  <div class="card"><div class="lg" style="--lc:${L.c}"><div class="medal">${L.i}</div><div style="flex:1"><h3>${CORE.division(S).name}</h3><p style="margin:0">${S.tro} trofeos · puesto ${pos+1}</p>
+   ${nx?`<div class="bar"><i style="width:${Math.min(100,(S.tro-L.m)/(nx.m-L.m)*100)}%"></i></div><div class="note" style="text-align:left">${nx.m-S.tro} trofeos para ${nx.n}</div>`:'<div class="note" style="text-align:left">¡Máxima liga!</div>'}</div></div>
+   <div class="note" style="text-align:left;margin-top:6px">⏳ La temporada termina en ${fmt(CORE.bpEnd(now())-now())}. Premios según tu liga final:</div>
+   <div class="szn">${CORE.SZN.map((r,i)=>`<span class="${i===li?'on':''}">${LEAGUE[i].i} ${r.coins.toLocaleString('es')} 💰 · ${r.gems} 💎${r.ess?` · ${r.ess} esencias`:''}${r.item?' · objeto épico':''}</span>`).join('')}</div>
+   <div class="prob">Al empezar el mes, las copas bajan un poco según tu liga (Plata a 300, Oro a 600, Diamante a 1.200, Leyenda a 2.200). Los marcos y arenas de liga son tuyos para siempre. Subir de división (III → II → I) da 100 monedas y 5 gemas.</div></div>
   <ol class="rk">${shown.map(x=>`<li class="${x.me?'me':''}"><b>${x.me?pos+1:list.indexOf(x)+1}</b>${avatarHTML(x.av|0,x.fr|0,38)}<span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
   <div class="card" style="margin-top:12px"><h3>Tus números</h3><p style="margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div>
   <div class="note">${real?'Ranking real de todos los jugadores.':'Ranking de prueba: los rivales reales llegan al conectar el servidor.'}</div>`;
@@ -718,7 +754,9 @@ function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return
    <button class="btn" data-a="coins">💰 +10.000</button><button class="btn" data-a="gems">💎 +1.000</button>
    <button class="btn" data-a="frags">🧩 +200 fragm.</button><button class="btn" data-a="cry">🔮 +10 cristales</button>
    <button class="btn" data-a="en">⚡ Energía llena</button><button class="btn" data-a="tro">🏆 +500 trofeos</button><button class="btn" data-a="expnow" style="grid-column:1/-1">🗺️ Terminar expediciones ya</button></div>
-   <label class="tg">Combates sin gastar energía <input type="checkbox" id="admFree" ${S.freeEn?'checked':''}></label></div>
+   <label class="tg">Combates sin gastar energía <input type="checkbox" id="admFree" ${S.freeEn?'checked':''}></label>
+   <label class="tg">Torneo abierto para pruebas (solo para ti) <input type="checkbox" id="admTour" ${S.tourTest?'checked':''}></label>
+   <div class="row" style="gap:6px;margin-top:6px"><input id="admBote" placeholder="Bote de la temporada, p. ej. 50 TON" style="flex:1;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#1a0d06;color:#fff;padding:0 10px"><button class="btn alt" data-a="bote" style="min-height:40px">Guardar</button></div></div>
   <div class="card adm"><h3>Criaturas y objetos</h3><div class="grid2">
    <button class="btn" data-a="all">Todas las criaturas</button><button class="btn" data-a="max">Forma final Nv 50</button>
    <button class="btn" data-a="items">Todos los objetos</button><button class="btn alt" data-a="cria">Todas a Cría Nv 1</button></div>
@@ -737,19 +775,22 @@ $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   const a=b.dataset.a;if(!a)return;
   if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');renderAdm();return;}
   if(a==='goC'){show('vComb');return;}
+  if(a==='bote'){if(!online){toast('Solo dentro de Telegram');return;}srv('/api/cfg',{k:'bote',v:$('admBote').value.trim()}).then(()=>{rkData=null;toast('Bote guardado: sale en el Ranking');}).catch(er=>toast(er.message));return;}
   if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
   if(a==='reset'){const go=()=>{G.act('adm',['reset']).then(()=>{if(!online)store.set(S);setTimeout(()=>location.reload(),300);}).catch(e=>toast(e.message));};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
   const msg={all:`Tienes las ${LINES.length} criaturas, míticas incluidas`,max:'Todas en forma final, nivel 50',items:'120 objetos añadidos'}[a];
   G.act('adm',[a]).then(()=>{if(msg)toast(msg);renderAdm();hud();}).catch(e=>toast(e.message));});
 $('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.target.value;renderAdm();}
   if(e.target.id==='admR')adm('level',admSel,+e.target.value);
-  if(e.target.id==='admFree')adm('free',e.target.checked);});
+  if(e.target.id==='admFree')adm('free',e.target.checked);
+  if(e.target.id==='admTour')adm('tour',e.target.checked);});
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 // ---------- inicio: el equipo de 3 en pose ----------
 function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
   gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
-  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${esc(S.name||'Tú')}</small>`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;}
+  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${esc(S.name||'Tú')}</small>`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
+   const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgOf(c.l,c.s)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
@@ -757,7 +798,10 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
 G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
-function start(){expInit();hud();admUI();expTick();show('vHome');}
+function start(){expInit();hud();admUI();expTick();show('vHome');sznPopup();}
+// aviso de los premios de fin de temporada
+function sznPopup(){const r=S&&S.sznRew;if(!r||r.seen)return;const L=LEAGUE[r.li];
+  setTimeout(()=>{reveal('ui/it1.webp',L.c,'¡Fin de temporada!',`Terminaste en Liga ${L.n}`,`Premios: ${r.t}${r.to<r.from?`\nTus copas bajan de ${r.from} a ${r.to}. ¡A por la nueva temporada!`:''}`);tryAct('sznSeen');},900);}
 // ---------- pantalla de carga ----------
 gt($('spLogo'),'CRIATURIX');
 const MSGS=['Despertando a las criaturas…','Encendiendo la arena…','Afilando garras…','Puliendo runas y esferas…','Preparando el combate…'];

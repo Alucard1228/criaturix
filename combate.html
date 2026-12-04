@@ -319,7 +319,7 @@ function setup(){if(!foe)return;{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]|
     e.className='unit '+u.side;e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=HGT[u.s]+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
     scr.appendChild(e);u.el=e;bar(u);});
-  $('tr').innerHTML=esc(foe.name)+`<small>🏆 ${foe.tro|0}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent='🏆 '+G.S.tro;$('vsFoe').textContent=`contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
+  $('tr').innerHTML=esc(foe.name)+`<small>🏆 ${foe.tro|0}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent='🏆 '+G.S.tro;$('vsFoe').textContent=`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
   $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');fit();
 }
 function bar(u){const p=Math.max(0,u.dhp/u.max*100),sp=u.el.querySelector('.bar span');sp.style.width=p+'%';u.el.querySelector('.bar i').style.width=p+'%';sp.className=p<25?'low':p<55?'mid':'';
@@ -589,7 +589,8 @@ function end(win,quitted){
   running=false;$('pause').hidden=true;$('ovPause').hidden=true;$('acts').classList.add('off');
   gt($('resTxt'),'…');$('resTxt').className='gt res';$('rew').innerHTML='<span>Comprobando el resultado…</span>';$('ove').hidden=false;$('again').disabled=true;
   const mine=B?!!B.win:null;
-  G.act('fightEnd',[CH,!!quitted]).then(r=>{if(!quitted&&mine!==null&&mine!==r.win)console.error('Criaturix: el resultado no coincide con el servidor');show(r.win,r.out);}).catch(e=>{show(false,[e.message]);})
+  G.act('fightEnd',[CH,!!quitted]).then(r=>{if(!quitted&&mine!==null&&mine!==r.win)console.error('Criaturix: el resultado no coincide con el servidor');
+    if(r.tr){r.out=[`Torneo: combate ${r.tr.n} de ${G.CORE_T||10} · ${r.tr.w} victorias`,...r.out.filter(t=>!/^Torneo:/.test(t))];if(r.tr.done){r.out.unshift('¡Entrada terminada!');G.tourMode=false;}}show(r.win,r.out);}).catch(e=>{show(false,[e.message]);})
    .finally(()=>{G.navLock(false);$('again').disabled=false;B=null;foe=null;});
   function show(w,out){gt($('resTxt'),w?'¡Victoria!':'Derrota');$('resTxt').className='gt res'+(w?'':' red');
     $('rew').innerHTML=(out||[]).map(t=>`<span>${esc(t)}</span>`).join('');
@@ -603,7 +604,7 @@ $('ovPause').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='pYes'){quit=true;paused=false;document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}});$('ovPause').hidden=true;$('acts').classList.add('off');
     if(pendingChoice){pendingChoice('quit');}setTimeout(()=>end(false,true),150);}};
 $('go').onclick=()=>{if(running||!foe||$('go').disabled)return;$('go').disabled=true;
-  G.act('fightStart').then(r=>{if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');const F=G.S.fight;foe=F.foe;
+  G.act('fightStart',G.tourMode?[true]:[]).then(r=>{if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');const F=G.S.fight;foe=F.foe;
     B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed,F.foe.items);CH=[];setup();G.navLock(true);battle();})
    .catch(e=>{G.toast(e.message);if(/energía/.test(e.message))G.go('vShop');}).finally(()=>{$('go').disabled=false;});};
 $('myTeam').onclick=e=>{const b=e.target.closest('.pick');if(b&&!running)openPicker(+b.dataset.i);};

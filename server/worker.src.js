@@ -24,6 +24,8 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS players (uid INTEGER PRIMARY KEY, name TEXT, tro INTEGER DEFAULT 0, ts INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS purchases (charge TEXT PRIMARY KEY, uid INTEGER, pack INTEGER, gems INTEGER, stars INTEGER, ts INTEGER, claimed INTEGER DEFAULT 0)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS players_tro ON players (tro DESC)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS tour (id TEXT, uid INTEGER, name TEXT, best INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)'),
   ]);
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
   for (const c of ['av', 'fr']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
@@ -120,6 +122,7 @@ async function saveState(env, user, S, v, now) {
     await env.DB.prepare('UPDATE saves SET data=?, ts=? WHERE uid=?').bind(d, now, user.id).run();
   }
   const P = S.prof || {};
+  if (S.tour && S.tour.best != null) await env.DB.prepare('INSERT INTO tour (id, uid, name, best, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET best=MAX(best, excluded.best), name=excluded.name, av=excluded.av, fr=excluded.fr, ts=excluded.ts').bind(S.tour.id, user.id, name, S.tour.best, P.av | 0, P.fr | 0, now).run();
   await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr) VALUES (?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr').bind(user.id, name, tro, now, P.av | 0, P.fr | 0).run();
   return true;
 }
@@ -140,6 +143,17 @@ async function pickOpp(env, uid, S, now, skip) {
     }
   }
   return null;
+}
+// fin de temporada (cada mes) y premios del torneo cuando ya ha terminado
+async function seasonAndTour(env, uid, S, now, notes) {
+  if (CORE.seasonRoll(S, now) && S.sznRew) notes.push(`🏁 Fin de temporada: ${S.sznRew.t}`);
+  const cur = CORE.tourId(now, S);
+  for (const T of [S.tourOld, S.tour]) {
+    if (!T || T.paid || T.best == null || T.id === cur) continue;
+    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=? AND best>?').bind(T.id, T.best).first();
+    T.paid = 1; notes.push('🏆 ' + CORE.tourPrize(S, (r ? r.n : 0) + 1, T.best));
+  }
+  if (S.tourOld && S.tourOld.paid) delete S.tourOld;
 }
 // gemas compradas con Stars: se apuntan dentro de la partida para no darlas nunca dos veces
 async function applyPurchases(env, uid, S) {
@@ -181,7 +195,8 @@ export default {
 
     if (path === '/api/top') {
       const r = await env.DB.prepare('SELECT name, tro, av, fr FROM players ORDER BY tro DESC LIMIT 50').all();
-      return json({ top: r.results });
+      const b = await env.DB.prepare("SELECT v FROM cfg WHERE k='bote'").first();
+      return json({ top: r.results, bote: b ? b.v : '' });
     }
 
     if (req.method !== 'POST') return json({ error: 'ruta desconocida' }, 404);
@@ -197,6 +212,7 @@ export default {
       for (let attempt = 0; attempt < 4; attempt++) {
         const now = Date.now(), { S, v } = await loadState(env, user, owner, now);
         const notes = await applyPurchases(env, uid, S);
+        await seasonAndTour(env, uid, S, now, notes);
         const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
         const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         const res = [];
@@ -211,6 +227,22 @@ export default {
       return json({ error: 'ocupado, inténtalo otra vez' }, 503);
     }
 
+    // clasificación del torneo de este fin de semana
+    if (path === '/api/tour') {
+      const id = String(body.id || '').slice(0, 20);
+      const r = await env.DB.prepare('SELECT name, best, av, fr FROM tour WHERE id=? ORDER BY best DESC, ts ASC LIMIT 50').bind(id).all();
+      const me = await env.DB.prepare('SELECT best FROM tour WHERE id=? AND uid=?').bind(id, uid).first();
+      let pos = null; if (me) { const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=? AND best>?').bind(id, me.best).first(); pos = c.n + 1; }
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=?').bind(id).first();
+      return json({ top: r.results, pos, n: n ? n.n : 0 });
+    }
+    // ajustes que solo puede cambiar el dueño (por ejemplo, el bote de la temporada)
+    if (path === '/api/cfg') {
+      if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
+      const k = String(body.k || ''); if (!['bote'].includes(k)) return json({ error: 'ajuste no válido' }, 400);
+      await env.DB.prepare('INSERT INTO cfg (k, v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, String(body.v || '').slice(0, 120)).run();
+      return json({ ok: true });
+    }
     if (path === '/api/rank') {
       const me = await env.DB.prepare('SELECT tro FROM players WHERE uid=?').bind(uid).first();
       if (!me) return json({ pos: null });
