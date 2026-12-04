@@ -20,7 +20,7 @@ jobs:
       - name: Preparar el servidor
         run: |
           sh server/build.sh
-          DB_ID=$(wrangler d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const l=JSON.parse(s);const d=l.find(x=>x.name==='criaturix');if(!d){console.error('No encuentro la base de datos criaturix');process.exit(1)}console.log(d.uuid)})")
+          DB_ID=a9937ce8-e65b-44b2-b5b7-7ceb9a798456
           cat > server/wrangler.toml <<EOF
           name = "criaturix"
           main = "worker.js"
