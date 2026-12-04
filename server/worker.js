@@ -1,0 +1,186 @@
+// Criaturix · servidor (Cloudflare Worker)
+// Necesita: un secreto BOT_TOKEN y una base de datos D1 enlazada con el nombre DB.
+// Este archivo no contiene ningún secreto: el token se guarda solo en Cloudflare.
+
+const GAME_URL = 'https://alucard1228.github.io/criaturix/';
+// Packs de gemas: el precio lo decide el servidor, nunca el juego.
+const PACKS = [
+  { g: 100, s: 50, t: '100 gemas' },
+  { g: 550, s: 250, t: '550 gemas' },
+  { g: 1200, s: 500, t: '1200 gemas' },
+];
+const MAX_SAVE = 200000; // tamaño máximo de una partida (caracteres)
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', ...CORS } });
+
+let ready = false;
+async function init(env) {
+  if (ready) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS saves (uid INTEGER PRIMARY KEY, data TEXT, ts INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS players (uid INTEGER PRIMARY KEY, name TEXT, tro INTEGER DEFAULT 0, ts INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS purchases (charge TEXT PRIMARY KEY, uid INTEGER, pack INTEGER, gems INTEGER, stars INTEGER, ts INTEGER, claimed INTEGER DEFAULT 0)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS players_tro ON players (tro DESC)'),
+  ]);
+  ready = true;
+}
+
+// ---------- comprobar que la petición viene de verdad de Telegram ----------
+const enc = new TextEncoder();
+async function hmac(key, msg) {
+  const k = await crypto.subtle.importKey('raw', typeof key === 'string' ? enc.encode(key) : key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
+}
+const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+async function userFrom(initData, env) {
+  if (!initData) return null;
+  const p = new URLSearchParams(initData), hash = p.get('hash');
+  if (!hash) return null;
+  p.delete('hash');
+  const dcs = [...p.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join('\n');
+  const secret = await hmac('WebAppData', env.BOT_TOKEN);
+  if (hex(await hmac(secret, dcs)) !== hash) return null;
+  const age = Date.now() / 1000 - Number(p.get('auth_date') || 0);
+  if (age > 7 * 86400) return null;
+  try { return JSON.parse(p.get('user')); } catch (e) { return null; }
+}
+
+async function tg(env, method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  return r.json();
+}
+async function webhookSecret(env) { return hex(await hmac('criaturix-webhook', env.BOT_TOKEN)).slice(0, 48); }
+
+// ---------- mensajes que llegan al bot ----------
+async function onUpdate(u, env) {
+  if (u.pre_checkout_query) {
+    const q = u.pre_checkout_query;
+    let ok = false;
+    try { const p = JSON.parse(q.invoice_payload); ok = !!PACKS[p.p] && PACKS[p.p].s === q.total_amount && p.u === q.from.id; } catch (e) {}
+    await tg(env, 'answerPreCheckoutQuery', ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: 'Este pago ya no es válido. Vuelve a intentarlo desde la Tienda.' });
+    return;
+  }
+  const m = u.message;
+  if (!m) return;
+  if (m.successful_payment) {
+    const sp = m.successful_payment;
+    let p = {};
+    try { p = JSON.parse(sp.invoice_payload); } catch (e) {}
+    const pk = PACKS[p.p];
+    if (pk) {
+      await env.DB.prepare('INSERT OR IGNORE INTO purchases (charge, uid, pack, gems, stars, ts) VALUES (?,?,?,?,?,?)')
+        .bind(sp.telegram_payment_charge_id, m.from.id, p.p, pk.g, sp.total_amount, Date.now()).run();
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `¡Gracias! Tus ${pk.g} gemas ya están en el juego. 💎` });
+    }
+    return;
+  }
+  const t = (m.text || '').split('@')[0];
+  const play = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', web_app: { url: GAME_URL } }]] };
+  if (t === '/start') {
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '¡Bienvenido a Criaturix! Colecciona criaturas, hazlas evolucionar y compite en las ligas.', reply_markup: play });
+  } else if (t === '/paysupport') {
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Si tienes algún problema con un pago, escribe aquí qué pasó y la fecha, y te ayudaremos lo antes posible.' });
+  } else if (t === '/terms') {
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Las gemas son contenido digital del juego, sin valor en dinero y no reembolsables salvo error. Comprar es opcional: todo el juego se puede jugar gratis.' });
+  }
+}
+
+// ---------- rutas ----------
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url), path = url.pathname;
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    if (!env.BOT_TOKEN || !env.DB) return json({ error: 'Falta configurar BOT_TOKEN o la base de datos DB' }, 500);
+    await init(env);
+
+    // Telegram avisa aquí de los pagos y mensajes
+    if (path === '/tg' && req.method === 'POST') {
+      if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== await webhookSecret(env)) return new Response('no', { status: 403 });
+      try { await onUpdate(await req.json(), env); } catch (e) {}
+      return new Response('ok');
+    }
+
+    // Se abre una vez en el navegador para conectar el bot con este servidor
+    if (path === '/setup') {
+      const a = await tg(env, 'setWebhook', { url: `${url.origin}/tg`, secret_token: await webhookSecret(env), allowed_updates: ['message', 'pre_checkout_query'] });
+      const b = await tg(env, 'setMyCommands', { commands: [
+        { command: 'start', description: 'Abrir el juego' },
+        { command: 'paysupport', description: 'Ayuda con pagos' },
+        { command: 'terms', description: 'Condiciones' },
+      ] });
+      const me = await tg(env, 'getMe', {});
+      return json({ conectado: !!(a.ok && b.ok), bot: me.ok ? '@' + me.result.username : null, detalle: a.description });
+    }
+
+    if (path === '/' ) return json({ juego: 'Criaturix', estado: 'funcionando' });
+
+    if (path === '/api/top') {
+      const r = await env.DB.prepare('SELECT name, tro FROM players ORDER BY tro DESC LIMIT 50').all();
+      return json({ top: r.results });
+    }
+
+    if (req.method !== 'POST') return json({ error: 'ruta desconocida' }, 404);
+    let body = {};
+    try { body = await req.json(); } catch (e) {}
+    const user = await userFrom(body.initData, env);
+    if (!user) return json({ error: 'no autorizado' }, 401);
+    const uid = user.id;
+
+    if (path === '/api/load') {
+      const r = await env.DB.prepare('SELECT data, ts FROM saves WHERE uid=?').bind(uid).first();
+      return json({ data: r ? r.data : null, ts: r ? r.ts : 0 });
+    }
+
+    if (path === '/api/save') {
+      const d = String(body.data || '');
+      if (!d || d.length > MAX_SAVE) return json({ error: 'partida no válida' }, 400);
+      let s; try { s = JSON.parse(d); } catch (e) { return json({ error: 'partida no válida' }, 400); }
+      const now = Date.now(), name = String(s.name || user.first_name || 'Jugador').slice(0, 24), tro = Math.max(0, Math.min(100000, Number(s.tro) || 0));
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO saves (uid, data, ts) VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data, ts=excluded.ts').bind(uid, d, now),
+        env.DB.prepare('INSERT INTO players (uid, name, tro, ts) VALUES (?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts').bind(uid, name, tro, now),
+      ]);
+      return json({ ok: true, ts: now });
+    }
+
+    if (path === '/api/rank') {
+      const me = await env.DB.prepare('SELECT tro FROM players WHERE uid=?').bind(uid).first();
+      if (!me) return json({ pos: null });
+      const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE tro > ?').bind(me.tro).first();
+      return json({ pos: r.n + 1 });
+    }
+
+    if (path === '/api/invoice') {
+      const i = Number(body.pack), pk = PACKS[i];
+      if (!pk) return json({ error: 'pack no existe' }, 400);
+      const r = await tg(env, 'createInvoiceLink', {
+        title: `Criaturix · ${pk.t}`,
+        description: `${pk.g} gemas para usar en la Tienda del juego.`,
+        payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
+        currency: 'XTR',
+        prices: [{ label: pk.t, amount: pk.s }],
+      });
+      if (!r.ok) return json({ error: r.description || 'no se pudo crear el pago' }, 500);
+      return json({ link: r.result });
+    }
+
+    // El juego recoge aquí las gemas compradas que aún no ha recibido
+    if (path === '/api/claim') {
+      const r = await env.DB.prepare('SELECT charge, gems FROM purchases WHERE uid=? AND claimed=0').bind(uid).all();
+      const rows = r.results || [];
+      if (!rows.length) return json({ gems: 0 });
+      const res = await env.DB.batch(rows.map(x => env.DB.prepare('UPDATE purchases SET claimed=1 WHERE charge=? AND claimed=0').bind(x.charge)));
+      // solo cuenta las compras que de verdad se marcaron ahora (evita cobrar dos veces las mismas gemas)
+      return json({ gems: rows.reduce((a, x, i) => a + (res[i].meta.changes ? x.gems : 0), 0) });
+    }
+
+    return json({ error: 'ruta desconocida' }, 404);
+  },
+};

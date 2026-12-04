@@ -277,15 +277,32 @@ const rarName=it=>it.e==='any'?'Universal':RAR[it.r];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const today=()=>new Date().toISOString().slice(0,10);
 
-// ---------- guardado (nube de Telegram, o este navegador si se abre fuera de Telegram) ----------
-const KEY='criaturix',CH=3800;
+// ---------- servidor (pagos, guardado en la nube y ranking real) ----------
+const API=''; // dirección del servidor de Cloudflare (se rellena al conectarlo)
+const online=!!(API&&inTG);
+const srv=(p,b={},ms=8000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  return fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...b}),signal:c.signal})
+   .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j.error||r.status))).finally(()=>clearTimeout(t));};
+
+// ---------- guardado (servidor + nube de Telegram, o este navegador si se abre fuera de Telegram) ----------
+const KEY='criaturix',CH=3800;let srvT=0,srvLast=0;
+const pushSrv=()=>{if(!online||!S)return;clearTimeout(srvT);srvLast=Date.now();srv('/api/save',{data:JSON.stringify(S)}).catch(()=>{});};
 const store={
- get(cb){if(inTG&&tg.CloudStorage){tg.CloudStorage.getItem(KEY+'_n',(e,n)=>{n=+n||0;if(e||!n){cb(null);return;}
-   const ks=[...Array(n)].map((_,i)=>KEY+'_'+i);tg.CloudStorage.getItems(ks,(e2,v)=>{if(e2||!v){cb(null);return;}try{cb(JSON.parse(ks.map(k=>v[k]||'').join('')));}catch(x){cb(null);}});});}
-   else{let v=null;try{v=JSON.parse(localStorage.getItem(KEY));}catch(x){}cb(v);}},
- set(obj){const s=JSON.stringify(obj);
+ get(cb){const local=c2=>{if(inTG&&tg.CloudStorage){tg.CloudStorage.getItem(KEY+'_n',(e,n)=>{n=+n||0;if(e||!n){c2(null);return;}
+   const ks=[...Array(n)].map((_,i)=>KEY+'_'+i);tg.CloudStorage.getItems(ks,(e2,v)=>{if(e2||!v){c2(null);return;}try{c2(JSON.parse(ks.map(k=>v[k]||'').join('')));}catch(x){c2(null);}});});}
+   else{let v=null;try{v=JSON.parse(localStorage.getItem(KEY));}catch(x){}c2(v);}};
+   if(!online){local(cb);return;}
+   // se queda con la partida más reciente entre el servidor y la nube de Telegram
+   Promise.all([new Promise(r=>local(r)),srv('/api/load',{},5000).then(j=>{try{return j.data?JSON.parse(j.data):null}catch(x){return null}}).catch(()=>null)])
+    .then(([a,b])=>cb(!a?b:!b?a:((b.ts||0)>(a.ts||0)?b:a)));},
+ set(obj){obj.ts=Date.now();const s=JSON.stringify(obj);
    if(inTG&&tg.CloudStorage){const n=Math.ceil(s.length/CH);for(let i=0;i<n;i++)tg.CloudStorage.setItem(KEY+'_'+i,s.slice(i*CH,(i+1)*CH));tg.CloudStorage.setItem(KEY+'_n',String(n));}
-   else{try{localStorage.setItem(KEY,s);}catch(x){}}}};
+   else{try{localStorage.setItem(KEY,s);}catch(x){}}
+   if(online){clearTimeout(srvT);const w=Math.max(0,5000-(Date.now()-srvLast));srvT=setTimeout(pushSrv,w);}}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S){store.set(S);pushSrv();}});
+// recoge las gemas compradas con Stars que aún no han llegado a la partida
+function claimGems(tries=1){if(!online)return;srv('/api/claim').then(j=>{if(j.gems>0){S.gems+=j.gems;store.set(S);pushSrv();hud();toast(`💎 +${j.gems} gemas. ¡Gracias por tu compra!`);if(!$('vShop').hidden)renderShop();}
+   else if(tries>1)setTimeout(()=>claimGems(tries-1),2000);}).catch(()=>{if(tries>1)setTimeout(()=>claimGems(tries-1),2000);});}
 
 let S=null,saveT=0;
 function fresh(){return{exp:null,v:1,coins:300,gems:60,crystals:0,frags:10,tro:0,en:EN_MAX,enTs:Date.now(),cr:[],items:[],team:[],nid:1,daily:'',streak:0,wins:0,games:0,name:''};}
@@ -393,13 +410,16 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today();
    <button class="btn" style="width:100%" data-buy="${x.k}" ${S.gems<x.p?'disabled':''}>💎 ${x.p}</button>${x.probs?`<div class="prob">${x.probs}</div>`:''}</div>`).join('')}
   <div class="card"><h3>Gemas con Telegram Stars</h3><p>Apoya el juego y avanza más rápido.</p>
    <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${PACKS.map((p,i)=>`<button class="btn blue" data-pack="${i}" style="padding:0 6px;font-size:15px;white-space:normal;min-height:58px">💎 ${p.g}<br>⭐ ${p.s}</button>`).join('')}</div>
-   <div class="note">${inTG?'Los pagos con Stars se activan en la siguiente fase, al conectar el servidor.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;
+   <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;
   gt($('shT'),'Tienda');}
 $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='bDaily'){G.track('chest');const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=S.daily===y?Math.min(S.streak+1,7):1;S.daily=today();
     const c=80+S.streak*30,g=S.streak>=3?5+S.streak:0;S.coins+=c;S.gems+=g;S.frags+=2+S.streak;const anyI=S.streak<3&&Math.random()<.5,it=G.addItem(pick(['rune','orb','pet']),anyI?'any':pick(Object.keys(EL)),anyI?0:G.randRarity(S.streak>=7?[30,40,20,8,2]:[65,25,8,2,0]));G.save();
     reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${c} monedas · +${2+S.streak} fragmentos${g?` · +${g} gemas`:''}`);renderShop();return;}
   if(b.id==='bAdE'||b.id==='bAdC'){adFake(()=>{if(b.id==='bAdE'){G.energy();S.en=Math.min(EN_MAX,S.en+1);toast('+1 energía');}else{S.coins+=30;toast('+30 monedas');}G.save();renderShop();});return;}
+  if(b.dataset.pack&&online){if(b.dataset.busy)return;b.dataset.busy=1;const i=+b.dataset.pack;
+    srv('/api/invoice',{pack:i}).then(j=>tg.openInvoice(j.link,st=>{if(st==='paid')claimGems(6);else if(st==='failed')toast('El pago no se completó');}))
+     .catch(()=>toast('No se pudo conectar. Inténtalo otra vez.')).finally(()=>delete b.dataset.busy);return;}
   if(b.dataset.pack){const p=PACKS[+b.dataset.pack];if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}S.gems+=p.g;G.save();toast(`+${p.g} gemas (prueba)`);renderShop();return;}
   const k=b.dataset.buy,x=SHOP.find(s=>s.k===k);if(!x||S.gems<x.p)return;S.gems-=x.p;
   if(k==='egg'){const have=new Set(S.cr.map(c=>c.l)),free=LINES.map((_,i)=>i).filter(i=>!have.has(i));
@@ -551,15 +571,23 @@ function claimChest(){const d=S.exp.daily;if(d.chest||!d.tasks.every(t=>t.got))r
 // ---------- ranking ----------
 const BOTS=['Kaito_99','LunaMaster','Rex del Norte','SombraZ','Mika_Pro','ElDragón77','Nerea_GG','TitoBoom','Valkiria','Zeta','Pixelito','Draco_Rey','Aitana','MrFénix','Nova','Gael_7','Iris','Tormenta','Bruno','Kira'];
 function botsFor(){let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;return BOTS.map(n=>({n,t:Math.round(Math.max(0,S.tro+(r()-.45)*600+(r()<.15?900:0)))}));}
-function renderRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];
-  const me={n:S.name||'Tú',t:S.tro,me:1},list=[...botsFor(),me].sort((a,b)=>b.t-a.t),pos=list.indexOf(me);
-  const shown=list.slice(0,10);if(pos>=10)shown.push(me);
+let rkData=null;
+function renderRank(){if(online){if(!rkData){$('vRank').innerHTML='<div class="note" style="margin-top:40px">Cargando ranking…</div>';}
+    pushSrv();setTimeout(()=>Promise.all([fetch(API+'/api/top').then(r=>r.json()),srv('/api/rank')]).then(([a,b])=>{rkData={top:a.top||[],pos:b.pos};drawRank();}).catch(()=>{if(!rkData)drawRank();}),600);
+    if(rkData)drawRank();return;}
+  drawRank();}
+function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];const real=online&&rkData;
+  const me={n:S.name||'Tú',t:S.tro,me:1};let list,pos;
+  if(real){list=rkData.top.map(x=>({n:x.name,t:x.tro}));let k=list.findIndex(x=>x.n===me.n&&x.t===me.t);if(k<0){list.push(me);list.sort((a,b)=>b.t-a.t);k=list.indexOf(me);}else list[k]=me;
+    pos=rkData.pos?rkData.pos-1:k;list=list.slice(0,Math.max(10,k+1));}
+  else{list=[...botsFor(),me].sort((a,b)=>b.t-a.t);pos=list.indexOf(me);}
+  const shown=list.slice(0,10);if(!shown.includes(me))shown.push(me);
   v.innerHTML=`<h2 class="gt" id="rkT"></h2>
   <div class="card"><div class="lg" style="--lc:${L.c}"><div class="medal">${L.i}</div><div style="flex:1"><h3>Liga ${L.n}</h3><p style="margin:0">${S.tro} trofeos · puesto ${pos+1}</p>
    ${nx?`<div class="bar"><i style="width:${Math.min(100,(S.tro-L.m)/(nx.m-L.m)*100)}%"></i></div><div class="note" style="text-align:left">${nx.m-S.tro} trofeos para ${nx.n}</div>`:'<div class="note" style="text-align:left">¡Máxima liga!</div>'}</div></div></div>
-  <ol class="rk">${shown.map(x=>`<li class="${x.me?'me':''}"><b>${list.indexOf(x)+1}</b><span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
+  <ol class="rk">${shown.map(x=>`<li class="${x.me?'me':''}"><b>${x.me?pos+1:list.indexOf(x)+1}</b><span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
   <div class="card" style="margin-top:12px"><h3>Tus números</h3><p style="margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de 51 criaturas</p></div>
-  <div class="note">Ranking de prueba: los rivales reales llegan al conectar el servidor.</div>`;
+  <div class="note">${real?'Ranking real de todos los jugadores.':'Ranking de prueba: los rivales reales llegan al conectar el servidor.'}</div>`;
   gt($('rkT'),'Ranking');}
 
 // ---------- bienvenida: elegir criatura inicial ----------
@@ -644,7 +672,7 @@ let ready=0;const go=()=>{if(++ready<2)return;$('splash').classList.add('out');s
 preload(go);
 let boot=()=>{};
 store.get(v=>{S=v&&v.v===1?v:fresh();if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';
-  boot=()=>{if(!S.cr.length)onboarding();else start();};go();});
+  boot=()=>{if(!S.cr.length)onboarding();else start();claimGems();};go();});
 }
 </script>
 </body>
