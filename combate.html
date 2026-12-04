@@ -31,7 +31,7 @@ button:disabled{opacity:.45;cursor:default}
 .tag small{display:block;color:var(--mut);font-size:12px;font-weight:500}
 .turn{font-size:20px;text-align:center}
 .unit{position:absolute;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;transition:filter .4s,opacity .6s}
-.unit .body{height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%;animation:idle 2.6s ease-in-out infinite}
+.unit .body{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%;animation:idle 2.6s ease-in-out infinite}
 .unit img{height:100%;width:auto;max-width:44vw;display:block;filter:drop-shadow(0 5px 3px #0007)}
 .unit.me img{transform:scaleX(-1)}
 .unit::after{content:"";position:absolute;bottom:-3%;left:16%;right:16%;height:11%;border-radius:50%;z-index:-1;background:radial-gradient(#000a,#0000 70%)}
@@ -325,7 +325,8 @@ function setup(){if(!foe)return;{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]|
 function bar(u){const p=Math.max(0,u.dhp/u.max*100),sp=u.el.querySelector('.bar span');sp.style.width=p+'%';u.el.querySelector('.bar i').style.width=p+'%';sp.className=p<25?'low':p<55?'mid':'';
   u.el.querySelector('.st').innerHTML=(u.burn?`<em style="background:#e0581c">QUEMA ${u.burn}</em>`:'')+(u.poison?`<em style="background:#8a3ad0">VENENO ${u.poison}</em>`:'')+(u.shield?`<em style="background:#2a8fe0">ESCUDO ${u.shield}</em>`:'')
    +(u.stun?`<em style="background:${u.frz?'#3a9ad0':'#c89a10'}">${u.frz?'CONGELADO':'ATURDIDO'}</em>`:'')+(u.slow?`<em style="background:#5a8ab0">LENTO</em>`:'')+(u.curse?`<em style="background:#6a2ab0">MALDITO ${u.curse}</em>`:'')+(u.regen?`<em style="background:#1aa08a">REGENERA ${u.regen}</em>`:'')+(u.mirror?`<em style="background:#7a3ad0">ILUSIÓN</em>`:'')+(u.roots?`<em style="background:#4a8a2a">RAÍCES</em>`:'');
-  const tog=(on,cls,html)=>{let f=u.el.querySelector('.'+cls);if(on&&!f){f=document.createElement('div');f.className=cls;f.innerHTML=html||'';u.el.appendChild(f);}else if(!on&&f)f.remove();};
+  // los efectos van dentro del cuerpo: así se mueven con la criatura cuando ataca
+  const host=u.el.querySelector('.body')||u.el,tog=(on,cls,html)=>{let f=host.querySelector('.'+cls);if(on&&!f){f=document.createElement('div');f.className=cls;f.innerHTML=html||'';host.appendChild(f);}else if(!on&&f)f.remove();};
   tog(u.shield,'shieldfx');tog(u.stun&&u.frz,'frozenfx','<img src="fx/ice_block.webp" alt="">');tog(u.stun&&!u.frz,'stunfx','<i></i><i></i><i></i>');
   tog(u.curse,'cursefx','<img src="fx/shadow_curse.webp" alt="">');u.el.classList.toggle('slowed',!!u.slow);}
 let paused=false,quit=false;
