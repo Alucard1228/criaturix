@@ -195,22 +195,28 @@ var CORE = (function () {
   function fightTeam(S) { let t = S.team.map(i => cr(S, i)).filter(c => c && !busy(S, c.i)); if (!t.length) t = S.cr.filter(c => !busy(S, c.i)).slice(0, 3); return t; }
   // firma del equipo: si cambia el equipo o su equipamiento, el rival se vuelve a sortear
   function teamSig(S) { return fightTeam(S).map(c => [c.i, c.s, c.v, (c.eq || {}).rune, (c.eq || {}).orb, (c.eq || {}).pet].join('.')).join('|'); }
-  function genFoe(S, rnd) {
-    const my = fightTeam(S), n = my.length || 1, avS = Math.round(my.reduce((m, x) => m + x.s, 0) / n), avV = my.reduce((m, x) => m + x.v, 0) / n, lg = league(S);
+  const teamPow = (S, cs) => cs.reduce((m, c) => m + power(S, c), 0);
+  // Rival: un jugador real de tu liga (lo busca el servidor y llega en ctx.opp) o, si no hay, un bot igualado a tu equipo
+  function genFoe(S, rnd, opp) {
+    if (opp && opp.team && opp.team.length) return { name: String(opp.name || 'Jugador').slice(0, 24), tro: opp.tro | 0, real: 1, team: opp.team, items: opp.items || [] };
+    const my = fightTeam(S), n = Math.max(1, Math.min(3, my.length));
+    const gear = my.some(c => c.eq && (c.eq.rune || c.eq.orb || c.eq.pet)) ? 1 : 0; // el bot no lleva objetos: lo compensa con un nivel
     const idx = LINES.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = rint(i + 1, rnd);[idx[i], idx[j]] = [idx[j], idx[i]]; }
     const used = new Set(), team = [];
     for (const l of idx) {
-      if (team.length === 3) break; if (used.has(LINES[l].e)) continue; used.add(LINES[l].e);
-      const s = Math.max(0, Math.min(2, avS + (rnd() < .15 ? (rnd() < .5 ? -1 : 1) : 0)));
-      const v = Math.max(LMIN[s], Math.min(LMAX[s], Math.round((s === avS ? avV : LMAX[s] - 2) + (rnd() * 4 - 2) + lg)));
+      if (team.length === n) break; if (used.has(LINES[l].e)) continue; used.add(LINES[l].e);
+      const ref = my[team.length] || { s: 0, v: 1 }, s = ref.s;
+      const v = Math.max(LMIN[s], Math.min(LMAX[s], ref.v + gear + rint(3, rnd) - 1));
       team.push({ l, s, v, eq: {} });
     }
-    return { name: pick(FOES, rnd), team };
+    return { name: pick(FOES, rnd), tro: Math.max(0, S.tro + rint(61, rnd) - 30), team, items: [] };
   }
+  // copia del equipo de un jugador para usarlo como rival
+  function teamSnap(S) { const cs = fightTeam(S).slice(0, 3), items = []; cs.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) items.push(JSON.parse(JSON.stringify(it))); })); return { team: cs.map(c => ({ l: c.l, s: c.s, v: c.v, eq: JSON.parse(JSON.stringify(c.eq || {})) })), items }; }
   // Motor de combate: mismo resultado en el juego y en el servidor con la misma semilla y las mismas decisiones
-  function Battle(S, myCs, foeTeam, seed) {
+  function Battle(S, myCs, foeTeam, seed, foeItems) {
     const rnd = mulberry(seed), B = this; B.rnd = rnd; B.round = 1; B.order = null; B.oi = 0; B.done = false; B.win = null;
-    const mk = (c, side, i) => { const L = LINES[c.l], st = stats(S, c); return { k: L.e, l: c.l, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0 }; };
+    const FS = { items: foeItems || [] }, mk = (c, side, i) => { const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0 }; };
     B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
   }
   Battle.prototype.alive = function (side) { return this.units.filter(u => u.side === side && u.hp > 0); };
@@ -285,8 +291,8 @@ var CORE = (function () {
     return R;
   };
   // repite un combate entero con las decisiones del jugador (lo usa el servidor para comprobar el resultado)
-  function simulate(S, myCs, foeTeam, seed, choices) {
-    const B = new Battle(S, myCs, foeTeam, seed); let ci = 0;
+  function simulate(S, myCs, foeTeam, seed, choices, foeItems) {
+    const B = new Battle(S, myCs, foeTeam, seed, foeItems); let ci = 0;
     for (let guard = 0; guard < 5000 && !B.done; guard++) {
       const ev = B.next(); if (!ev) break; if (!ev.act) continue;
       const u = ev.u; let c = null;
@@ -299,16 +305,17 @@ var CORE = (function () {
   }
 
   // ---------- premios de combate ----------
-  function reward(S, win, ctx) {
+  function reward(S, win, ctx, foeTro) {
+    const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
     const rnd = ctx.rnd, now = ctx.now; S.games++; track(S, now, 'fight'); if (win) track(S, now, 'win');
     const out = []; const lg = league(S);
     { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
     if (win) {
-      S.wins++; const t = 18 + rint(5, rnd), c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.tro += t; S.coins += c; S.frags += f; out.push(`+${t} trofeos`, `+${c} monedas`, `+${f} fragmentos`);
+      S.wins++; const t = Math.max(8, 18 + rint(5, rnd) + adj), c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.tro += t; S.coins += c; S.frags += f; out.push(`+${t} trofeos`, `+${c} monedas`, `+${f} fragmentos`);
       if (rnd() < .5) { S.gems += 2; out.push('+2 gemas'); }
       if (rnd() < .35) { const any = rnd() < .5, it = addItem(S, pick(TYPES, rnd), any ? 'any' : pick(ELS, rnd), any ? 0 : randRarity(rnd, [70, 24, 5, 1, 0])); out.push(any ? `${ITEM[it.t]} universal` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
       if (rnd() < .04) { S.crystals++; out.push('+1 cristal de evolución'); }
-    } else { const t = Math.min(S.tro, 13 + rint(5, rnd)); S.tro -= t; S.coins += 20; S.frags += 1; out.push(`−${t} trofeos`, '+20 monedas', '+1 fragmento'); }
+    } else { const t = Math.min(S.tro, Math.max(6, 13 + rint(5, rnd) + adj)); S.tro -= t; S.coins += 20; S.frags += 1; out.push(`−${t} trofeos`, '+20 monedas', '+1 fragmento'); }
     return out;
   }
 
@@ -412,16 +419,16 @@ var CORE = (function () {
     claimTask(S, [i], ctx) { dailyInit(S, ctx.now); const t = S.exp.daily.tasks[i]; if (!t || !t.done || t.got) throw E('Misión no completada'); t.got = true; S.coins += 150; S.gems += 5; return true; },
     chest(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily, rnd = ctx.rnd; if (d.chest || !d.tasks.every(t => t.got)) throw E('Completa las 3 misiones'); d.chest = true; S.frags += 15; S.gems += 10; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, [40, 38, 17, 5, 0])); return { it: it.i }; },
     // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
-    foe(S, _, ctx) {
+    foe(S, [again], ctx) {
       let lost = null; if (S.fight && S.fight.seed) { lost = reward(S, false, ctx); S.fight = null; } // abandonar un combate empezado cuenta como derrota
-      const sig = teamSig(S); if (!S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd), sig }; return { foe: S.fight.foe, lost };
+      const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; return { foe: S.fight.foe, lost };
     },
     fightStart(S, _, ctx) {
       const now = ctx.now; let lost = null;
       if (S.fight && S.fight.seed) { lost = reward(S, false, ctx); S.fight = null; } // combate anterior sin terminar: cuenta como derrota
       const my = fightTeam(S); if (!my.length) throw E('No tienes criaturas para combatir');
       if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
-      const sig = teamSig(S); if (!S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd), sig };
+      const sig = teamSig(S); if (!S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig };
       S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now;
       // foto del equipo al empezar: lo que cambie durante el combate no cuenta
       const its = []; my.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) its.push(JSON.parse(JSON.stringify(it))); }));
@@ -431,8 +438,8 @@ var CORE = (function () {
     fightEnd(S, [choices, quit], ctx) {
       const F = S.fight; if (!F || !F.seed) throw E('No hay combate en curso');
       const snap = F.snap || { cr: [], items: [] };
-      const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : []);
-      S.fight = null; const out = reward(S, win, ctx); return { win, out };
+      const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items);
+      const ft = F.foe.tro; S.fight = null; const out = reward(S, win, ctx, ft); return { win, out };
     },
     // panel de administrador: solo la cuenta del dueño
     adm(S, [a, x, y], ctx) {
@@ -465,7 +472,7 @@ var CORE = (function () {
     LINES, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, offerToday, market, mkGot, grantPack,
-    mult, est, unlocked, fightTeam, teamSig, genFoe, Battle, simulate, apply, A
+    mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
 if (typeof module !== 'undefined') module.exports = CORE;
@@ -592,6 +599,24 @@ async function saveState(env, user, S, v, now) {
   await env.DB.prepare('INSERT INTO players (uid, name, tro, ts) VALUES (?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts').bind(user.id, name, tro, now).run();
   return true;
 }
+// Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
+// Si no hay ninguno, el juego usa un bot igualado a tu equipo.
+async function pickOpp(env, uid, S, now, skip) {
+  const L = CORE.LEAGUE, li = CORE.league(S), lo = L[li].m, hi = (L[li + 1] ? L[li + 1].m : 1e9) - 1;
+  const myPow = CORE.teamPow(S, CORE.fightTeam(S)); if (!myPow) return null;
+  for (const w of [80, 200]) {
+    const r = await env.DB.prepare('SELECT uid FROM players WHERE uid<>? AND tro BETWEEN ? AND ? AND ts>? ORDER BY RANDOM() LIMIT 6')
+      .bind(uid, Math.max(lo, S.tro - w), Math.min(hi, S.tro + w), now - 14 * 864e5).all();
+    for (const p of r.results || []) {
+      const row = await env.DB.prepare('SELECT data FROM saves WHERE uid=?').bind(p.uid).first(); if (!row) continue;
+      let O; try { O = JSON.parse(row.data); } catch (e) { continue; }
+      if (!O || !O.cr || !O.cr.length || (skip && O.name === skip)) continue;
+      const sn = CORE.teamSnap(O), pow = CORE.teamPow({ items: sn.items }, sn.team);
+      if (pow >= myPow * .8 && pow <= myPow * 1.25) return { name: O.name, tro: O.tro | 0, ...sn };
+    }
+  }
+  return null;
+}
 // gemas compradas con Stars: se apuntan dentro de la partida para no darlas nunca dos veces
 async function applyPurchases(env, uid, S) {
   // claimed=1: compras entregadas con la versión anterior del juego
@@ -648,9 +673,11 @@ export default {
       for (let attempt = 0; attempt < 4; attempt++) {
         const now = Date.now(), { S, v } = await loadState(env, user, owner, now);
         const notes = await applyPurchases(env, uid, S);
+        const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
+        const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         const res = [];
         for (const x of acts) {
-          try { res.push({ ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner })) }); }
+          try { res.push({ ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp })) }); }
           catch (e) { res.push({ err: e.game ? e.message : 'Error' }); if (!e.game) console.log(e.stack); }
         }
         if (!owner) { S.adm = false; S.freeEn = false; }

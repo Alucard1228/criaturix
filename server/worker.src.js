@@ -120,6 +120,24 @@ async function saveState(env, user, S, v, now) {
   await env.DB.prepare('INSERT INTO players (uid, name, tro, ts) VALUES (?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts').bind(user.id, name, tro, now).run();
   return true;
 }
+// Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
+// Si no hay ninguno, el juego usa un bot igualado a tu equipo.
+async function pickOpp(env, uid, S, now, skip) {
+  const L = CORE.LEAGUE, li = CORE.league(S), lo = L[li].m, hi = (L[li + 1] ? L[li + 1].m : 1e9) - 1;
+  const myPow = CORE.teamPow(S, CORE.fightTeam(S)); if (!myPow) return null;
+  for (const w of [80, 200]) {
+    const r = await env.DB.prepare('SELECT uid FROM players WHERE uid<>? AND tro BETWEEN ? AND ? AND ts>? ORDER BY RANDOM() LIMIT 6')
+      .bind(uid, Math.max(lo, S.tro - w), Math.min(hi, S.tro + w), now - 14 * 864e5).all();
+    for (const p of r.results || []) {
+      const row = await env.DB.prepare('SELECT data FROM saves WHERE uid=?').bind(p.uid).first(); if (!row) continue;
+      let O; try { O = JSON.parse(row.data); } catch (e) { continue; }
+      if (!O || !O.cr || !O.cr.length || (skip && O.name === skip)) continue;
+      const sn = CORE.teamSnap(O), pow = CORE.teamPow({ items: sn.items }, sn.team);
+      if (pow >= myPow * .8 && pow <= myPow * 1.25) return { name: O.name, tro: O.tro | 0, ...sn };
+    }
+  }
+  return null;
+}
 // gemas compradas con Stars: se apuntan dentro de la partida para no darlas nunca dos veces
 async function applyPurchases(env, uid, S) {
   // claimed=1: compras entregadas con la versión anterior del juego
@@ -176,9 +194,11 @@ export default {
       for (let attempt = 0; attempt < 4; attempt++) {
         const now = Date.now(), { S, v } = await loadState(env, user, owner, now);
         const notes = await applyPurchases(env, uid, S);
+        const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
+        const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         const res = [];
         for (const x of acts) {
-          try { res.push({ ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner })) }); }
+          try { res.push({ ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp })) }); }
           catch (e) { res.push({ err: e.game ? e.message : 'Error' }); if (!e.game) console.log(e.stack); }
         }
         if (!owner) { S.adm = false; S.freeEn = false; }

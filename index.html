@@ -32,7 +32,9 @@ button:disabled{opacity:.45;cursor:default}
 .topbar .bk:active{transform:translateY(2px);box-shadow:0 1px 0 #7a4a08}
 .topbar .bk i{font-style:normal;font-size:20px;line-height:1}
 .topbar .tt{text-align:center;font-size:22px}
-.topbar .sp{width:86px}
+.topbar .tbr{display:flex;gap:4px;justify-content:flex-end;min-width:86px}
+.topbar .tbr span{display:flex;align-items:center;gap:3px;background:#1a0d06cc;border:2px solid var(--line);border-radius:10px;padding:2px 7px;font-weight:600;font-size:13px;white-space:nowrap}
+.res[hidden]{display:none}
 .view.page>h2.gt:first-child{display:none}
 nav.out{display:none}
 .view{position:absolute;inset:0;visibility:hidden}
@@ -235,7 +237,7 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
     <span title="Energía"><i>⚡</i><b id="rEn">5/5</b><small id="rEnT"></small></span>
     <span title="Trofeos"><i>🏆</i><b id="rTro">0</b></span>
   </div>
-  <div class="topbar" id="topbar" hidden><button class="bk" id="back" aria-label="Volver al inicio"><i>‹</i>Inicio</button><span class="gt tt" id="tbT"></span><span class="sp"></span></div>
+  <div class="topbar" id="topbar" hidden><button class="bk" id="back" aria-label="Volver al inicio"><i>‹</i>Inicio</button><span class="gt tt" id="tbT"></span><span class="tbr" id="tbR"></span></div>
   <div class="views">
     <div class="view on" id="vHome">
       <div class="home" id="home">
@@ -374,7 +376,7 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 
 G.itemName=itemName;G.rarName=rarName;G.ANY_I=ANY_I;G.ANY_P=ANY_P;
 // ---------- barra de recursos ----------
-function hud(){if(!S)return;G.energy();
+function hud(){if(!S)return;G.energy();tbRes();
   $('rCoins').textContent=S.coins.toLocaleString('es');$('rGems').textContent=S.gems;$('rTro').textContent=S.tro;$('rEn').textContent=S.en+'/'+EN_MAX;
   if(S.en<EN_MAX){const m=Math.max(0,EN_MS-(now()-S.enTs)),h=Math.floor(m/3600e3),mi=Math.floor(m%3600e3/60e3);$('rEnT').textContent=`${h}h${String(mi).padStart(2,'0')}`;}else $('rEnT').textContent='';
   $('shopDot').hidden=S.daily===today();
@@ -383,9 +385,14 @@ setInterval(hud,30e3);
 
 // ---------- navegación ----------
 const loaded={};
+let curV='vHome';
+// lo que se ve arriba a la derecha en cada modo
+const TBR={vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems'],vRank:['tro']};
+function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
+  el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${S.coins.toLocaleString('es')}</span>`:x==='gems'?`<span>💎 ${S.gems.toLocaleString('es')}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');}
 const VNAME={vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
-function chrome(v){const home=v==='vHome';$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
+function chrome(v){const home=v==='vHome';curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}

@@ -218,7 +218,7 @@ button:disabled{opacity:.45;cursor:default}
 <body>
 <main class="wrap">
   <div class="screen" id="scr">
-    <div class="top"><div class="tag" id="tl" style="box-shadow:inset 0 0 0 2px #3fa9ff,0 4px 0 #1a0d06"><span id="myName">Tú</span><small>Equipo azul</small></div><span class="gt turn" id="turn"></span><div class="tag" id="tr" style="text-align:right;box-shadow:inset 0 0 0 2px #ff4a3a,0 4px 0 #1a0d06">Rival<small>Equipo rojo</small></div></div>
+    <div class="top"><div class="tag" id="tl" style="box-shadow:inset 0 0 0 2px #3fa9ff,0 4px 0 #1a0d06"><span id="myName">Tú</span><small id="myTro">Equipo azul</small></div><span class="gt turn" id="turn"></span><div class="tag" id="tr" style="text-align:right;box-shadow:inset 0 0 0 2px #ff4a3a,0 4px 0 #1a0d06">Rival<small>Equipo rojo</small></div></div>
     <div class="ctl"><button class="cb" id="pause" aria-label="Pausa" hidden>❚❚</button><button class="cb" id="auto" aria-pressed="false">AUTO</button><button class="cb" id="spd">x1</button></div>
     <div class="ov" id="ovPause" hidden><span class="gt" id="psT" style="font-size:44px"></span><div class="pbx" id="pBx"><button class="big" id="pRes">▶ Continuar</button><button class="big alt" id="pQuit">🚪 Abandonar combate</button></div></div>
     <div class="acts off" id="acts">
@@ -234,7 +234,7 @@ button:disabled{opacity:.45;cursor:default}
       <div class="picks" id="foeTeam"></div>
       <div class="who" id="vsFoe"></div>
       <button class="big" id="go">¡Combatir!</button>
-      <button class="cb wide" id="newFoe" hidden>Buscar otro rival</button>
+      <button class="cb wide" id="newFoe">Buscar otro rival</button>
     </div>
     <div class="ov pk" id="ovp" hidden>
       <span class="gt" style="font-size:28px">Elige criatura</span>
@@ -290,11 +290,11 @@ const unlocked=CORE.unlocked;
 function loadMy(){my=CORE.fightTeam(G.S);}
 let foeReq=0;
 // el rival lo sortea el servidor
-function newFoe(){const n=++foeReq;$('vsFoe').textContent='Buscando rival…';$('go').disabled=true;
-  return G.act('foe').then(r=>{if(n!==foeReq)return;if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');foe=r.foe;loadMy();setup();})
+function newFoe(again){const n=++foeReq;$('vsFoe').textContent='Buscando rival…';$('go').disabled=true;
+  return G.act('foe',again?[true]:[]).then(r=>{if(n!==foeReq)return;if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');foe=r.foe;loadMy();setup();})
    .catch(e=>{G.toast(e.message);}).finally(()=>{if(n===foeReq)$('go').disabled=false;});}
 // unidades para mostrar antes de empezar (sin azar: el combate real se crea al pulsar ¡A luchar!)
-function preview(){const B=new CORE.Battle(G.S,my,foe.team,1);return B.units;}
+function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc(LINES[m.l].n[m.s])} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
   $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc(LINES[m.l].n[m.s])} · ${m.v}</span></div>`).join('');
@@ -319,7 +319,7 @@ function setup(){if(!foe)return;
     e.className='unit '+u.side;e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=HGT[u.s]+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
     scr.appendChild(e);u.el=e;bar(u);});
-  $('tr').innerHTML=esc(foe.name)+'<small>Equipo rojo</small>';$('myName').textContent=G.S.name||'Tú';$('vsFoe').textContent='contra '+foe.name;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
+  $('tr').innerHTML=esc(foe.name)+`<small>🏆 ${foe.tro|0}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent='🏆 '+G.S.tro;$('vsFoe').textContent=`contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
   $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');fit();
 }
 function bar(u){const p=Math.max(0,u.dhp/u.max*100),sp=u.el.querySelector('.bar span');sp.style.width=p+'%';u.el.querySelector('.bar i').style.width=p+'%';sp.className=p<25?'low':p<55?'mid':'';
@@ -594,13 +594,14 @@ $('ovPause').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(pendingChoice){pendingChoice('quit');}setTimeout(()=>end(false,true),150);}};
 $('go').onclick=()=>{if(running||!foe||$('go').disabled)return;$('go').disabled=true;
   G.act('fightStart').then(r=>{if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');const F=G.S.fight;foe=F.foe;
-    B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed);CH=[];setup();G.navLock(true);battle();})
+    B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed,F.foe.items);CH=[];setup();G.navLock(true);battle();})
    .catch(e=>{G.toast(e.message);if(/energía/.test(e.message))G.go('vShop');}).finally(()=>{$('go').disabled=false;});};
 $('myTeam').onclick=e=>{const b=e.target.closest('.pick');if(b&&!running)openPicker(+b.dataset.i);};
 $('pgrid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const id=+b.dataset.c,ids=my.map(m=>m.i),o=ids.indexOf(id);
   if(o>=0&&o!==slot){ids[o]=ids[slot];}ids[slot]=id;G.setTeam(ids.filter(x=>x!=null));loadMy();$('ovp').hidden=true;newFoe();};
 $('pclose').onclick=()=>{$('ovp').hidden=true;};
-$('again').onclick=()=>{$('ove').hidden=true;newFoe();};
+$('again').onclick=()=>{$('ove').hidden=true;newFoe(true);};
+$('newFoe').onclick=()=>{if(!running&&!$('go').disabled)newFoe(true);};
 window.onShow=()=>{if(!running){loadMy();if(!foe||CORE.teamSig(G.S)!==(G.S.fight&&G.S.fight.sig))newFoe();else setup();}else fit();};
 
 $('auto').onclick=()=>{auto=!auto;$('auto').classList.toggle('on',auto);$('auto').setAttribute('aria-pressed',auto);if(auto&&acts_res){acts_res();}};
