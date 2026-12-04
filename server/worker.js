@@ -42,6 +42,9 @@ var CORE = (function () {
     { k: 'coins', t: 'Saco de monedas', d: '4.000 monedas', p: 90, was: 150, give: { coins: 4000 } },
     { k: 'cry2', t: 'Doble cristal', d: '2 cristales de evolución', p: 220, was: 300, give: { cry: 2 } }];
   // mercado con monedas: 6 cosas al día, distintas para cada jugador
+  // perfil: avatares y marcos
+  const AVATARS = [{ n: 'Explorador' }, { n: 'Llama' }, { n: 'Marea' }, { n: 'Flor' }, { n: 'Chispa', g: 80 }, { n: 'Montaraz', g: 80 }, { n: 'Sombra', g: 80 }, { n: 'Caballera', g: 80 }];
+  const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', soon: 'Con el Club VIP' }, { n: 'Fuego', g: 250 }];
   const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
   const ADS = { en: 5, coins: 10, exp: 6 };
@@ -175,6 +178,9 @@ var CORE = (function () {
     }
     return out;
   }
+  const own = S => (S.own = S.own || { av: [], fr: [] });
+  const avOk = (S, i) => !!AVATARS[i] && (!AVATARS[i].g || own(S).av.includes(i));
+  const frOk = (S, i) => { const f = FRAMES[i]; if (!f || f.soon) return false; if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
   const mkGot = (S, now) => (S.mk && S.mk.d === day(now)) ? S.mk.got : [];
   // da el contenido de un pack pagado con Stars (lo llama el servidor al confirmarse el pago)
   function grantPack(S, i, rnd) {
@@ -311,11 +317,11 @@ var CORE = (function () {
     const out = []; const lg = league(S);
     { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
     if (win) {
-      S.wins++; const t = Math.max(8, 18 + rint(5, rnd) + adj), c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.tro += t; S.coins += c; S.frags += f; out.push(`+${t} trofeos`, `+${c} monedas`, `+${f} fragmentos`);
+      S.wins++; const t = Math.max(8, 18 + rint(5, rnd) + adj), c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.tro += t; S.maxLg = Math.max(S.maxLg || 0, league(S)); S.coins += c; S.frags += f; out.push(`+${t} trofeos`, `+${c} monedas`, `+${f} fragmentos`);
       if (rnd() < .5) { S.gems += 2; out.push('+2 gemas'); }
       if (rnd() < .35) { const any = rnd() < .5, it = addItem(S, pick(TYPES, rnd), any ? 'any' : pick(ELS, rnd), any ? 0 : randRarity(rnd, [70, 24, 5, 1, 0])); out.push(any ? `${ITEM[it.t]} universal` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
       if (rnd() < .04) { S.crystals++; out.push('+1 cristal de evolución'); }
-    } else { const t = Math.min(S.tro, Math.max(6, 13 + rint(5, rnd) + adj)); S.tro -= t; S.coins += 20; S.frags += 1; out.push(`−${t} trofeos`, '+20 monedas', '+1 fragmento'); }
+    } else { S.maxLg = Math.max(S.maxLg || 0, league(S)); const t = Math.min(S.tro, Math.max(6, 13 + rint(5, rnd) + adj)); S.tro -= t; S.coins += 20; S.frags += 1; out.push(`−${t} trofeos`, '+20 monedas', '+1 fragmento'); }
     return out;
   }
 
@@ -385,6 +391,12 @@ var CORE = (function () {
       if (o.k === 'item') it = addItem(S, o.t, o.e, o.r); else if (o.k === 'frag') S.frags += o.n; else if (o.k === 'cry') S.crystals += o.n;
       return it ? it.i : true;
     },
+    setProf(S, [av, fr]) {
+      if (!avOk(S, av)) throw E('Ese avatar aún no es tuyo'); if (!frOk(S, fr)) throw E('Ese marco aún no es tuyo');
+      S.prof = { av, fr }; return true;
+    },
+    buyAv(S, [i]) { const a = AVATARS[i]; if (!a || !a.g) throw E('No se puede comprar'); if (own(S).av.includes(i)) throw E('Ya es tuyo'); if (S.gems < a.g) throw E('No tienes gemas suficientes'); S.gems -= a.g; own(S).av.push(i); S.prof = { av: i, fr: (S.prof || {}).fr || 0 }; return true; },
+    buyFr(S, [i]) { const f = FRAMES[i]; if (!f || !f.g) throw E('No se puede comprar'); if (own(S).fr.includes(i)) throw E('Ya es tuyo'); if (S.gems < f.g) throw E('No tienes gemas suficientes'); S.gems -= f.g; own(S).fr.push(i); S.prof = { av: (S.prof || {}).av || 0, fr: i }; return true; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
       if (!S.mk || S.mk.d !== d) S.mk = { d, n: 0, got: [] }; S.gems -= MK_REFRESH; S.mk.n++; S.mk.got = []; return true;
@@ -469,9 +481,9 @@ var CORE = (function () {
   }
 
   return {
-    LINES, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
@@ -504,6 +516,8 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS purchases (charge TEXT PRIMARY KEY, uid INTEGER, pack INTEGER, gems INTEGER, stars INTEGER, ts INTEGER, claimed INTEGER DEFAULT 0)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS players_tro ON players (tro DESC)'),
   ]);
+  // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
+  for (const c of ['av', 'fr']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
   ready = true;
 }
 
@@ -596,7 +610,8 @@ async function saveState(env, user, S, v, now) {
     if (!r.meta.changes) return false;
     await env.DB.prepare('UPDATE saves SET data=?, ts=? WHERE uid=?').bind(d, now, user.id).run();
   }
-  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts) VALUES (?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts').bind(user.id, name, tro, now).run();
+  const P = S.prof || {};
+  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr) VALUES (?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr').bind(user.id, name, tro, now, P.av | 0, P.fr | 0).run();
   return true;
 }
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
@@ -656,7 +671,7 @@ export default {
     if (path === '/' ) return json({ juego: 'Criaturix', estado: 'funcionando' });
 
     if (path === '/api/top') {
-      const r = await env.DB.prepare('SELECT name, tro FROM players ORDER BY tro DESC LIMIT 50').all();
+      const r = await env.DB.prepare('SELECT name, tro, av, fr FROM players ORDER BY tro DESC LIMIT 50').all();
       return json({ top: r.results });
     }
 

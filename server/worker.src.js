@@ -25,6 +25,8 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS purchases (charge TEXT PRIMARY KEY, uid INTEGER, pack INTEGER, gems INTEGER, stars INTEGER, ts INTEGER, claimed INTEGER DEFAULT 0)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS players_tro ON players (tro DESC)'),
   ]);
+  // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
+  for (const c of ['av', 'fr']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
   ready = true;
 }
 
@@ -117,7 +119,8 @@ async function saveState(env, user, S, v, now) {
     if (!r.meta.changes) return false;
     await env.DB.prepare('UPDATE saves SET data=?, ts=? WHERE uid=?').bind(d, now, user.id).run();
   }
-  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts) VALUES (?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts').bind(user.id, name, tro, now).run();
+  const P = S.prof || {};
+  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr) VALUES (?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr').bind(user.id, name, tro, now, P.av | 0, P.fr | 0).run();
   return true;
 }
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
@@ -177,7 +180,7 @@ export default {
     if (path === '/' ) return json({ juego: 'Criaturix', estado: 'funcionando' });
 
     if (path === '/api/top') {
-      const r = await env.DB.prepare('SELECT name, tro FROM players ORDER BY tro DESC LIMIT 50').all();
+      const r = await env.DB.prepare('SELECT name, tro, av, fr FROM players ORDER BY tro DESC LIMIT 50').all();
       return json({ top: r.results });
     }
 
