@@ -278,7 +278,7 @@ const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const today=()=>new Date().toISOString().slice(0,10);
 
 // ---------- servidor (pagos, guardado en la nube y ranking real) ----------
-const API=''; // dirección del servidor de Cloudflare (se rellena al conectarlo)
+const API='https://criaturix.951228juank.workers.dev'; // dirección del servidor de Cloudflare (se rellena al conectarlo)
 const online=!!(API&&inTG);
 const srv=(p,b={},ms=8000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   return fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...b}),signal:c.signal})
