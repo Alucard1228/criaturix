@@ -3,6 +3,17 @@
 // Este archivo no contiene ningún secreto: el token se guarda solo en Cloudflare.
 
 const GAME_URL = 'https://alucard1228.github.io/criaturix/';
+const GUIDE_URL = GAME_URL + 'guia.html';
+const WELCOME = `<b>⚔️ CRIATURIX ⚔️</b>
+
+Colecciona criaturas, hazlas evolucionar y lucha por la gloria en las ligas.
+
+🐉 17 líneas de criaturas de 8 elementos y 6 míticas
+🏆 Ligas mensuales, torneo cada fin de semana y jefe mundial los viernes
+🎁 Todo se consigue jugando gratis
+💎 Premios de temporada para los mejores
+
+📖 En la guía tienes las reglas, los premios, a dónde va cada compra y la hoja de ruta.`;
 // Los productos de Stars y sus precios están en core.js (CORE.PACKS): el precio lo decide el servidor, nunca el juego.
 const PACKS = CORE.PACKS;
 const OWNER = 818929960; // tu cuenta de Telegram: la única con modo administrador
@@ -87,11 +98,14 @@ async function onUpdate(u, env) {
     return;
   }
   const t = (m.text || '').split('@')[0];
-  const play = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', web_app: { url: GAME_URL } }]] };
+  const play = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', web_app: { url: GAME_URL } }], [{ text: '📖 Guía del juego', url: GUIDE_URL }]] };
+  const hello = async extra => { const r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/poster.jpg', caption: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
   if (t.split(' ')[0] === '/start' && /^ref_/.test(t.split(' ')[1] || '')) { await addRef(env, m.from.id, t.split(' ')[1].slice(4), Date.now());
-    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '¡Un amigo te ha invitado a Criaturix! Juega 3 días y los dos ganaréis 100 gemas. 💎', reply_markup: play }); return; }
-  if (t === '/start') {
-    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '¡Bienvenido a Criaturix! Colecciona criaturas, hazlas evolucionar y compite en las ligas.', reply_markup: play });
+    await hello('\n\n🤝 <b>¡Un amigo te ha invitado!</b> Juega 3 días y los dos ganaréis 100 gemas.'); return; }
+  if (t.split(' ')[0] === '/start') {
+    await hello();
+  } else if (t === '/guia') {
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '📖 Guía oficial de Criaturix: reglas, premios, transparencia y hoja de ruta.', reply_markup: { inline_keyboard: [[{ text: '📖 Abrir la guía', url: GUIDE_URL }], [{ text: '🎮 Jugar', web_app: { url: GAME_URL } }]] } });
   } else if (t === '/paysupport') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Si tienes algún problema con un pago, escribe aquí qué pasó y la fecha, y te ayudaremos lo antes posible.' });
   } else if (t === '/terms') {
@@ -230,6 +244,7 @@ export default {
       const a = await tg(env, 'setWebhook', { url: `${url.origin}/tg`, secret_token: await webhookSecret(env), allowed_updates: ['message', 'pre_checkout_query'] });
       const b = await tg(env, 'setMyCommands', { commands: [
         { command: 'start', description: 'Abrir el juego' },
+        { command: 'guia', description: 'Guía del juego, premios y hoja de ruta' },
         { command: 'paysupport', description: 'Ayuda con pagos' },
         { command: 'terms', description: 'Condiciones' },
       ] });

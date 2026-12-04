@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Criaturix · Guía oficial</title>
+<meta name="description" content="Guía oficial de Criaturix: cómo se juega, ligas, torneos, jefe mundial, pase, premios, transparencia y hoja de ruta.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff4e2;--mut:#d8c3a5;--gold:#ffc94a;--line:#7a5530;--bg:#1a0d06;--card:#2c1a10}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(1200px 600px at 50% -200px,#4a2a14,transparent);color:var(--ink);font:16px/1.55 Fredoka,system-ui,sans-serif}
+a{color:var(--gold)}
+.hero{position:relative;min-height:340px;display:flex;align-items:flex-end;background:url(bg/poster.webp) center 30%/cover;border-bottom:3px solid #000}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,#1a0d06f0)}
+.hero .in{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:24px 18px;width:100%}
+h1{font:400 56px/1 "Lilita One";margin:0;color:#ffe07a;-webkit-text-stroke:2px #3b1d00;text-shadow:0 4px 0 #3b1d00,0 0 18px #ffb21e88;letter-spacing:1px}
+.hero p{margin:8px 0 0;font-size:18px;font-weight:600;text-shadow:0 2px 4px #000}
+nav{position:sticky;top:0;z-index:5;background:#1a0d06f2;border-bottom:2px solid #000;backdrop-filter:blur(6px)}
+nav .in{max-width:820px;margin:0 auto;padding:8px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px;padding:6px 12px;border-radius:12px;background:#3a2414;border:2px solid var(--line)}
+nav a:hover{border-color:var(--gold)}
+main{max-width:820px;margin:0 auto;padding:12px 14px 60px}
+section{scroll-margin-top:60px;margin-top:22px}
+h2{font:400 30px/1.1 "Lilita One";color:#ffe07a;margin:0 0 10px;-webkit-text-stroke:1px #3b1d00;text-shadow:0 3px 0 #3b1d00}
+h3{margin:12px 0 4px;font-size:19px}
+.card{background:linear-gradient(#3a2414,#2a170c);border:3px solid #1a0d06;box-shadow:inset 0 0 0 2px #7a5530,0 5px 0 #0008;border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.card.gold{box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #0008}
+p{margin:6px 0}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #5a3a20;vertical-align:top}
+th{color:var(--gold);font-weight:700}
+td b{color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:#1a0d06aa;border:2px solid #4a3020;border-radius:14px;padding:10px;text-align:center}
+.tile img{width:84px;height:84px;object-fit:contain}
+.tile b{display:block}
+.el{display:flex;flex-wrap:wrap;gap:8px}
+.el span{display:flex;align-items:center;gap:6px;background:#1a0d06aa;border:2px solid #4a3020;border-radius:12px;padding:6px 10px;font-weight:600;font-size:14px}
+.el img{width:22px;height:22px}
+.bar{display:flex;height:30px;border-radius:12px;overflow:hidden;border:2px solid #000;margin:10px 0}
+.bar i{display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:#1a0d06}
+.legend{display:grid;gap:4px}
+.legend span{display:block}.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-2px}
+.road{position:relative;padding-left:26px}
+.road::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:3px;background:#5a3a20;border-radius:2px}
+.road .st{position:relative;margin-bottom:12px}
+.road .st::before{content:"";position:absolute;left:-23px;top:6px;width:14px;height:14px;border-radius:50%;background:#5a3a20;border:2px solid #1a0d06}
+.road .st.done::before{background:#4fe06a}.road .st.now::before{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.road b{font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;color:#3b1d00;background:linear-gradient(#ffe07a,#ffb21e);border:2px solid #a8650c;box-shadow:0 4px 0 #7a4a08;border-radius:14px;padding:10px 18px}
+.btn.alt{color:var(--ink);background:linear-gradient(#5a3a22,#3a2414);border-color:var(--line);box-shadow:0 4px 0 #1a0d06}
+details{background:#1a0d06aa;border:2px solid #4a3020;border-radius:12px;padding:8px 12px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:700}
+footer{max-width:820px;margin:0 auto;padding:20px 14px 40px;color:var(--mut);font-size:13px;text-align:center}
+@media (max-width:520px){h1{font-size:44px}.hero{min-height:280px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <h1>CRIATURIX</h1>
+  <p>Colecciona criaturas, hazlas evolucionar y lucha en las ligas. Guía oficial del juego.</p>
+  <div class="btns"><a class="btn" href="https://t.me/Criaturix_bot">🎮 Jugar en Telegram</a></div>
+</div></header>
+
+<nav><div class="in">
+  <a href="#juego">Cómo se juega</a><a href="#criaturas">Criaturas</a><a href="#ligas">Ligas</a><a href="#eventos">Torneo y jefe</a>
+  <a href="#pase">Pase</a><a href="#tienda">Tienda</a><a href="#transparencia">Transparencia</a><a href="#premios">Premios</a><a href="#ruta">Hoja de ruta</a><a href="#faq">Preguntas</a>
+</div></nav>
+
+<main>
+<section id="juego">
+  <h2>Cómo se juega</h2>
+  <div class="card">
+    <p>Empiezas con tres criaturas gratis. Forma un equipo de tres y combate por turnos: cada criatura tiene cuatro técnicas, desde un golpe básico hasta su <b>definitiva</b>.</p>
+    <p>Ganando combates consigues copas, monedas, fragmentos y objetos. Con ellos subes de nivel a tus criaturas y las haces evolucionar.</p>
+    <table>
+      <tr><th>Recurso</th><th>Para qué sirve</th></tr>
+      <tr><td>⚡ Energía</td><td>Cada combate gasta 1. Tienes un máximo de 5 y se recupera 1 cada 2 horas.</td></tr>
+      <tr><td>💰 Monedas</td><td>Subir de nivel, evolucionar y comprar en el Mercado.</td></tr>
+      <tr><td>🧩 Fragmentos</td><td>Necesarios para evolucionar.</td></tr>
+      <tr><td>🔷 Cristales</td><td>Necesarios para llegar a la forma final.</td></tr>
+      <tr><td>💎 Gemas</td><td>Huevos, cofres, energía y aspectos. Se ganan jugando o se compran con Stars.</td></tr>
+      <tr><td>✨ Esencias míticas</td><td>Con 100 creas la criatura mítica que quieras.</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Explorar</h3>
+    <p>Manda criaturas de expedición 2, 4 o 6 horas para ganar monedas, fragmentos y objetos mientras no juegas. Cada día hay una zona dorada con mejores premios, y tres misiones diarias con su cofre.</p>
+  </div>
+</section>
+
+<section id="criaturas">
+  <h2>Criaturas y elementos</h2>
+  <div class="card">
+    <p><b>17 líneas de criaturas</b> de 8 elementos, cada una con tres fases: <b>Cría</b> (hasta nivel 15), <b>Adulta</b> (hasta 30) y <b>Forma final</b> (hasta 50). Evolucionar a Adulta pide nivel 15, 40 fragmentos y 500 monedas. Llegar a Forma final pide nivel 30, 120 fragmentos, 1.500 monedas y un cristal.</p>
+    <h3>Rueda de elementos</h3>
+    <p class="mut">Cada elemento hace un 50 % más de daño a los dos siguientes, y un 25 % menos a los que le ganan.</p>
+    <div class="el">
+      <span><img src="icons/fire.webp" alt="">Fuego gana a Hielo y Planta</span>
+      <span><img src="icons/ice.webp" alt="">Hielo gana a Planta y Tierra</span>
+      <span><img src="icons/plant.webp" alt="">Planta gana a Tierra y Agua</span>
+      <span><img src="icons/earth.webp" alt="">Tierra gana a Agua y Rayo</span>
+      <span><img src="icons/water.webp" alt="">Agua gana a Rayo y Fuego</span>
+      <span><img src="icons/elec.webp" alt="">Rayo gana a Fuego y Hielo</span>
+      <span><img src="icons/light.webp" alt="">Luz y <img src="icons/shadow.webp" alt="">Sombra se ganan entre sí</span>
+    </div>
+    <h3>Objetos</h3>
+    <p>Cada criatura lleva una runa (ataque), una esfera (vida y defensa) y una mascota (velocidad). Los objetos tienen cinco rarezas, suben de nivel al combatir y evolucionan juntando copias.</p>
+  </div>
+  <div class="card gold">
+    <h3>Criaturas míticas</h3>
+    <p>Seis líneas especiales con una <b>definitiva única</b>. Son algo mejores que su criatura normal equivalente, pero no imbatibles.</p>
+    <div class="grid">
+      <div class="tile"><img src="myth/light3.webp" alt=""><b>Emperador Solar</b><span class="mut">Revive a un aliado</span></div>
+      <div class="tile"><img src="myth/shadow3.webp" alt=""><b>Nuevecolas</b><span class="mut">Ilusión que devuelve el golpe</span></div>
+      <div class="tile"><img src="myth/water3.webp" alt=""><b>Leviatán de Coral</b><span class="mut">Cura al equipo 3 turnos</span></div>
+      <div class="tile"><img src="myth/ice3.webp" alt=""><b>Mamutrón</b><span class="mut">Congela a todos los rivales</span></div>
+      <div class="tile"><img src="myth/elec3.webp" alt=""><b>Fenrayo</b><span class="mut">Actúa dos veces seguidas</span></div>
+      <div class="tile"><img src="myth/plant3.webp" alt=""><b>Ciervalia</b><span class="mut">Nadie cae por debajo de 1 de vida</span></div>
+    </div>
+    <p class="mut" style="margin-top:8px">Se consiguen gratis con 100 esencias míticas (en el cofre diario, el de misiones y al ganar), en el nivel 30 del pase premium o con el Pack mítico. No salen en huevos.</p>
+  </div>
+</section>
+
+<section id="ligas">
+  <h2>Ligas y temporadas</h2>
+  <div class="card">
+    <p>Ganar un combate da copas; perder, quita algunas. Las copas deciden tu liga. Cada liga tiene tres divisiones (III, II y I), y subir de división da 100 monedas y 5 gemas. Los rivales son jugadores reales de tu liga, con copas y equipo parecidos, o un rival igualado si no hay nadie disponible.</p>
+    <p>Cada <b>temporada dura un mes</b>. Al terminar, todos reciben premios según su liga, y las copas bajan un poco para empezar de nuevo.</p>
+    <table>
+      <tr><th>Liga</th><th>Copas</th><th>Premio de fin de temporada</th><th>Copas al empezar la siguiente</th></tr>
+      <tr><td>🥉 Bronce</td><td>0–299</td><td>500 monedas · 20 gemas</td><td>Las mismas</td></tr>
+      <tr><td>🥈 Plata</td><td>300–799</td><td>1.500 monedas · 50 gemas</td><td>300</td></tr>
+      <tr><td>🥇 Oro</td><td>800–1.599</td><td>3.000 monedas · 120 gemas · objeto épico</td><td>600</td></tr>
+      <tr><td>💠 Diamante</td><td>1.600–2.999</td><td>6.000 monedas · 250 gemas · 20 esencias</td><td>1.200</td></tr>
+      <tr><td>👑 Leyenda</td><td>3.000 o más</td><td>8.000 monedas · 400 gemas · 40 esencias · <b>bote de la temporada</b> para el top 10</td><td>2.200</td></tr>
+    </table>
+    <p class="mut">Los marcos y arenas que consigues al llegar a una liga son tuyos para siempre.</p>
+  </div>
+</section>
+
+<section id="eventos">
+  <h2>Torneo y jefe mundial</h2>
+  <div class="card">
+    <h3><img src="ui/it4.webp" alt="" style="width:30px;vertical-align:middle"> Torneo de fin de semana (sábado y domingo)</h3>
+    <p>Cada entrada son 10 combates sin gastar energía ni copas, y cuenta tu mejor entrada. La primera es gratis y las siguientes cuestan 50 gemas.</p>
+    <table>
+      <tr><th>Puesto</th><th>Premio</th></tr>
+      <tr><td>1.º</td><td>Copa de oro · 300 gemas · 30 esencias</td></tr>
+      <tr><td>2.º a 10.º</td><td>Copa de plata · 150 gemas · 15 esencias</td></tr>
+      <tr><td>11.º a 50.º</td><td>Copa de bronce · 60 gemas · 5 esencias</td></tr>
+      <tr><td>Todos</td><td>100 monedas por cada victoria de su mejor entrada</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3><img src="ui/boss1.webp" alt="" style="width:40px;vertical-align:middle"> Jefe mundial (viernes)</h3>
+    <p>El Golem de Magma tiene una vida enorme compartida por todos los jugadores. Cada uno tiene 3 ataques de 6 rondas, y cuenta el daño que haces. Si entre todos lo derrotáis, cada participante recibe 100 gemas y un objeto épico. Los que más daño hacen reciben premios extra (300, 150 o 50 gemas y esencias).</p>
+  </div>
+  <p class="mut">Los días van por la hora universal (UTC). En Cuba, por ejemplo, el torneo empieza el viernes a las 7 de la tarde.</p>
+</section>
+
+<section id="pase">
+  <h2>Pase de temporada</h2>
+  <div class="card">
+    <p>Un pase cada mes, con 30 niveles. Consigues puntos jugando: victoria 30, derrota 10, expedición 20 y misión diaria 100. Cada nivel pide 500 puntos.</p>
+    <p><b>Ruta gratis:</b> monedas, fragmentos, energía, avatar, esencias, cristal y la arena Volcán.<br><b>Ruta premium:</b> gemas, objetos épicos y legendarios, marco Fuego, arena Glaciar y la criatura mítica de la temporada.</p>
+  </div>
+</section>
+
+<section id="tienda">
+  <h2>Tienda y Stars</h2>
+  <div class="card">
+    <p>Todo el juego se puede jugar gratis. Las compras se pagan con <b>Telegram Stars</b>, el sistema oficial de Telegram. Si no tienes Stars, puedes comprarlas dentro de Telegram, y también con TON en Fragment, la plataforma oficial de Telegram.</p>
+    <table>
+      <tr><th>Producto</th><th>Precio</th></tr>
+      <tr><td>Gemas (100 / 550 / 1.200 / 2.600)</td><td>50 / 250 / 500 / 1.000 ⭐ · el doble de gemas la primera vez</td></tr>
+      <tr><td>Pack de inicio (una vez)</td><td>100 ⭐</td></tr>
+      <tr><td>Pack mítico</td><td>300 ⭐</td></tr>
+      <tr><td>Pase premium (o con +10 niveles)</td><td>300 ⭐ (600 ⭐)</td></tr>
+      <tr><td>Club VIP mensual</td><td>150 ⭐ al mes, se cancela cuando quieras</td></tr>
+    </table>
+    <p class="mut">Los cofres muestran sus probabilidades, y el cofre de objetos garantiza un objeto épico o legendario como mucho cada 10 cofres. Las arenas, marcos y avatares son solo estéticos.</p>
+  </div>
+</section>
+
+<section id="transparencia">
+  <h2>Transparencia: a dónde va cada compra</h2>
+  <div class="card gold">
+    <p>Lo que recibe el juego por las compras (ya descontada la parte de Telegram, Apple y Google) se reparte así:</p>
+    <div class="bar"><i style="width:25%;background:#ffc94a">25 %</i><i style="width:35%;background:#c8873a">35 %</i><i style="width:20%;background:#4fcf4a">20 %</i><i style="width:15%;background:#3fa9ff">15 %</i><i style="width:5%;background:#c06bff"></i></div>
+    <div class="legend">
+      <span><i style="background:#ffc94a"></i><b>25 % · Bote de premios</b>: se reparte entre los mejores jugadores cada mes.</span>
+      <span><i style="background:#c8873a"></i><b>35 % · Equipo de Criaturix</b>: el trabajo de quien hace el juego.</span>
+      <span><i style="background:#4fcf4a"></i><b>20 % · Crecimiento</b>: anuncios, colaboraciones y premios por invitar amigos.</span>
+      <span><i style="background:#3fa9ff"></i><b>15 % · Desarrollo</b>: arte nuevo, temporadas y servidores.</span>
+      <span><i style="background:#c06bff"></i><b>5 % · Reserva</b>: devoluciones e imprevistos.</span>
+    </div>
+    <h3>Cómo se reparte el bote</h3>
+    <table>
+      <tr><th>Dónde</th><th>Parte del bote</th><th>Reparto</th></tr>
+      <tr><td>Liga Leyenda (fin de mes)</td><td>70 %</td><td>1.º 30 % · 2.º 20 % · 3.º 12 % · 4.º a 10.º 38 % a partes iguales</td></tr>
+      <tr><td>Torneos de fin de semana</td><td>20 %</td><td>Entre los torneos del mes, para el top 3 de cada uno</td></tr>
+      <tr><td>Jefe mundial</td><td>10 %</td><td>Entre los viernes del mes, para el top 3 en daño</td></tr>
+    </table>
+    <p class="mut">El bote de cada mes se paga con lo ingresado el mes anterior, para no prometer nunca dinero que aún no existe. Su cantidad se anuncia en el Ranking del juego. Los premios son una promoción del juego: comprar no es una inversión y no da derecho a ganancias.</p>
+  </div>
+</section>
+
+<section id="premios">
+  <h2>Normas de los premios en TON <span style="font-size:18px;color:var(--mut)">(desde la Temporada 1)</span></h2>
+  <div class="card">
+    <p>Los premios en dinero se envían en TON o USDT (red TON) a la cartera que el ganador conecte en su perfil (Tonkeeper, Wallet de Telegram o cualquier cartera compatible con TON Connect).</p>
+    <ul>
+      <li>Todos los resultados los comprueba el servidor: los combates se repiten en el servidor para verificar quién ganó.</li>
+      <li>Una cartera por jugador. Si una cartera aparece en varias cuentas, el pago queda en revisión.</li>
+      <li>La cuenta debe tener al menos 14 días y un mínimo de combates en la temporada.</li>
+      <li>Los resultados anormales se revisan antes de pagar.</li>
+      <li>Los premios se preparan el día 1 de cada mes y se envían en los días siguientes, tras la revisión.</li>
+      <li>Hacer trampas o usar varias cuentas supone perder los premios.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="ruta">
+  <h2>Hoja de ruta</h2>
+  <div class="card road">
+    <div class="st done"><b>Fase 1 · Base del juego</b><p class="mut">51 criaturas de 8 elementos, combates por turnos, objetos, expediciones y misiones.</p></div>
+    <div class="st done"><b>Fase 2 · Competición</b><p class="mut">Ligas con divisiones, temporadas mensuales, torneo de fin de semana, jefe mundial y emparejamiento justo.</p></div>
+    <div class="st now"><b>Fase 3 · Beta abierta (ahora)</b><p class="mut">Criaturas míticas, pase de temporada, Club VIP, perfiles, arenas e invitación de amigos.</p></div>
+    <div class="st"><b>Fase 4 · Temporada 1</b><p class="mut">Premios en TON para los mejores, carteras conectadas, tutorial guiado y animaciones de las definitivas.</p></div>
+    <div class="st"><b>Fase 5 · Comunidad</b><p class="mut">Combates en directo entre jugadores, clanes y eventos especiales.</p></div>
+    <div class="st"><b>Fase 6 · Más mundo</b><p class="mut">Nuevas criaturas y míticas cada temporada, nuevas zonas y jefes.</p></div>
+  </div>
+</section>
+
+<section id="faq">
+  <h2>Preguntas frecuentes</h2>
+  <details><summary>¿Hay que pagar para ganar?</summary><p>No. Todo se consigue jugando, también las míticas. Los premios dependen de jugar bien, no de cuánto pagas.</p></details>
+  <details><summary>¿Dónde se guarda mi partida?</summary><p>En el servidor del juego, unida a tu cuenta de Telegram. Puedes jugar en el móvil y en el ordenador con la misma partida.</p></details>
+  <details><summary>He pagado y no me ha llegado</summary><p>Cierra y vuelve a abrir el juego: las compras se entregan solas. Si sigue sin llegar, escribe <b>/paysupport</b> al bot.</p></details>
+  <details><summary>¿Cómo invito a un amigo?</summary><p>Desde tu Perfil. Cuando tu amigo juegue 3 días, los dos ganáis 100 gemas. Con 5 amigos, una arena y 50 esencias.</p></details>
+  <details><summary>¿Cómo cancelo el Club VIP?</summary><p>Desde los ajustes de Telegram, en tus suscripciones con Stars. Sigues siendo VIP hasta que termine el mes pagado.</p></details>
+</section>
+
+<div class="btns" style="justify-content:center;margin-top:26px"><a class="btn" href="https://t.me/Criaturix_bot">🎮 Jugar ahora</a><a class="btn alt" href="#juego">⬆ Volver arriba</a></div>
+</main>
+<footer>Criaturix · Guía oficial · Esta guía puede cambiar entre temporadas; los cambios se anuncian en el bot.</footer>
+</body>
+</html>

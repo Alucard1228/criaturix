@@ -464,7 +464,7 @@ $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}c
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   const fNeed=f=>f.vip?'Club VIP':f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
-     <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
+     <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<button class="btn alt" id="pfGuide" style="min-height:34px;font-size:13px;padding:0 12px;margin-top:6px">📖 Guía, premios y hoja de ruta</button><p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>💎 ${a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
@@ -477,6 +477,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
 const ask=(m,fn)=>{if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)fn();});else if(confirm(m))fn();};
 const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}`;
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
+  if(b.id==='pfGuide'){const u=location.href.replace(/[^/]*$/,'')+'guia.html';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfInv'){const url=refLink(),txt='¡Juega conmigo a Criaturix! Colecciona criaturas y lucha en las ligas. Entra con mi enlace y los dos ganamos gemas 💎';
     if(inTG&&tg.openTelegramLink)tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`);else{try{navigator.clipboard.writeText(url);toast('Enlace copiado');}catch(x){toast(url);}}return;}
   if(b.dataset.av!=null){const i=+b.dataset.av,a=CORE.AVATARS[i];

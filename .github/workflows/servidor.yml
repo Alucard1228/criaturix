@@ -37,3 +37,5 @@ jobs:
       - name: Publicar en Cloudflare
         working-directory: server
         run: wrangler deploy
+      - name: Actualizar comandos del bot
+        run: curl -fsS https://criaturix.951228juank.workers.dev/setup
