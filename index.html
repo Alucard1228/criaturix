@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Criaturix</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="core.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Luckiest+Guy&display=swap">
 <style>
 /* Criaturix · app principal: recursos arriba, pantallas en medio, menú abajo */
@@ -250,120 +251,95 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const gt=(e,t)=>{e.innerHTML=`<span class="gs">${esc(t)}</span><span class="gf" aria-hidden="true">${esc(t)}</span>`};
 
 // ---------- datos del juego ----------
-const LINES=[
- {e:'fire',b:0,r:'atk',n:['Drakón','Pyrodrake','Infernyx']},{e:'fire',b:3,r:'tank',n:['Ignibug','Escarabrasa','Magmatitán']},{e:'fire',b:6,r:'fast',n:['Pyrito','Flamhawk','Fénixar']},
- {e:'water',b:0,r:'bal',n:['Tiburex','Marekor','Abyssor']},{e:'water',b:3,r:'tank',n:['Pulpín','Krakenor','Leviakraken']},{e:'water',b:6,r:'atk',n:['Ajolín','Mareaxol','Reyajolote']},
- {e:'plant',b:0,r:'bal',n:['Espinox','Thornvald','Sylvarok']},{e:'plant',b:3,r:'tank',n:['Hongui','Micelor','Reyhongo']},{e:'plant',b:6,r:'atk',n:['Pandi','Pandabú','Pandamaestro']},
- {e:'elec',b:0,r:'fast',n:['Voltcub','Tormentus','Fulgorex']},{e:'elec',b:3,r:'atk',n:['Kangú','Voltikanga','Truenoboxer']},
- {e:'earth',b:0,r:'tank',n:['Rocabú','Peñadón','Titanorr']},{e:'earth',b:3,r:'bal',n:['Tortuguí','Cristortuga','Gaiaroca']},
- {e:'ice',b:0,r:'tank',n:['Yetín','Gélidor','Glaciaxx']},{e:'ice',b:3,r:'fast',n:['Escarchi','Glaciwyrm','Frostdragón']},
- {e:'light',b:0,r:'bal',n:['Lumi','Solaris','Celestion']},{e:'shadow',b:0,r:'fast',n:['Umbrit','Nocturnix','Abyssar']}];
-const EL={fire:'Fuego',water:'Agua',plant:'Planta',elec:'Rayo',earth:'Tierra',ice:'Hielo',light:'Luz',shadow:'Sombra'};
+const {LINES,EL,BASE,ROLE,SMUL,LMIN,LMAX,RAR,ITEM,IBON,PBON,ANY_I,ANY_P,EN_MAX,EN_MS,LEAGUE}=CORE;
 const COL={fire:'#ff6a2a',water:'#3fa9ff',plant:'#4fcf4a',elec:'#ffd23f',earth:'#c8873a',ice:'#7fdcff',light:'#ffe680',shadow:'#a64dff'};
-const BASE={fire:{hp:120,atk:30,def:14,spd:22},water:{hp:150,atk:22,def:22,spd:15},plant:{hp:135,atk:25,def:18,spd:19},elec:{hp:115,atk:28,def:13,spd:26},earth:{hp:165,atk:24,def:26,spd:11},ice:{hp:140,atk:26,def:20,spd:16},light:{hp:130,atk:25,def:19,spd:20},shadow:{hp:118,atk:29,def:15,spd:24}};
-const ROLE={bal:{hp:1,atk:1,def:1,spd:1},atk:{hp:.95,atk:1.12,def:.95,spd:1},tank:{hp:1.15,atk:.92,def:1.15,spd:.9},fast:{hp:.92,atk:1.02,def:.92,spd:1.15}};
-const STAGE=['Cría','Adulta','Forma final'],SMUL=[1,1.7,2.6],LMIN=[1,15,30],LMAX=[15,30,50];
-const RAR=['Común','Poco común','Raro','Épico','Legendario'],RCOL=['#b9c2cc','#4fe06a','#4a9bff','#c06bff','#ffa22e'];
-const ITEM={rune:'Runa',orb:'Esfera',pet:'Mascota'};
-const IBON=[.04,.08,.13,.19,.27];      // bonus de runa (ataque) y esfera (vida y defensa)
-const PBON=[.03,.06,.09,.13,.18];      // bonus de mascota (velocidad)
-const ANY_I=.02,ANY_P=.015;            // objetos universales: valen para cualquier elemento, pero dan menos
-const EN_MAX=5,EN_MS=2*3600e3;
-const LEAGUE=[{n:'Bronce',m:0,c:'#c87a3a',i:'🥉'},{n:'Plata',m:300,c:'#c8d0da',i:'🥈'},{n:'Oro',m:800,c:'#ffd23f',i:'🥇'},{n:'Diamante',m:1600,c:'#7fdcff',i:'💠'},{n:'Leyenda',m:3000,c:'#c06bff',i:'👑'}];
+const STAGE=['Cría','Adulta','Forma final'],RCOL=['#b9c2cc','#4fe06a','#4a9bff','#c06bff','#ffa22e'];
 const imgOf=(l,s)=>`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
 const itemImg=it=>`sets/${it.e}_${it.t}${it.r+1}.webp`;
 const itemName=it=>it.e==='any'?`${ITEM[it.t]} universal`:`${ITEM[it.t]} de ${EL[it.e]}`;
 const rarName=it=>it.e==='any'?'Universal':RAR[it.r];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>CORE.day(now());
 
-// ---------- servidor (pagos, guardado en la nube y ranking real) ----------
-const API='https://criaturix.951228juank.workers.dev'; // dirección del servidor de Cloudflare (se rellena al conectarlo)
+// ---------- servidor: guarda la partida oficial y decide todo lo importante ----------
+const API='https://criaturix.951228juank.workers.dev';
 const online=!!(API&&inTG);
-const srv=(p,b={},ms=8000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+let off=0;const now=()=>Date.now()+off;   // hora del servidor
+const srv=(p,b={},ms=10000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   return fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...b}),signal:c.signal})
-   .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j.error||r.status))).finally(()=>clearTimeout(t));};
+   .then(r=>r.json().then(j=>r.ok?j:Promise.reject(new Error(j.error||('Error '+r.status))))).finally(()=>clearTimeout(t));};
 
-// ---------- guardado (servidor + nube de Telegram, o este navegador si se abre fuera de Telegram) ----------
-const KEY='criaturix',CH=3800;let srvT=0,srvLast=0;
-const pushSrv=()=>{if(!online||!S)return;clearTimeout(srvT);srvLast=Date.now();srv('/api/save',{data:JSON.stringify(S)}).catch(()=>{});};
+// guardado local: solo se usa sin servidor (pruebas fuera de Telegram)
+const KEY='criaturix',CH=3800;
 const store={
- get(cb){const local=c2=>{if(inTG&&tg.CloudStorage){tg.CloudStorage.getItem(KEY+'_n',(e,n)=>{n=+n||0;if(e||!n){c2(null);return;}
-   const ks=[...Array(n)].map((_,i)=>KEY+'_'+i);tg.CloudStorage.getItems(ks,(e2,v)=>{if(e2||!v){c2(null);return;}try{c2(JSON.parse(ks.map(k=>v[k]||'').join('')));}catch(x){c2(null);}});});}
-   else{let v=null;try{v=JSON.parse(localStorage.getItem(KEY));}catch(x){}c2(v);}};
-   if(!online){local(cb);return;}
-   // se queda con la partida más reciente entre el servidor y la nube de Telegram
-   Promise.all([new Promise(r=>local(r)),srv('/api/load',{},5000).then(j=>{try{return j.data?JSON.parse(j.data):null}catch(x){return null}}).catch(()=>null)])
-    .then(([a,b])=>cb(!a?b:!b?a:((b.ts||0)>(a.ts||0)?b:a)));},
- set(obj){obj.ts=Date.now();const s=JSON.stringify(obj);
+ get(cb){if(inTG&&tg.CloudStorage){tg.CloudStorage.getItem(KEY+'_n',(e,n)=>{n=+n||0;if(e||!n){cb(null);return;}
+   const ks=[...Array(n)].map((_,i)=>KEY+'_'+i);tg.CloudStorage.getItems(ks,(e2,v)=>{if(e2||!v){cb(null);return;}try{cb(JSON.parse(ks.map(k=>v[k]||'').join('')));}catch(x){cb(null);}});});}
+   else{let v=null;try{v=JSON.parse(localStorage.getItem(KEY));}catch(x){}cb(v);}},
+ set(obj){const s=JSON.stringify(obj);
    if(inTG&&tg.CloudStorage){const n=Math.ceil(s.length/CH);for(let i=0;i<n;i++)tg.CloudStorage.setItem(KEY+'_'+i,s.slice(i*CH,(i+1)*CH));tg.CloudStorage.setItem(KEY+'_n',String(n));}
-   else{try{localStorage.setItem(KEY,s);}catch(x){}}
-   if(online){clearTimeout(srvT);const w=Math.max(0,5000-(Date.now()-srvLast));srvT=setTimeout(pushSrv,w);}}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&S){store.set(S);pushSrv();}});
-// recoge las gemas compradas con Stars que aún no han llegado a la partida
-function claimGems(tries=1){if(!online)return;srv('/api/claim').then(j=>{if(j.gems>0){S.gems+=j.gems;store.set(S);pushSrv();hud();toast(`💎 +${j.gems} gemas. ¡Gracias por tu compra!`);if(!$('vShop').hidden)renderShop();}
-   else if(tries>1)setTimeout(()=>claimGems(tries-1),2000);}).catch(()=>{if(tries>1)setTimeout(()=>claimGems(tries-1),2000);});}
+   else{try{localStorage.setItem(KEY,s);}catch(x){}}}};
+let saveT=0;const persist=()=>{if(online)return;clearTimeout(saveT);saveT=setTimeout(()=>store.set(S),300);};
 
-let S=null,saveT=0;
-function fresh(){return{exp:null,v:1,coins:300,gems:60,crystals:0,frags:10,tro:0,en:EN_MAX,enTs:Date.now(),cr:[],items:[],team:[],nid:1,daily:'',streak:0,wins:0,games:0,name:''};}
+// Acciones. Las normales se aplican al momento y se mandan al servidor en grupo;
+// las que tienen azar (cofres, huevos, combates, expediciones...) esperan la respuesta del servidor.
+const OWNER=818929960,myId=inTG&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:0,canAdm=!inTG||myId===OWNER;
+const ctxL=()=>({now:now(),rnd:Math.random,owner:canAdm});
+let Q=[],sending=false,flushT=0,failN=0;
+function changed(){hud();}
+function actNow(a,args){const r=CORE.apply(S,a,args||[],ctxL());if(online){Q.push({a,args:args||[]});clearTimeout(flushT);flushT=setTimeout(flush,700);}else persist();changed();return r;}
+function act(a,args){
+  if(!CORE.RANDOM[a]){try{return Promise.resolve(actNow(a,args));}catch(e){return Promise.reject(e);}}
+  if(!online){try{const r=CORE.apply(S,a,args||[],ctxL());persist();changed();return Promise.resolve(r);}catch(e){return Promise.reject(e);}}
+  return new Promise((res,rej)=>{Q.push({a,args:args||[],res,rej});clearTimeout(flushT);flush();});}
+function tryAct(a,args){try{return actNow(a,args);}catch(e){toast(e.message);return false;}}
+async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(flushT);const batch=Q.slice();
+  try{const j=await srv('/api/act',{acts:batch.map(x=>({a:x.a,args:x.args}))});failN=0;
+    Q=Q.slice(batch.length);off=j.now-Date.now();S=j.S;
+    Q.forEach(x=>{if(!x.res){try{CORE.apply(S,x.a,x.args,ctxL());}catch(e){}}}); // lo que aún no se ha mandado se vuelve a aplicar encima
+    let bad=false;batch.forEach((x,i)=>{const r=j.res[i];if(x.res){r&&r.ok?x.res(r.r):x.rej(new Error(r?r.err:'Error'));}else if(!r||r.err){bad=true;}});
+    (j.notes||[]).forEach(t=>toast(t));
+    if(bad)refreshView();changed();}
+  catch(e){failN++;Q=Q.filter(x=>{if(x.rej){x.rej(new Error('Sin conexión. Inténtalo otra vez.'));return false;}return true;});
+    if(failN>=3&&Q.length){toast('Sin conexión con el servidor: reintentando…');}}
+  finally{sending=false;if(Q.length)flushT=setTimeout(flush,failN?Math.min(15000,1500*failN):300);}}
+// recarga la partida oficial (por ejemplo, después de pagar con Stars)
+function sync(){if(!online)return Promise.resolve();Q.push({a:'__noop',args:[],res:()=>{},rej:()=>{}});return flush();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(online&&S)sync();});
+function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();
+  if(id==='vSant'||id==='vComb'){const f=v.querySelector('iframe');try{f&&f.contentWindow.onShow&&f.contentWindow.onShow();}catch(e){}}}
+function claimGems(tries=1){if(!online)return;const g0=S.gems;sync().then(()=>{if(S.gems===g0&&tries>1)setTimeout(()=>claimGems(tries-1),2000);else if(!$('vShop').hidden)renderShop();});}
+
+let S=null;
 const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX,imgOf,itemImg,inTG,itemName:null,
  get S(){return S},
- save(){clearTimeout(saveT);saveT=setTimeout(()=>store.set(S),400);hud();},
- cr(id){return S.cr.find(c=>c.i===id)},
- item(id){return S.items.find(x=>x.i===id)},
- // estadísticas reales de una criatura (nivel, fase, rol, objetos)
- stats(c){const L=LINES[c.l],b=BASE[L.e],r=ROLE[L.r],m=SMUL[c.s]*(1+(c.v-LMIN[c.s])*.035);
-   const eq=c.eq||{},ru=G.item(eq.rune),ob=G.item(eq.orb),pe=G.item(eq.pet);
-   const ka=1+G.itemBonus(ru),kd=1+G.itemBonus(ob),ks=1+G.itemBonus(pe);
-   return{hp:Math.round(b.hp*r.hp*m*kd),atk:Math.round(b.atk*r.atk*m*ka),def:Math.round(b.def*r.def*m*kd),spd:Math.round(b.spd*r.spd*m*ks)};},
- power(c){const s=G.stats(c);return Math.round(s.hp*.6+s.atk*4+s.def*3+s.spd*2.5);},
- lvlCost(c){return 30+c.v*20},
- canLevel(c){return c.v<LMAX[c.s]&&S.coins>=G.lvlCost(c)},
- levelUp(id){const c=G.cr(id);if(!c||!G.canLevel(c))return false;S.coins-=G.lvlCost(c);c.v++;G.track('lvl');G.save();return true;},
- evoReq(c){return c.s===0?{v:15,frags:40,coins:500,crystals:0}:c.s===1?{v:30,frags:120,coins:1500,crystals:1}:null},
- canEvolve(c){const q=G.evoReq(c);return!!q&&c.v>=q.v&&S.frags>=q.frags&&S.coins>=q.coins&&S.crystals>=q.crystals},
- evolve(id){const c=G.cr(id);if(!c||!G.canEvolve(c))return false;const q=G.evoReq(c);S.frags-=q.frags;S.coins-=q.coins;S.crystals-=q.crystals;c.s++;G.save();return true;},
- equip(cid,itemId){const c=G.cr(cid),it=G.item(itemId);if(!c||!it)return;S.cr.forEach(o=>{if(o.eq&&o.eq[it.t]===itemId)delete o.eq[it.t];});c.eq=c.eq||{};c.eq[it.t]=itemId;G.save();},
- unequip(cid,t){const c=G.cr(cid);if(c&&c.eq){delete c.eq[t];G.save();}},
- energy(){const now=Date.now();if(S.en<EN_MAX){const g=Math.floor((now-S.enTs)/EN_MS);if(g>0){S.en=Math.min(EN_MAX,S.en+g);S.enTs=S.en>=EN_MAX?now:S.enTs+g*EN_MS;}}else S.enTs=now;return S.en;},
- useEnergy(){if(S.adm&&S.freeEn)return true;if(G.energy()<1)return false;if(S.en===EN_MAX)S.enTs=Date.now();S.en--;G.save();return true;},
- setTeam(ids){S.team=ids.filter(i=>!G.busy(i)).slice(0,3);G.save();},
- busy(id){return!!(S.exp&&(S.exp.act||[]).some(x=>x&&G.mem(x).includes(id)));},
- mem(x){return x.cids||(x.cid!=null?[x.cid]:[])},
- addItem(t,e,r){const it={i:S.nid++,t,e,r};S.items.push(it);return it;},
- addCreature(l,s,v){const c={i:S.nid++,l,s:s||0,v:v||1,eq:{}};S.cr.push(c);return c;},
- randRarity(w){w=w||[60,25,10,4,1];let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((x-=w[i])<0)return i;}return 0;},
- league(t){t=t??S.tro;let i=0;LEAGUE.forEach((L,j)=>{if(t>=L.m)i=j;});return i;},
- // premios al terminar un combate; devuelve la lista para mostrarla
- // ---- objetos (runas, esferas y mascotas): suben de nivel y evolucionan a la rareza siguiente ----
- // el nivel no se reinicia al evolucionar: cada rareza tiene un tope (Común 10 ... Legendario 30)
- CAP:[10,20,30,40,50],
- itemBonus(it){if(!it)return 0;const lv=it.lv||1;if(it.e==='any')return it.t==='pet'?ANY_P:ANY_I;return it.t==='pet'?PBON[it.r]+.0015*(lv-1):IBON[it.r]+.002*(lv-1);},
- petBonus(it){return G.itemBonus(it)},
- itNeed(it){return 20+10*(it.lv||1)},petNeed(it){return G.itNeed(it)},
- addXp(it,x){if(!it||it.e==='any')return 0;it.lv=it.lv||1;const cap=G.CAP[it.r];if(it.lv>=cap){it.xp=0;return 0;}it.xp=(it.xp||0)+x;let up=0;while(it.lv<cap&&it.xp>=G.itNeed(it)){it.xp-=G.itNeed(it);it.lv++;up++;}if(it.lv>=cap)it.xp=0;return up;},
- addPetXp(it,x){return G.addXp(it,x)},
- evoCost(it){return[300,800,2000,5000][it.r]},
- copies(it){return S.items.filter(x=>x.i!==it.i&&x.t===it.t&&x.e===it.e&&x.r===it.r)},
- itemEvo(it){if(!it||it.e==='any'||it.r>=4)return null;const cps=G.copies(it).length,atCap=(it.lv||1)>=G.CAP[it.r],need=atCap?1:2,cost=G.evoCost(it);return{need,have:cps,cost,atCap,ok:cps>=need&&S.coins>=cost};},
- petEvo(it){return G.itemEvo(it)},
- evolveItem(id){const it=G.item(id),q=G.itemEvo(it);if(!q||!q.ok)return false;
-   const used=x=>S.cr.some(c=>c.eq&&c.eq[x.t]===x.i);
-   const cps=G.copies(it).sort((a,b)=>used(a)-used(b)||(a.lv||1)-(b.lv||1)).slice(0,q.need);
-   cps.forEach(x=>{S.cr.forEach(c=>{if(c.eq&&c.eq[x.t]===x.i)delete c.eq[x.t];});S.items=S.items.filter(y=>y.i!==x.i);});
-   S.coins-=q.cost;it.r++;it.xp=it.xp||0;G.track('item');G.save();return true;},
- evolvePet(id){return G.evolveItem(id)},
- // vender objetos que no necesitas
- sellPrice(it){if(!it)return 0;if(it.e==='any')return 15;return[25,70,200,550,1500][it.r]+5*((it.lv||1)-1);},
- sellItem(id){const it=G.item(id);if(!it)return 0;const p=G.sellPrice(it);S.cr.forEach(c=>{if(c.eq&&c.eq[it.t]===id)delete c.eq[it.t];});S.items=S.items.filter(x=>x.i!==id);S.coins+=p;G.track('item');G.save();return p;},
- reward(win){S.games++;G.track('fight');if(win)G.track('win');const out=[];const lg=G.league();
-   {const px=win?15:6;let ups=0;S.team.forEach(id=>{const c=G.cr(id);if(c&&c.eq)['rune','orb','pet'].forEach(t=>{const it=G.item(c.eq[t]);if(it)ups+=G.addXp(it,px);});});if(ups)out.push(`¡Tus objetos suben ${ups} ${ups===1?'nivel':'niveles'}!`);}
-   if(win){S.wins++;const t=18+rnd(5),c=60+rnd(41)+lg*20,f=3+rnd(4);S.tro+=t;S.coins+=c;S.frags+=f;out.push(`+${t} trofeos`,`+${c} monedas`,`+${f} fragmentos`);
-     if(Math.random()<.5){S.gems+=2;out.push('+2 gemas');}
-     if(Math.random()<.35){const any=Math.random()<.5,it=G.addItem(pick(['rune','orb','pet']),any?'any':pick(Object.keys(EL)),any?0:G.randRarity([70,24,5,1,0]));out.push(any?itemName(it):`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`);}
-     if(Math.random()<.04){S.crystals++;out.push('+1 cristal de evolución');}}
-   else{const t=Math.min(S.tro,13+rnd(5));S.tro-=t;S.coins+=20;S.frags+=1;out.push(`−${t} trofeos`,'+20 monedas','+1 fragmento');}
-   G.save();return out;},
+ act,
+ save(){hud();},
+ cr(id){return CORE.cr(S,id)},
+ item(id){return CORE.item(S,id)},
+ stats(c){return CORE.stats(S,c)},
+ power(c){return CORE.power(S,c)},
+ lvlCost:CORE.lvlCost,
+ canLevel(c){return CORE.canLevel(S,c)},
+ levelUp(id){return tryAct('levelUp',[id])!==false;},
+ evoReq:CORE.evoReq,
+ canEvolve(c){return CORE.canEvolve(S,c)},
+ evolve(id){return tryAct('evolve',[id])!==false;},
+ equip(cid,itemId){tryAct('equip',[cid,itemId]);},
+ unequip(cid,t){tryAct('unequip',[cid,t]);},
+ energy(){return CORE.energy(S,now())},
+ setTeam(ids){tryAct('setTeam',[ids]);},
+ busy(id){return CORE.busy(S,id)},
+ mem:CORE.mem,
+ league(t){return CORE.league(S,t)},
+ CAP:CORE.CAP,
+ itemBonus:CORE.itemBonus,petBonus:CORE.itemBonus,
+ itNeed:CORE.itNeed,petNeed:CORE.itNeed,
+ evoCost:CORE.evoCost,
+ copies(it){return CORE.copies(S,it)},
+ itemEvo(it){return CORE.itemEvo(S,it)},petEvo(it){return CORE.itemEvo(S,it)},
+ evolveItem(id){return tryAct('evolveItem',[id])!==false;},evolvePet(id){return G.evolveItem(id)},
+ sellPrice:CORE.sellPrice,
+ sellItem(id){const r=tryAct('sellItem',[id]);return r===false?0:r;},
  navLock(on){$('nav').classList.toggle('hide',!!on);},
  go(v){show(v)},
  toast,
@@ -377,7 +353,7 @@ G.itemName=itemName;G.rarName=rarName;G.ANY_I=ANY_I;G.ANY_P=ANY_P;
 // ---------- barra de recursos ----------
 function hud(){if(!S)return;G.energy();
   $('rCoins').textContent=S.coins.toLocaleString('es');$('rGems').textContent=S.gems;$('rTro').textContent=S.tro;$('rEn').textContent=S.en+'/'+EN_MAX;
-  if(S.en<EN_MAX){const m=Math.max(0,EN_MS-(Date.now()-S.enTs)),h=Math.floor(m/3600e3),mi=Math.floor(m%3600e3/60e3);$('rEnT').textContent=`${h}h${String(mi).padStart(2,'0')}`;}else $('rEnT').textContent='';
+  if(S.en<EN_MAX){const m=Math.max(0,EN_MS-(now()-S.enTs)),h=Math.floor(m/3600e3),mi=Math.floor(m%3600e3/60e3);$('rEnT').textContent=`${h}h${String(mi).padStart(2,'0')}`;}else $('rEnT').textContent='';
   $('shopDot').hidden=S.daily===today();
   G.listeners.forEach(f=>{try{f()}catch(e){}});}
 setInterval(hud,30e3);
@@ -399,12 +375,12 @@ const SHOP=[
  {k:'cry',n:'Cristal de evolución',d:'Necesario para llegar a forma final.',p:150,img:()=>'sets/ice_rune5.webp'},
  {k:'frag',n:'40 fragmentos',d:'Para evolucionar.',p:40,img:()=>'sets/light_orb2.webp'},
  {k:'en',n:'Recargar energía',d:'Llena tu energía de combate.',p:20,img:()=>'sets/elec_rune3.webp'}];
-const PACKS=[{g:100,s:50},{g:550,s:250},{g:1200,s:500}];
+const PACKS=CORE.PACKS;
 function renderShop(){const v=$('vShop'),dOk=S.daily!==today();
   v.innerHTML=`<h2 class="gt" id="shT"></h2>
   <div class="card"><div class="row"><img src="sets/earth_orb5.webp" alt=""><div style="flex:1"><h3>Cofre diario</h3><p>${dOk?`Gratis cada día. Racha: ${S.streak} ${S.streak===1?'día':'días'} (más racha, mejor premio).`:'Ya lo has abierto hoy. Vuelve mañana.'}</p></div></div>
    <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
-  <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas.</p></div></div>
+  <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas. Hoy te quedan ${CORE.adsLeft(S,now(),'en')} de energía y ${CORE.adsLeft(S,now(),'coins')} de monedas.</p></div></div>
    <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>
   ${SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
    <button class="btn" style="width:100%" data-buy="${x.k}" ${S.gems<x.p?'disabled':''}>💎 ${x.p}</button>${x.probs?`<div class="prob">${x.probs}</div>`:''}</div>`).join('')}
@@ -412,24 +388,21 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today();
    <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${PACKS.map((p,i)=>`<button class="btn blue" data-pack="${i}" style="padding:0 6px;font-size:15px;white-space:normal;min-height:58px">💎 ${p.g}<br>⭐ ${p.s}</button>`).join('')}</div>
    <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;
   gt($('shT'),'Tienda');}
-$('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.id==='bDaily'){G.track('chest');const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=S.daily===y?Math.min(S.streak+1,7):1;S.daily=today();
-    const c=80+S.streak*30,g=S.streak>=3?5+S.streak:0;S.coins+=c;S.gems+=g;S.frags+=2+S.streak;const anyI=S.streak<3&&Math.random()<.5,it=G.addItem(pick(['rune','orb','pet']),anyI?'any':pick(Object.keys(EL)),anyI?0:G.randRarity(S.streak>=7?[30,40,20,8,2]:[65,25,8,2,0]));G.save();
-    reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${c} monedas · +${2+S.streak} fragmentos${g?` · +${g} gemas`:''}`);renderShop();return;}
-  if(b.id==='bAdE'||b.id==='bAdC'){adFake(()=>{if(b.id==='bAdE'){G.energy();S.en=Math.min(EN_MAX,S.en+1);toast('+1 energía');}else{S.coins+=30;toast('+30 monedas');}G.save();renderShop();});return;}
+$('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.busy)return;
+  const busy=p=>{b.dataset.busy=1;return p.finally(()=>{delete b.dataset.busy;})};
+  if(b.id==='bDaily'){busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}`);renderShop();}).catch(e=>toast(e.message));return;}
+  if(b.id==='bAdE'||b.id==='bAdC'){const k=b.id==='bAdE'?'en':'coins';if(!CORE.adsLeft(S,now(),k)){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}
+    adFake(()=>{G.act('ad',[k]).then(t=>{toast(t);renderShop();}).catch(e=>toast(e.message));});return;}
   if(b.dataset.pack&&online){if(b.dataset.busy)return;b.dataset.busy=1;const i=+b.dataset.pack;
     srv('/api/invoice',{pack:i}).then(j=>tg.openInvoice(j.link,st=>{if(st==='paid')claimGems(6);else if(st==='failed')toast('El pago no se completó');}))
      .catch(()=>toast('No se pudo conectar. Inténtalo otra vez.')).finally(()=>delete b.dataset.busy);return;}
-  if(b.dataset.pack){const p=PACKS[+b.dataset.pack];if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}S.gems+=p.g;G.save();toast(`+${p.g} gemas (prueba)`);renderShop();return;}
-  const k=b.dataset.buy,x=SHOP.find(s=>s.k===k);if(!x||S.gems<x.p)return;S.gems-=x.p;
-  if(k==='egg'){const have=new Set(S.cr.map(c=>c.l)),free=LINES.map((_,i)=>i).filter(i=>!have.has(i));
-    if(!free.length){S.frags+=40;G.save();toast('Ya las tienes todas: +40 fragmentos');}
-    else{const l=pick(free),c=G.addCreature(l,0,1);G.save();reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],EL[LINES[l].e],'¡Nueva criatura en tu Santuario!');}}
-  else if(k==='box'){const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity());G.save();reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'Equípalo desde el Santuario');}
-  else if(k==='cry'){S.crystals++;G.save();toast('+1 cristal de evolución');}
-  else if(k==='frag'){S.frags+=40;G.save();toast('+40 fragmentos');}
-  else if(k==='en'){S.en=EN_MAX;S.enTs=Date.now();G.save();toast('¡Energía llena!');}
-  renderShop();};
+  if(b.dataset.pack){const p=PACKS[+b.dataset.pack];if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}S.gems+=p.g;persist();hud();toast(`+${p.g} gemas (prueba)`);renderShop();return;}
+  const k=b.dataset.buy;if(!k)return;
+  busy(G.act('buy',[k])).then(r=>{
+    if(k==='egg'){if(r.all)toast('Ya las tienes todas: +40 fragmentos');else reveal(imgOf(r.l,0),COL[LINES[r.l].e],LINES[r.l].n[0],EL[LINES[r.l].e],'¡Nueva criatura en tu Santuario!');}
+    else if(k==='box'){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'Equípalo desde el Santuario');}
+    else toast(k==='cry'?'+1 cristal de evolución':k==='frag'?'+40 fragmentos':'¡Energía llena!');
+    renderShop();}).catch(e=>toast(e.message));};
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
   let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
 G.reveal=(...a)=>reveal(...a);
@@ -438,11 +411,11 @@ function reveal(src,col,what,rar,sub,extra){const o=$('ovReveal');o.hidden=false
   gt($('rvW'),what);$('rvOk').onclick=()=>{o.hidden=true;};if(extra)$('rvEx').onclick=()=>{o.hidden=true;extra.fn();};}
 
 // ---------- expediciones: mapa del mundo con 8 zonas ----------
-const ZONES={fire:'Volcán Rugiente',water:'Cueva Marina',plant:'Bosque Susurrante',elec:'Torre de la Tormenta',earth:'Minas de Cristal',ice:'Picos Helados',light:'Templo del Alba',shadow:'Ruinas Sombrías'};
+const ZONES=CORE.ZONES;
 const ZIMG={fire:'sets/fire_orb3.webp',water:'sets/water_orb3.webp',plant:'sets/plant_orb3.webp',elec:'sets/elec_orb3.webp',earth:'sets/earth_orb3.webp',ice:'sets/ice_orb3.webp',light:'sets/light_orb3.webp',shadow:'sets/shadow_orb3.webp'};
 // posición de cada zona en el mapa (% horizontal, % vertical)
 const ZPOS={ice:[50,17],fire:[24,23],elec:[79,21],shadow:[20,46],light:[80,45],plant:[22,71],earth:[77,71],water:[50,85]};
-const DURS=[2,4,6],SMB=[1,1.25,1.5],MAST_MAX=10;
+const DURS=CORE.DURS,MAST_MAX=CORE.MAST_MAX;
 const STORIES={fire:['{n} encontró un cofre medio enterrado en la ceniza.','{n} esquivó un río de lava y volvió con piedras ardientes.','El grupo venció a un salamandra gigante a la salida del cráter.'],
  water:['{n} siguió una corriente brillante hasta una gruta de perlas.','El grupo rescató a un pulpito atrapado y les regaló un tesoro.','{n} buceó hasta el fondo de la cueva y encontró conchas mágicas.'],
  plant:['{n} se perdió entre los árboles y encontró un claro lleno de setas.','El grupo ayudó a un viejo árbol parlante y les dio su savia.','{n} siguió unas luciérnagas hasta un tesoro escondido.'],
@@ -452,32 +425,10 @@ const STORIES={fire:['{n} encontró un cofre medio enterrado en la ceniza.','{n}
  light:['{n} rezó en el templo y una luz dorada le mostró el camino.','El grupo resolvió el acertijo de la puerta del alba.','{n} encontró una pluma de ángel entre las columnas.'],
  shadow:['{n} se movió entre las sombras sin ser visto.','El grupo espantó a unos espectros y se quedó con su botín.','{n} encontró una cripta olvidada a la luz de la luna.']};
 const dayKey=()=>today();
-const seedR=(str)=>{let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>((h=Math.imul(h^(h>>>15),2246822507),h=Math.imul(h^(h>>>13),3266489909),(h^=h>>>16)>>>0)/4294967296);};
-function expInit(){if(!S.exp)S.exp={};const e=S.exp;
-  if(!e.act){e.act=(e.slots||[]).filter(Boolean).map(x=>({...x}));delete e.slots;delete e.zones;}
-  e.mast=e.mast||{};e.daily=e.daily||null;e.spDone=e.spDone||'';}
-const expAct=()=>(S.exp&&S.exp.act)||[];
-const expSlots=()=>G.league()>=1?3:2;
-const actIn=z=>expAct().find(x=>x.z===z&&!x.sp);
-const spAct=()=>expAct().find(x=>x.sp);
-function mast(z){const m=S.exp.mast[z]||{lv:1,xp:0};return m;}
-const mastNeed=lv=>10*lv;
-function addMast(z,x){const m=S.exp.mast[z]||(S.exp.mast[z]={lv:1,xp:0});if(m.lv>=MAST_MAX)return 0;m.xp+=x;let up=0;while(m.lv<MAST_MAX&&m.xp>=mastNeed(m.lv)){m.xp-=mastNeed(m.lv);m.lv++;up++;}if(m.lv>=MAST_MAX)m.xp=0;return up;}
-// requisito del día por zona (la mitad de las zonas tiene uno)
-function zoneReq(z){const r=seedR(dayKey()+z);if(r()<.5)return null;const t=r();
-  const avg=S.cr.length?S.cr.reduce((m,c)=>m+G.power(c),0)/S.cr.length:300;
-  if(t<.4)return{k:'el',e:z,n:2,txt:`Lleva al menos 2 criaturas de ${EL[z]}`};
-  if(t<.75){const p=Math.round(avg*2/50)*50;return{k:'pow',p,txt:`Poder del grupo de ${p.toLocaleString('es')} o más`};}
-  return{k:'fin',txt:'Lleva una criatura en forma final'};}
-function reqMet(q,cs){if(!q)return false;if(q.k==='el')return cs.filter(c=>LINES[c.l].e===q.e).length>=q.n;if(q.k==='pow')return cs.reduce((m,c)=>m+G.power(c),0)>=q.p;if(q.k==='fin')return cs.some(c=>c.s===2);return false;}
-// zona dorada del día
-function spZone(){const r=seedR('sp'+dayKey()),ks=Object.keys(EL);return ks[Math.floor(r()*ks.length)];}
-function spReq(){const avg=S.cr.length?S.cr.reduce((m,c)=>m+G.power(c),0)/S.cr.length:300;return Math.round(avg*2.4/50)*50;}
-function groupGain(z,h,cs,extra){const n=cs.length;if(!n)return{coins:0,frags:0};const k=[1,1.45,1.9][n-1]/n*(1+.05*(mast(z).lv-1))*(extra||1);let c0=0,f0=0;cs.forEach(c=>{const g=expGain(z,h,c);c0+=g.coins;f0+=g.frags;});return{coins:Math.round(c0*k),frags:Math.round(f0*k)};}
-function expGain(z,h,c){const L=LINES[c.l],m=SMB[c.s]*(1+c.v/100)*(L.e===z?1.3:1);return{coins:Math.round(55*h*m),frags:Math.round(1.5*h*m)};}
-function expLeft(x){return Math.max(0,x.start+x.h*3600e3-Date.now());}
+const expInit=()=>CORE.expInit(S),expAct=()=>CORE.expAct(S),expSlots=()=>CORE.expSlots(S),actIn=z=>CORE.actIn(S,z),spAct=()=>CORE.spAct(S);
+const mast=z=>CORE.mast(S,z),mastNeed=CORE.mastNeed,zoneReq=z=>CORE.zoneReq(S,z,now()),reqMet=(q,cs)=>CORE.reqMet(S,q,cs),spZone=()=>CORE.spZone(now()),spReq=()=>CORE.spReq(S);
+const groupGain=(z,h,cs,e)=>CORE.groupGain(S,z,h,cs,e),expLeft=x=>CORE.expLeft(x,now()),rushCost=x=>CORE.rushCost(x,now());
 const fmt=ms=>{const m=Math.ceil(ms/60e3),h=Math.floor(m/60);return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m} min`;};
-const rushCost=x=>Math.max(3,Math.ceil(expLeft(x)/60e3/12)*(x.sp?2:1));
 let expTab='map',expPick=null,zSel=null;
 function renderExp(){expInit();const v=$('vExp'),n=expSlots(),busyN=expAct().filter(x=>!x.sp).length,sz=spZone(),spDone=S.exp.spDone===dayKey(),sp=spAct();
   dailyInit();const dd=S.exp.daily,dReady=dd.tasks.some(t=>t.done&&!t.got)||(dd.tasks.every(t=>t.got)&&!dd.chest);
@@ -521,22 +472,13 @@ function drawExpPick(){const z=expPick.z,sel=expPick.sel,sp=expPick.sp,q=sp?{k:'
 function expTick(){if(!S||!S.exp)return;dailyInit();const ready=expAct().some(x=>expLeft(x)<=0),dd=S.exp.daily,dr=dd.tasks.some(t=>t.done&&!t.got)||(dd.tasks.every(t=>t.got)&&!dd.chest);
   $('expDot').hidden=!(ready||dr);if(document.querySelector('#vExp.on')&&$('ovExp')&&$('ovExp').hidden&&$('ovReveal').hidden)renderExp();}
 setInterval(expTick,20e3);
-function sendExp(z,h,ids,sp){const cs=ids.map(id=>G.cr(id)),q=sp?{k:'pow',p:spReq()}:zoneReq(z),met=reqMet(q,cs);
-  S.exp.act.push({z,cids:[...ids],h,start:Date.now(),met:!sp&&met,sp:!!sp});if(sp)S.exp.spDone=dayKey();S.team=S.team.filter(t=>!ids.includes(t));G.track('expSend');G.save();G.haptic('medium');}
-function claimExp(key){const x=key==='sp'?spAct():actIn(key);if(!x||expLeft(x)>0)return;const cs=G.mem(x).map(id=>G.cr(id)).filter(Boolean),c=cs[0];
-  const g=groupGain(x.z,x.h,cs,(x.met?1.5:1)*(x.sp?2.5:1));S.coins+=g.coins;S.frags+=g.frags;
-  cs.forEach(m=>{if(m.eq)['rune','orb','pet'].forEach(t=>{const it=G.item(m.eq[t]);if(it)G.addXp(it,6*x.h);});});
-  const mu=addMast(x.z,x.h*cs.length*(x.sp?2:1)),ml=mast(x.z).lv;const extra=[];
-  const pi=(x.h===6?.3:x.h===4?.15:.05)*(1+.25*(cs.length-1))+.02*(ml-1);
-  if(x.sp||Math.random()<pi||(x.h===2&&Math.random()<.2)){const any=!x.sp&&(x.h===2||Math.random()<.3),it=G.addItem(pick(['rune','orb','pet']),any?'any':(Math.random()<.6+.03*ml?x.z:pick(Object.keys(EL))),any?0:G.randRarity(x.sp?[0,40,40,18,2]:x.h===6?[50,32,14,4,0]:[65,27,7,1,0]));extra.push({it});}
-  if(Math.random()<(x.sp?.6:x.h===6?.06:x.h===4?.02:0)){S.crystals++;extra.push({cry:1});}
-  let gems=0;if(x.sp){gems=10+rnd(11);S.gems+=gems;}
-  S.exp.act=S.exp.act.filter(y=>y!==x);if(!S.team.length)S.team=cs.slice(0,3).map(m=>m.i);G.track('expClaim');G.save();
-  const st=pick(STORIES[x.z]).replace('{n}',LINES[c.l].n[c.s]),sub=`${st}\n+${g.coins} monedas · +${g.frags} fragmentos${extra.some(e=>e.cry)?' · +1 cristal':''}${gems?` · +${gems} gemas`:''}${mu?` · ⭐ Maestría Nv ${ml}`:''}`;
-  const again=x.sp?null:{label:'🔁 Enviar de nuevo',fn:()=>{if(actIn(x.z)||expAct().filter(y=>!y.sp).length>=expSlots()){toast('No hay hueco libre');return;}const ids=G.mem(x).filter(id=>G.cr(id)&&!G.busy(id));if(!ids.length){toast('Ese grupo ya no está disponible');return;}if(!S.team.filter(t=>!ids.includes(t)).length){toast('Deja al menos una criatura para combatir');return;}sendExp(x.z,x.h,ids,false);renderExp();toast('¡De nuevo en marcha!');}};
-  const ex=extra.find(e=>e.it);renderExp();expTick();
-  if(ex)reveal(itemImg(ex.it),RCOL[ex.it.r],itemName(ex.it),rarName(ex.it),sub,again);
-  else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],cs.length>1?'¡Tu grupo ha vuelto!':`¡${LINES[c.l].n[c.s]} ha vuelto!`,ZONES[x.z],sub,again);}
+function sendExp(z,h,ids,sp){if(tryAct('expSend',[z,h,ids,!!sp])===false)return false;G.haptic('medium');return true;}
+function claimExp(key){G.act('expClaim',[key]).then(o=>{const cs=o.cids.map(id=>G.cr(id)).filter(Boolean),c=cs[0]||{l:0,s:0},g=o.g;
+  const st=STORIES[o.z][o.story%STORIES[o.z].length].replace('{n}',LINES[c.l].n[c.s]),sub=`${st}\n+${g.coins} monedas · +${g.frags} fragmentos${o.cry?' · +1 cristal':''}${o.gems?` · +${o.gems} gemas`:''}${o.mu?` · ⭐ Maestría Nv ${o.ml}`:''}`;
+  const again=o.sp?null:{label:'🔁 Enviar de nuevo',fn:()=>{if(actIn(o.z)||expAct().filter(y=>!y.sp).length>=expSlots()){toast('No hay hueco libre');return;}const ids=o.cids.filter(id=>G.cr(id)&&!G.busy(id));if(!ids.length){toast('Ese grupo ya no está disponible');return;}if(sendExp(o.z,o.h,ids,false)){renderExp();toast('¡De nuevo en marcha!');}}};
+  const it=o.it!=null?G.item(o.it):null;renderExp();expTick();
+  if(it)reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),sub,again);
+  else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],cs.length>1?'¡Tu grupo ha vuelto!':`¡${LINES[c.l].n[c.s]} ha vuelto!`,ZONES[o.z],sub,again);}).catch(e=>toast(e.message));}
 $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab){expTab=b.dataset.tab;zSel=null;renderExp();return;}
   if(b.dataset.z){openZone(b.dataset.z);return;}
@@ -547,33 +489,29 @@ $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.id==='exX'){$('ovExp').hidden=true;return;}
   if(b.dataset.c){const id=+b.dataset.c,k=expPick.sel.indexOf(id);if(k>=0)expPick.sel.splice(k,1);else if(expPick.sel.length<3)expPick.sel.push(id);else toast('Máximo 3 criaturas por expedición');drawExpPick();return;}
   if(b.id==='exGo'){const ids=expPick.sel;if(!ids.length)return;if(!S.team.filter(t=>!ids.includes(t)).length){toast('Deja al menos una criatura para combatir');return;}
-    sendExp(expPick.z,expPick.h,ids,expPick.sp);$('ovExp').hidden=true;renderExp();toast(ids.length>1?`Sale un grupo de ${ids.length}`:'Sale de expedición');return;}
+    if(!sendExp(expPick.z,expPick.h,ids,expPick.sp))return;$('ovExp').hidden=true;renderExp();toast(ids.length>1?`Sale un grupo de ${ids.length}`:'Sale de expedición');return;}
   if(b.dataset.claim!=null){claimExp(b.dataset.claim);return;}
-  if(b.dataset.rush!=null){const x=b.dataset.rush==='sp'?spAct():actIn(b.dataset.rush),c=rushCost(x);if(S.gems<c){toast('No tienes gemas suficientes');return;}S.gems-=c;x.start=Date.now()-x.h*3600e3;G.save();renderExp();expTick();return;}
-  if(b.dataset.ad!=null){const x=b.dataset.ad==='sp'?spAct():actIn(b.dataset.ad);adFake(()=>{x.start-=30*60e3;G.save();renderExp();expTick();});return;}});
+  if(b.dataset.rush!=null){if(tryAct('expRush',[b.dataset.rush])!==false){renderExp();expTick();}return;}
+  if(b.dataset.ad!=null){const k=b.dataset.ad;if(!CORE.adsLeft(S,now(),'exp')){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}adFake(()=>{if(tryAct('expAd',[k])!==false){renderExp();expTick();}});return;}});
 
 // ---------- misiones diarias: 3 retos al día ----------
-const TASKS=[{k:'win',n:3,t:'Gana 3 combates'},{k:'fight',n:5,t:'Juega 5 combates'},{k:'expSend',n:2,t:'Manda 2 expediciones'},{k:'expClaim',n:2,t:'Recoge 2 expediciones'},{k:'lvl',n:3,t:'Sube 3 niveles a tus criaturas'},{k:'chest',n:1,t:'Abre el cofre diario'},{k:'win',n:5,t:'Gana 5 combates'},{k:'item',n:1,t:'Evoluciona o vende un objeto'}];
-function dailyInit(){const d=dayKey();if(!S.exp)return;if(!S.exp.daily||S.exp.daily.day!==d){const r=seedR('d'+d+(S.name||'')),pool=[...TASKS],tasks=[];const seen=new Set();
-    while(tasks.length<3){const t=pool[Math.floor(r()*pool.length)];if(seen.has(t.k))continue;seen.add(t.k);tasks.push({k:t.k,n:t.n,t:t.t,p:0,done:false,got:false});}
-    S.exp.daily={day:d,tasks,chest:false};}}
-G.track=(k,n)=>{if(!S||!S.exp)return;dailyInit();let ch=false;S.exp.daily.tasks.forEach(t=>{if(t.k===k&&!t.done){t.p=Math.min(t.n,t.p+(n||1));if(t.p>=t.n)t.done=true;ch=true;}});if(ch){G.save();expTick();}};
+const dailyInit=()=>CORE.dailyInit(S,now());
+G.track=()=>{};
 function dailyHTML(){const d=S.exp.daily,all=d.tasks.every(t=>t.got);
   return`<h2 class="gt" id="dT" style="font-size:26px;margin-top:4px">Misiones de hoy</h2><p class="note" style="margin:-6px 0 10px">Se renuevan cada día. Completa las 3 y abre el cofre.</p>`+
   d.tasks.map((t,i)=>`<div class="card dtask${t.got?' got':''}"><div style="flex:1"><b>${t.t}</b><div class="bar"><i style="width:${Math.round(t.p/t.n*100)}%"></i></div><small>${t.p}/${t.n} · premio: 💰 150 · 💎 5</small></div>
     ${t.got?'<span class="tick">✓</span>':`<button class="btn${t.done?'':' alt'}" data-dtask="${i}" ${t.done?'':'disabled'}>${t.done?'Recoger':'En curso'}</button>`}</div>`).join('')+
   `<div class="card dchest${all&&!d.chest?' ready':''}"><img src="sets/light_orb5.webp" alt=""><div style="flex:1"><b>Cofre de misiones</b><small>Un objeto, 15 fragmentos y 10 gemas</small></div>
     ${d.chest?'<span class="tick">✓</span>':`<button class="btn" id="dChest" ${all?'':'disabled'}>${all?'¡Abrir!':'3 misiones'}</button>`}</div>`;}
-function claimTask(i){const t=S.exp.daily.tasks[i];if(!t||!t.done||t.got)return;t.got=true;S.coins+=150;S.gems+=5;G.save();toast('+150 monedas · +5 gemas');renderExp();expTick();}
-function claimChest(){const d=S.exp.daily;if(d.chest||!d.tasks.every(t=>t.got))return;d.chest=true;S.frags+=15;S.gems+=10;const it=G.addItem(pick(['rune','orb','pet']),pick(Object.keys(EL)),G.randRarity([40,38,17,5,0]));G.save();renderExp();expTick();
-  reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'¡Cofre de misiones! +15 fragmentos · +10 gemas');}
+function claimTask(i){if(tryAct('claimTask',[i])!==false){toast('+150 monedas · +5 gemas');renderExp();expTick();}}
+function claimChest(){G.act('chest').then(r=>{renderExp();expTick();const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'¡Cofre de misiones! +15 fragmentos · +10 gemas');}).catch(e=>toast(e.message));}
 
 // ---------- ranking ----------
 const BOTS=['Kaito_99','LunaMaster','Rex del Norte','SombraZ','Mika_Pro','ElDragón77','Nerea_GG','TitoBoom','Valkiria','Zeta','Pixelito','Draco_Rey','Aitana','MrFénix','Nova','Gael_7','Iris','Tormenta','Bruno','Kira'];
 function botsFor(){let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;return BOTS.map(n=>({n,t:Math.round(Math.max(0,S.tro+(r()-.45)*600+(r()<.15?900:0)))}));}
 let rkData=null;
 function renderRank(){if(online){if(!rkData){$('vRank').innerHTML='<div class="note" style="margin-top:40px">Cargando ranking…</div>';}
-    pushSrv();setTimeout(()=>Promise.all([fetch(API+'/api/top').then(r=>r.json()),srv('/api/rank')]).then(([a,b])=>{rkData={top:a.top||[],pos:b.pos};drawRank();}).catch(()=>{if(!rkData)drawRank();}),600);
+    flush();setTimeout(()=>Promise.all([fetch(API+'/api/top').then(r=>r.json()),srv('/api/rank')]).then(([a,b])=>{rkData={top:a.top||[],pos:b.pos};drawRank();}).catch(()=>{if(!rkData)drawRank();}),600);
     if(rkData)drawRank();return;}
   drawRank();}
 function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];const real=online&&rkData;
@@ -596,22 +534,17 @@ function onboarding(){const o=$('ovStart');o.hidden=false;
   <div class="starters">${[0,3,6].map(l=>`<button class="starter" data-l="${l}" style="--c:${COL[LINES[l].e]}"><img src="${imgOf(l,0)}" alt=""><b>${LINES[l].n[0]}</b><small><img class="eic" src="icons/${LINES[l].e}.webp" alt="">${EL[LINES[l].e]}</small></button>`).join('')}</div>
   <div class="note">Además te regalamos dos criaturas más para formar tu primer equipo de 3.</div>`;
   gt($('obT'),'¡Bienvenido a Criaturix!');
-  o.onclick=e=>{const b=e.target.closest('.starter');if(!b)return;const l=+b.dataset.l;
-    const a=G.addCreature(l,0,5);const others=LINES.map((_,i)=>i).filter(i=>LINES[i].e!==LINES[l].e&&LINES[i].e!=='light'&&LINES[i].e!=='shadow').sort(()=>Math.random()-.5);
-    const g1=others[0],g2=others.find(i=>LINES[i].e!==LINES[g1].e);const b1=G.addCreature(g1,0,3),b2=G.addCreature(g2,0,3);
-    const it=G.addItem('pet',LINES[l].e,0);a.eq={pet:it.i};G.addItem('rune',LINES[l].e,0);
-    const u1=G.addItem('rune','any',0),u2=G.addItem('orb','any',0),u3=G.addItem('pet','any',0);b1.eq={rune:u1.i,pet:u3.i};b2.eq={orb:u2.i};
-    S.team=[a.i,b1.i,b2.i];G.save();o.hidden=true;start();
-    reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Tu primera criatura',`Y de regalo: ${LINES[g1].n[0]} y ${LINES[g2].n[0]}`);};}
+  o.onclick=e=>{const b=e.target.closest('.starter');if(!b||o.dataset.busy)return;const l=+b.dataset.l;o.dataset.busy=1;
+    G.act('starter',[l]).then(r=>{o.hidden=true;start();reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Tu primera criatura',`Y de regalo: ${LINES[r.g1].n[0]} y ${LINES[r.g2].n[0]}`);})
+     .catch(e=>toast(e.message)).finally(()=>{delete o.dataset.busy;});};}
 
 // ---------- modo administrador (para probar el juego) ----------
-const PIN='1228',OWNER=818929960;let taps=0,tapT=0;
-// dentro de Telegram, el modo administrador solo existe para la cuenta del dueño
-const myId=inTG&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:0,canAdm=!inTG||myId===OWNER;
+// dentro de Telegram, el modo administrador solo existe para la cuenta del dueño (y el servidor lo comprueba)
+const PIN='1228';let taps=0,tapT=0;
 $('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7&&canAdm){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
 $('pinX').onclick=()=>{$('ovPin').hidden=true;};
-$('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){S.adm=true;G.save();$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}else toast('PIN incorrecto');};
-function admUI(){if(!canAdm&&S.adm){S.adm=false;S.freeEn=false;G.save();}$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
+$('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){G.act('adm',['on']).then(()=>{$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}).catch(e=>toast(e.message));}else toast('PIN incorrecto');};
+function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
 let admSel=null;
 function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
@@ -632,22 +565,19 @@ function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return
   <div class="card adm"><h3>Partida</h3><p>Tu ID de Telegram: <b>${inTG&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:'(fuera de Telegram)'}</b></p>
    <div class="grid2"><button class="btn alt" data-a="off">Salir de admin</button><button class="btn alt" data-a="reset" style="color:#ff9a8a">Borrar partida</button></div></div>`;
   gt($('admT'),'Administrador');}
+const adm=(...a)=>G.act('adm',a).then(()=>{renderAdm();hud();}).catch(e=>toast(e.message));
 $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.closest('#admS')){const c=G.cr(admSel);c.s=+b.dataset.s;c.v=Math.max(G.LMIN[c.s],Math.min(G.LMAX[c.s],c.v));G.save();renderAdm();return;}
+  if(b.closest('#admS')){adm('stage',admSel,+b.dataset.s);return;}
   const a=b.dataset.a;if(!a)return;
-  if(a==='coins')S.coins+=10000;if(a==='gems')S.gems+=1000;if(a==='frags')S.frags+=200;if(a==='cry')S.crystals+=10;if(a==='en'){S.en=EN_MAX;S.enTs=Date.now();}if(a==='tro')S.tro+=500;if(a==='expnow'&&S.exp)expAct().forEach(x=>{x.start=Date.now()-x.h*3600e3;});
-  if(a==='all'){const have=new Set(S.cr.map(c=>c.l));LINES.forEach((_,l)=>{if(!have.has(l))G.addCreature(l,0,1);});toast('51 criaturas: tienes las 17 líneas');}
-  if(a==='max'){S.cr.forEach(c=>{c.s=2;c.v=50;});toast('Todas en forma final, nivel 50');}
-  if(a==='cria'){S.cr.forEach(c=>{c.s=0;c.v=1;});}
-  if(a==='items'){const have=new Set(S.items.map(x=>x.t+x.e+x.r));Object.keys(EL).forEach(e=>['rune','orb','pet'].forEach(t=>{for(let r=0;r<5;r++)if(!have.has(t+e+r))G.addItem(t,e,r);}));['rune','orb','pet'].forEach(t=>G.addItem(t,'any',0));toast('120 objetos añadidos');}
-  if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');}
+  if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');renderAdm();return;}
   if(a==='goC'){show('vComb');return;}
-  if(a==='off'){S.adm=false;S.freeEn=false;G.save();admUI();show('vSant');return;}
-  if(a==='reset'){const go=()=>{S=fresh();store.set(S);setTimeout(()=>location.reload(),300);};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
-  G.save();renderAdm();});
+  if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
+  if(a==='reset'){const go=()=>{G.act('adm',['reset']).then(()=>{if(!online)store.set(S);setTimeout(()=>location.reload(),300);}).catch(e=>toast(e.message));};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
+  const msg={all:'51 criaturas: tienes las 17 líneas',max:'Todas en forma final, nivel 50',items:'120 objetos añadidos'}[a];
+  G.act('adm',[a]).then(()=>{if(msg)toast(msg);renderAdm();hud();}).catch(e=>toast(e.message));});
 $('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.target.value;renderAdm();}
-  if(e.target.id==='admR'){const c=G.cr(admSel);const v=+e.target.value;c.v=v;c.s=v>=30?Math.max(c.s,2):v>=15?Math.max(c.s,1):c.s;c.v=Math.max(G.LMIN[c.s],Math.min(G.LMAX[c.s],v));G.save();renderAdm();}
-  if(e.target.id==='admFree'){S.freeEn=e.target.checked;G.save();}});
+  if(e.target.id==='admR')adm('level',admSel,+e.target.value);
+  if(e.target.id==='admFree')adm('free',e.target.checked);});
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 // ---------- inicio: el equipo de 3 en pose ----------
@@ -656,7 +586,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgOf(c.l,c.s)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
-  const ready=S.exp&&expAct().filter(x=>Date.now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
+  const ready=S.exp&&expAct().filter(x=>now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
 G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
@@ -673,8 +603,13 @@ function preload(done){const L=[];['poster','arena','santuario','menu','map'].fo
 let ready=0;const go=()=>{if(++ready<2)return;$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),700);boot();};
 preload(go);
 let boot=()=>{};
-store.get(v=>{S=v&&v.v===1?v:fresh();if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';
-  boot=()=>{if(!S.cr.length)onboarding();else start();claimGems();};go();});
+// carga la partida: del servidor dentro de Telegram, o de este navegador para pruebas
+function loadGame(){
+  if(online){srv('/api/state').then(j=>{off=j.now-Date.now();S=j.S;(j.notes||[]).forEach(t=>setTimeout(()=>toast(t),2500));boot=()=>{if(!S.cr.length)onboarding();else start();};go();})
+    .catch(()=>{$('spMsg').textContent='No se pudo conectar con el servidor. Reintentando…';setTimeout(loadGame,3000);});return;}
+  store.get(v=>{S=v&&v.v===1?v:CORE.fresh(now());if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';CORE.expInit(S);
+    boot=()=>{if(!S.cr.length)onboarding();else start();};go();});}
+loadGame();
 }
 </script>
 </body>
