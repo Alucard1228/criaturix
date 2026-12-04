@@ -559,6 +559,9 @@ var CORE = (function () {
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
     // cartera TON para recibir premios (dirección en formato 0:hex que da TON Connect); vacía = desconectar
     setWallet(S, [a]) { a = String(a || ''); if (a && !/^-?[01]:[0-9a-fA-F]{64}$/.test(a)) throw E('Dirección de cartera no válida'); S.wal = a.toLowerCase(); return true; },
+    // tutorial: paso actual y premio único al terminarlo
+    tutStep(S, [n]) { n = n | 0; if (n < 0 || n > 50) throw E('Paso no válido'); if (S.tut !== 99) S.tut = n; return true; },
+    tutDone(S) { if (S.tutPaid) { S.tut = 99; return 0; } S.tutPaid = 1; S.tut = 99; S.gems += 100; return 100; },
     vipDaily(S, _, ctx) { if (!isVip(S, ctx.now)) throw E('Solo para el Club VIP'); const d = day(ctx.now); if (S.vipDay === d) throw E('Ya has recogido las gemas de hoy'); S.vipDay = d; S.gems += VIP_GEMS; return VIP_GEMS; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
