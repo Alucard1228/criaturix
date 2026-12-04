@@ -1,0 +1,37 @@
+# Actualiza el servidor de Cloudflare automáticamente cuando cambian las reglas o el servidor
+name: Actualizar servidor
+on:
+  push:
+    branches: [main]
+    paths: ['core.js', 'server/**', '.github/workflows/servidor.yml']
+  workflow_dispatch:
+concurrency: servidor
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: d499aff0da5bf11e8e8c0afd596e5df4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i -g wrangler@4
+      - name: Preparar el servidor
+        run: |
+          sh server/build.sh
+          DB_ID=$(wrangler d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const l=JSON.parse(s);const d=l.find(x=>x.name==='criaturix');if(!d){console.error('No encuentro la base de datos criaturix');process.exit(1)}console.log(d.uuid)})")
+          cat > server/wrangler.toml <<EOF
+          name = "criaturix"
+          main = "worker.js"
+          compatibility_date = "2025-01-01"
+          workers_dev = true
+          keep_vars = true
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "criaturix"
+          database_id = "$DB_ID"
+          EOF
+      - name: Publicar en Cloudflare
+        working-directory: server
+        run: wrangler deploy
