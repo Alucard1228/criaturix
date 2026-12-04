@@ -14,7 +14,13 @@ var CORE = (function () {
     { e: 'elec', b: 0, r: 'fast', n: ['Voltcub', 'Tormentus', 'Fulgorex'] }, { e: 'elec', b: 3, r: 'atk', n: ['Kangú', 'Voltikanga', 'Truenoboxer'] },
     { e: 'earth', b: 0, r: 'tank', n: ['Rocabú', 'Peñadón', 'Titanorr'] }, { e: 'earth', b: 3, r: 'bal', n: ['Tortuguí', 'Cristortuga', 'Gaiaroca'] },
     { e: 'ice', b: 0, r: 'tank', n: ['Yetín', 'Gélidor', 'Glaciaxx'] }, { e: 'ice', b: 3, r: 'fast', n: ['Escarchi', 'Glaciwyrm', 'Frostdragón'] },
-    { e: 'light', b: 0, r: 'bal', n: ['Lumi', 'Solaris', 'Celestion'] }, { e: 'shadow', b: 0, r: 'fast', n: ['Umbrit', 'Nocturnix', 'Abyssar'] }];
+    { e: 'light', b: 0, r: 'bal', n: ['Lumi', 'Solaris', 'Celestion'] }, { e: 'shadow', b: 0, r: 'fast', n: ['Umbrit', 'Nocturnix', 'Abyssar'] },
+    // míticas: misma fuerza máxima, pero una definitiva única (MSK) y otro aspecto
+    { e: 'light', r: 'bal', myth: 1, n: ['Solín', 'Grifoluz', 'Emperador Solar'] }, { e: 'shadow', r: 'fast', myth: 1, n: ['Kitsu', 'Kitsurai', 'Nuevecolas'] },
+    { e: 'water', r: 'tank', myth: 1, n: ['Coralín', 'Arrecifor', 'Leviatán de Coral'] }, { e: 'ice', r: 'tank', myth: 1, n: ['Mamutín', 'Colmillo Helado', 'Mamutrón'] },
+    { e: 'elec', r: 'fast', myth: 1, n: ['Chispilobo', 'Tormentolobo', 'Fenrayo'] }, { e: 'plant', r: 'bal', myth: 1, n: ['Cervín', 'Musgociervo', 'Ciervalia'] }];
+  const NORMAL = LINES.map((_, i) => i).filter(i => !LINES[i].myth), MYTHS = LINES.map((_, i) => i).filter(i => LINES[i].myth);
+  const ESS_CRAFT = 100;
   const EL = { fire: 'Fuego', water: 'Agua', plant: 'Planta', elec: 'Rayo', earth: 'Tierra', ice: 'Hielo', light: 'Luz', shadow: 'Sombra' };
   const ELS = Object.keys(EL);
   const BASE = { fire: { hp: 120, atk: 30, def: 14, spd: 22 }, water: { hp: 150, atk: 22, def: 22, spd: 15 }, plant: { hp: 135, atk: 25, def: 18, spd: 19 }, elec: { hp: 115, atk: 28, def: 13, spd: 26 }, earth: { hp: 165, atk: 24, def: 26, spd: 11 }, ice: { hp: 140, atk: 26, def: 20, spd: 16 }, light: { hp: 130, atk: 25, def: 19, spd: 20 }, shadow: { hp: 118, atk: 29, def: 15, spd: 24 } };
@@ -33,7 +39,10 @@ var CORE = (function () {
     { k: 'g2', s: 250, g: 550, t: '550 gemas' },
     { k: 'g3', s: 500, g: 1200, t: '1.200 gemas' },
     { k: 'g4', s: 1000, g: 2600, t: '2.600 gemas' },
-    { k: 'start', s: 100, g: 300, frags: 60, cry: 1, item: 3, once: 1, t: 'Pack de inicio' }];
+    { k: 'start', s: 100, g: 300, frags: 60, cry: 1, item: 3, once: 1, t: 'Pack de inicio' },
+    { k: 'myth', s: 300, g: 300, myth: 1, t: 'Pack mítico' },
+    { k: 'pass', s: 300, g: 0, pass: 1, t: 'Pase premium' },
+    { k: 'pass10', s: 600, g: 0, pass: 1, lv: 10, t: 'Pase premium + 10 niveles' }];
   // oferta del día (con gemas): una distinta cada día, igual para todos
   const OFFERS = [
     { k: 'evo', t: 'Pack de evolución', d: '80 fragmentos y 1 cristal de evolución', p: 150, was: 230, give: { frags: 80, cry: 1 } },
@@ -45,6 +54,43 @@ var CORE = (function () {
   // perfil: avatares y marcos
   const AVATARS = [{ n: 'Explorador' }, { n: 'Llama' }, { n: 'Marea' }, { n: 'Flor' }, { n: 'Chispa', g: 80 }, { n: 'Montaraz', g: 80 }, { n: 'Sombra', g: 80 }, { n: 'Caballera', g: 80 }];
   const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', soon: 'Con el Club VIP' }, { n: 'Fuego', g: 250 }];
+  const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }];
+  // ---------- pase de batalla: uno por mes, 30 niveles ----------
+  const BP_LV = 30, BP_XP = 500, BP_LVL_GEMS = 50;
+  const BP_PTS = { win: 30, loss: 10, exp: 20, task: 100 };
+  function bpReward(lv, prem) {
+    if (!prem) {
+      if (lv === 5) return { item: [0, 60, 40, 0, 0], t: 'Objeto poco común o raro' };
+      if (lv === 10) return { av: 4, t: 'Avatar «Chispa»' };
+      if (lv === 15) return { ess: 10, t: '10 esencias míticas' };
+      if (lv === 20) return { cry: 1, t: '1 cristal de evolución' };
+      if (lv === 25) return { ess: 20, t: '20 esencias míticas' };
+      if (lv === 30) return { ar: 1, t: 'Arena «Volcán»' };
+      return lv % 3 === 0 ? { en: 1, t: 'Energía llena' } : lv % 2 ? { coins: 300, t: '300 monedas' } : { frags: 15, t: '15 fragmentos' };
+    }
+    if (lv === 5) return { item: [0, 0, 0, 100, 0], t: 'Objeto épico' };
+    if (lv === 10) return { fr: 7, t: 'Marco «Fuego»' };
+    if (lv === 15) return { cry: 2, egg: 1, t: '2 cristales y 1 huevo' };
+    if (lv === 20) return { ar: 2, t: 'Arena «Glaciar»' };
+    if (lv === 25) return { item: [0, 0, 0, 0, 100], t: 'Objeto legendario' };
+    if (lv === 30) return { myth: 17, t: 'Solín, criatura mítica' };
+    return lv % 3 === 0 ? { item: [0, 0, 100, 0, 0], t: 'Objeto raro' } : { gems: 50, t: '50 gemas' };
+  }
+  const bpId = now => day(now).slice(0, 7);
+  function bpEnd(now) { const d = new Date(now); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); }
+  function bpSeason(now) { const d = new Date(now); return Math.max(1, (d.getUTCFullYear() - 2026) * 12 + d.getUTCMonth() - 10); }
+  function bpInit(S, now) { const id = bpId(now); if (!S.bp || S.bp.id !== id) S.bp = { id, xp: 0, prem: 0, f: [], p: [] }; return S.bp; }
+  const bpLevel = bp => Math.min(BP_LV, Math.floor(bp.xp / BP_XP));
+  function bpAdd(S, now, k) { const bp = bpInit(S, now); bp.xp = Math.min(BP_LV * BP_XP, bp.xp + (BP_PTS[k] || 0)); }
+  function grantReward(S, r, rnd) {
+    if (r.coins) S.coins += r.coins; if (r.gems) S.gems += r.gems; if (r.frags) S.frags += r.frags; if (r.cry) S.crystals += r.cry; if (r.ess) S.ess = (S.ess || 0) + r.ess;
+    if (r.en) { S.en = Math.max(S.en, EN_MAX); }
+    let it = null; if (r.item) it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, r.item));
+    if (r.egg) { const have = new Set(S.cr.map(c => c.l)), free = NORMAL.filter(i => !have.has(i)); if (free.length) addCreature(S, pick(free, rnd), 0, 1); else S.frags += 40; }
+    const o = own(S); if (r.av != null && !o.av.includes(r.av)) o.av.push(r.av); if (r.fr != null && !o.fr.includes(r.fr)) o.fr.push(r.fr); if (r.ar != null) { o.ar = o.ar || []; if (!o.ar.includes(r.ar)) o.ar.push(r.ar); }
+    if (r.myth != null) { if (S.cr.some(c => c.l === r.myth)) S.ess = (S.ess || 0) + 100; else addCreature(S, r.myth, 0, 1); }
+    return it ? it.i : null;
+  }
   const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
   const ADS = { en: 5, coins: 10, exp: 6 };
@@ -90,6 +136,16 @@ var CORE = (function () {
       { n: 'Drenaje', d: 'Roba la vida de un rival y se cura.', t: 'one', p: 1.45, cd: 4, drain: .6 },
       { n: 'Eclipse', d: 'La luz se apaga: daño a todos los rivales y roba su vida.', t: 'all', p: 1.4, cd: 5, drain: .35 }]
   };
+  // definitivas únicas de las míticas (sustituyen a la 4.ª técnica)
+  const MSK = {
+    light: { n: 'Resurrección Solar', d: 'Daño de luz a todos los rivales y revive a un aliado caído con el 30 % de vida (una vez por combate). Si no hay ninguno, cura un 20 % a tu equipo.', t: 'all', p: 1.45, cd: 5, my: 'revive' },
+    shadow: { n: 'Ilusión de Nueve Colas', d: 'Daño a todos y crea una ilusión: el próximo ataque que reciba falla y se lo devuelve al atacante.', t: 'all', p: 1.1, cd: 5, my: 'mirror' },
+    water: { n: 'Marea Viva', d: 'Daño a todos y tu equipo se cura un 10 % al empezar cada uno de sus 3 próximos turnos.', t: 'all', p: 1.2, cd: 5, my: 'regen' },
+    ice: { n: 'Glaciar Eterno', d: 'Daño a todos y los congela: pierden su próximo turno, y el rival más fuerte, dos.', t: 'all', fx: 'stun', ch: 1, p: 1.05, cd: 5, my: 'glacier' },
+    elec: { n: 'Relámpago Doble', d: 'Daño a todos y vuelve a actuar justo después.', t: 'all', p: 1.95, cd: 5, my: 'double' },
+    plant: { n: 'Raíces Eternas', d: 'Daño a todos, los envenena, cura un 15 % a tu equipo y ninguno puede bajar de 1 de vida hasta su próximo turno.', t: 'all', p: 1.85, cd: 5, fx: 'poison', heal: .15, my: 'roots' },
+  };
+  const skill = (u, j) => (j === 3 && u.myth && MSK[u.k]) || SK[u.k][j];
   const UNLOCK = 20, MAX_ROUNDS = 60;
 
   // ---------- utilidades ----------
@@ -181,12 +237,15 @@ var CORE = (function () {
   const own = S => (S.own = S.own || { av: [], fr: [] });
   const avOk = (S, i) => !!AVATARS[i] && (!AVATARS[i].g || own(S).av.includes(i));
   const frOk = (S, i) => { const f = FRAMES[i]; if (!f || f.soon) return false; if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
+  const arOk = (S, i) => { const a = ARENAS[i]; if (!a) return false; if (!a.g) return true; return (own(S).ar || []).includes(i) || (!!a.lg && ((S.maxLg || 0) >= a.lg || league(S) >= a.lg)); };
   const mkGot = (S, now) => (S.mk && S.mk.d === day(now)) ? S.mk.got : [];
   // da el contenido de un pack pagado con Stars (lo llama el servidor al confirmarse el pago)
   function grantPack(S, i, rnd) {
     const p = PACKS[i]; if (!p) return null; S.bought = S.bought || {};
-    const first = !p.once && !S.bought[p.k], g = p.g * (first ? 2 : 1); S.bought[p.k] = (S.bought[p.k] || 0) + 1;
-    S.gems += g; const parts = [`+${g} gemas${first ? ' (¡doble por primera compra!)' : ''}`];
+    const first = !p.once && !p.myth && !p.pass && !S.bought[p.k], g = p.g * (first ? 2 : 1); S.bought[p.k] = (S.bought[p.k] || 0) + 1;
+    S.gems += g; const parts = g ? [`+${g} gemas${first ? ' (¡doble por primera compra!)' : ''}`] : [];
+    if (p.pass) { const bp = bpInit(S, Date.now()); bp.prem = 1; if (p.lv) bp.xp = Math.min(BP_LV * BP_XP, bp.xp + p.lv * BP_XP); parts.push('Ruta premium activada' + (p.lv ? ` y +${p.lv} niveles` : '')); }
+    if (p.myth) { const free = MYTHS.filter(l => !S.cr.some(c => c.l === l)); if (free.length) { const l = pick(free, rnd); addCreature(S, l, 0, 1); parts.push(`¡${LINES[l].n[0]}, criatura mítica!`); } else { S.ess = (S.ess || 0) + 100; parts.push('+100 esencias míticas'); } }
     if (p.frags) { S.frags += p.frags; parts.push(`+${p.frags} fragmentos`); }
     if (p.cry) { S.crystals += p.cry; parts.push(`+${p.cry} cristal`); }
     if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
@@ -207,7 +266,7 @@ var CORE = (function () {
     if (opp && opp.team && opp.team.length) return { name: String(opp.name || 'Jugador').slice(0, 24), tro: opp.tro | 0, real: 1, team: opp.team, items: opp.items || [] };
     const my = fightTeam(S), n = Math.max(1, Math.min(3, my.length));
     const gear = my.some(c => c.eq && (c.eq.rune || c.eq.orb || c.eq.pet)) ? 1 : 0; // el bot no lleva objetos: lo compensa con un nivel
-    const idx = LINES.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = rint(i + 1, rnd);[idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const idx = NORMAL.slice(); for (let i = idx.length - 1; i > 0; i--) { const j = rint(i + 1, rnd);[idx[i], idx[j]] = [idx[j], idx[i]]; }
     const used = new Set(), team = [];
     for (const l of idx) {
       if (team.length === n) break; if (used.has(LINES[l].e)) continue; used.add(LINES[l].e);
@@ -222,15 +281,16 @@ var CORE = (function () {
   // Motor de combate: mismo resultado en el juego y en el servidor con la misma semilla y las mismas decisiones
   function Battle(S, myCs, foeTeam, seed, foeItems) {
     const rnd = mulberry(seed), B = this; B.rnd = rnd; B.round = 1; B.order = null; B.oi = 0; B.done = false; B.win = null;
-    const FS = { items: foeItems || [] }, mk = (c, side, i) => { const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0 }; };
+    const FS = { items: foeItems || [] }, mk = (c, side, i) => { const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!L.myth, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
     B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
   }
   Battle.prototype.alive = function (side) { return this.units.filter(u => u.side === side && u.hp > 0); };
   Battle.prototype.check = function () { const me = this.alive('me').length, fo = this.alive('foe').length; if (me && fo) return false; this.done = true; this.win = !!me; return true; };
-  Battle.prototype.ko = function (t) { if (t.hp <= 0 && !t.ko) { t.ko = true; t.burn = t.poison = t.shield = t.stun = t.slow = t.curse = 0; return true; } return false; };
+  Battle.prototype.ko = function (t) { if (t.hp <= 0 && !t.ko) { t.ko = true; t.burn = t.poison = t.shield = t.stun = t.slow = t.curse = t.regen = t.mirror = t.roots = 0; return true; } return false; };
   // empieza el turno del siguiente: daño por estados y aturdimiento. Devuelve qué ha pasado.
   Battle.prototype.next = function () {
     if (this.done) return null;
+    if (this.again) { const u = this.again; this.again = null; if (u.hp > 0) return { u, round: this.round, act: true, again: true }; }
     for (;;) {
       if (!this.order || this.oi >= this.order.length) {
         if (this.order) this.round++;
@@ -240,42 +300,52 @@ var CORE = (function () {
       }
       const u = this.order[this.oi++]; if (u.hp <= 0) continue;
       const ev = { u, round: this.round, newRound: !!this.newRound }; this.newRound = false;
+      if (u.roots) u.roots = 0;
+      if (u.regen) { const h = Math.min(Math.round(u.max * .1), u.max - u.hp); u.hp += h; u.regen--; ev.regen = { v: h, hp: u.hp }; }
       let d = 0, why = '';
       if (u.burn) { d += Math.round(u.max * .08); u.burn--; why = 'quemadura'; }
       if (u.poison) { d += Math.round(u.max * .06); u.poison--; why = why ? 'quemadura y veneno' : 'veneno'; }
       if (u.curse) u.curse--; if (u.slow) u.slow--;
-      if (d) { u.hp = Math.max(0, u.hp - d); ev.dot = { d, why, hp: u.hp }; if (this.ko(u)) { ev.ko = true; ev.over = this.check(); return ev; } }
-      if (u.stun) { const fz = u.frz; u.stun = 0; u.frz = false; u.cd = u.cd.map(c => Math.max(0, c - 1)); ev.stun = { fz }; return ev; }
+      if (d) { u.hp = Math.max(u.roots ? 1 : 0, u.hp - d); ev.dot = { d, why, hp: u.hp }; if (this.ko(u)) { ev.ko = true; ev.over = this.check(); return ev; } }
+      if (u.stun) { const fz = u.frz; u.stun--; if (!u.stun) u.frz = false; u.cd = u.cd.map(c => Math.max(0, c - 1)); ev.stun = { fz }; return ev; }
       ev.act = true; return ev;
     }
   };
   // decisión válida: si no lo es, decide la IA
   Battle.prototype.valid = function (u, j, ti) {
     if (!(j >= 0 && j < 4) || u.cd[j] || !unlocked(u, j)) return null;
-    const s = SK[u.k][j]; if (s.t !== 'one') return { j, t: null };
+    const s = skill(u, j); if (s.t !== 'one') return { j, t: null };
     const t = this.units[ti]; if (!t || t.side === u.side || t.hp <= 0) return null; return { j, t };
   };
   Battle.prototype.ai = function (a) {
     const foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
     let best = { v: -1 };
     const fxv = (s, t, d) => { if (t.hp <= d) return 0; if (s.fx === 'burn') return t.max * .08 * 2; if (s.fx === 'poison') return t.max * .06 * 3; if (s.fx === 'stun') return t.stun ? 0 : t.atk * 1.4 * (s.ch ?? 1); if (s.fx === 'slow') return t.slow ? 0 : t.spd * .5; if (s.fx === 'curse') return t.curse ? 0 : t.max * .12; return 0; };
-    SK[a.k].forEach((s, j) => {
-      if (a.cd[j] || !unlocked(a, j)) return;
+    [0, 1, 2, 3].forEach(j => {
+      const s = skill(a, j); if (a.cd[j] || !unlocked(a, j)) return;
       if (s.t === 'one') foes.forEach(t => { const d = est(a, t, s.p); let v = Math.min(d, t.hp + t.shield); if (d >= t.hp + t.shield) v += 60 + t.atk; v += fxv(s, t, d); if (s.drain) v += Math.min(d * s.drain, a.max - a.hp) * .8; v += (1 - t.hp / t.max) * 10; if (v > best.v) best = { v, j, t }; });
-      if (s.t === 'all') { let v = 0, tot = 0; foes.forEach(t => { const d = est(a, t, s.p); tot += Math.min(d, t.hp); v += Math.min(d, t.hp) + (d >= t.hp ? 40 : 0) + fxv(s, t, d); }); if (s.shield) v += a.max * s.shield * allies.length * .5; if (s.heal) allies.forEach(u => v += Math.min(u.max * s.heal, u.max - u.hp) * .8); if (s.drain) v += Math.min(tot * s.drain, a.max - a.hp) * .8; if (v > best.v) best = { v, j, t: null }; }
+      if (s.t === 'all') { let v = 0, tot = 0; foes.forEach(t => { const d = est(a, t, s.p); tot += Math.min(d, t.hp); v += Math.min(d, t.hp) + (d >= t.hp ? 40 : 0) + fxv(s, t, d); });
+        if (s.my === 'revive') v += this.units.some(u => u.side === a.side && u.hp <= 0) && !a.revUsed ? 250 : 0;
+        if (s.my === 'mirror') v += a.atk * 1.2; if (s.my === 'regen') v += allies.reduce((m, u) => m + Math.min(u.max * .3, u.max - u.hp + u.max * .1), 0) * .6;
+        if (s.my === 'glacier') v += Math.max(...foes.map(t => t.atk)) * 2.5; if (s.my === 'double') v += tot * .8; if (s.my === 'roots') v += allies.filter(u => u.hp / u.max < .35).length * 80 + 20; if (s.shield) v += a.max * s.shield * allies.length * .5; if (s.heal) allies.forEach(u => v += Math.min(u.max * s.heal, u.max - u.hp) * .8); if (s.drain) v += Math.min(tot * s.drain, a.max - a.hp) * .8; if (v > best.v) best = { v, j, t: null }; }
       if (s.t === 'healAll') { let v = 0; allies.forEach(u => { v += Math.min(u.max * s.p, u.max - u.hp) * (u.hp / u.max < .4 ? 1.6 : 1); if (s.cleanse) v += (u.burn || u.poison ? u.max * .12 : 0) + (u.curse ? u.max * .1 : 0) + (u.slow ? 10 : 0); }); if (v > best.v) best = { v, j, t: null }; }
       if (s.t === 'self') { const v = a.max * s.p * (.25 + (1 - a.hp / a.max) * 1.3) * (a.shield ? .25 : 1); if (v > best.v) best = { v, j, t: null }; }
       if (s.t === 'shieldAll') { const hurt = allies.reduce((m, u) => m + (1 - u.hp / u.max), 0) / allies.length; const v = a.max * s.p * allies.length * (.35 + hurt) * (allies.some(u => u.shield) ? .3 : 1); if (v > best.v) best = { v, j, t: null }; }
     });
-    const j = best.j ?? 0, s = SK[a.k][j];
+    const j = best.j ?? 0, s = skill(a, j);
     return { j, t: s.t === 'one' ? (best.t || foes[0]) : null };
   };
   // usa un poder. Devuelve todo lo que ha pasado para poder animarlo.
   Battle.prototype.use = function (a, j, t) {
-    const rnd = this.rnd, s = SK[a.k][j], foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
+    const rnd = this.rnd, s = skill(a, j), foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
     a.cd = a.cd.map((c, i) => i === j ? s.cd : Math.max(0, c - 1));
-    const R = { a, j, s, t, hits: [], heals: [], shields: [], fx: [], kos: [] };
-    const hit = (t, p) => { const m = mult(a, t), crit = rnd() < .12; let d = Math.max(1, Math.round(est(a, t, p) * (crit ? 1.5 : 1) * (.9 + rnd() * .2))); let abs = 0; if (t.shield) { abs = Math.min(t.shield, d); t.shield -= abs; d -= abs; } t.hp = Math.max(0, t.hp - d); const h = { t, d, crit, m, abs, hp: t.hp }; R.hits.push(h); return h; };
+    const R = { a, j, s, t, hits: [], heals: [], shields: [], fx: [], kos: [], my: [] };
+    const hit = (t, p) => {
+      const m = mult(a, t), crit = rnd() < .12; let d = Math.max(1, Math.round(est(a, t, p) * (crit ? 1.5 : 1) * (.9 + rnd() * .2)));
+      if (t.mirror) { t.mirror = 0; const v = a; let rd = d; if (v.roots) rd = Math.min(rd, v.hp - 1); v.hp = Math.max(0, v.hp - rd); const h = { t: v, d: rd, crit, m, abs: 0, hp: v.hp, mir: t }; R.hits.push(h); if (this.ko(v)) R.kos.push(v); return { ...h, d: 0 }; }
+      let abs = 0; if (t.shield) { abs = Math.min(t.shield, d); t.shield -= abs; d -= abs; }
+      if (t.roots && t.hp - d < 1) d = Math.max(0, t.hp - 1);
+      t.hp = Math.max(0, t.hp - d); const h = { t, d, crit, m, abs, hp: t.hp }; R.hits.push(h); return h; };
     const heal = (u, v) => { const real = Math.min(v, u.max - u.hp); u.hp += real; R.heals.push({ u, v: real, hp: u.hp }); };
     const fx = (t, f, frz) => { if (f === 'stun') { t.stun = 1; t.frz = !!frz; } else if (f === 'slow') t.slow = 2; else if (f === 'curse') t.curse = 2; if (f === 'stun' || f === 'slow' || f === 'curse') R.fx.push({ t, f, frz: !!frz }); };
     if (s.t === 'one') {
@@ -290,6 +360,14 @@ var CORE = (function () {
       if (s.shield) { const v = Math.round(a.max * s.shield); allies.forEach(u => { u.shield = Math.max(u.shield, v); R.shields.push({ u, v }); }); }
       if (s.heal) allies.forEach(u => heal(u, Math.round(u.max * s.heal)));
       foes.forEach(f => { if (this.ko(f)) R.kos.push(f); });
+      // efectos únicos de las míticas
+      if (s.my === 'revive' && !a.revUsed) { const dead = this.units.find(u => u.side === a.side && u.hp <= 0); if (dead) { a.revUsed = true; dead.hp = Math.round(dead.max * .3); dead.ko = false; dead.cd = [0, 0, 2, 3]; R.my.push({ k: 'revive', u: dead, hp: dead.hp }); } else allies.forEach(u => heal(u, Math.round(u.max * .2))); }
+      else if (s.my === 'revive') allies.forEach(u => heal(u, Math.round(u.max * .2)));
+      if (s.my === 'mirror' && a.hp > 0) { a.mirror = 1; R.my.push({ k: 'mirror', u: a }); }
+      if (s.my === 'regen') allies.forEach(u => { if (u.hp > 0) { u.regen = 3; R.my.push({ k: 'regen', u }); } });
+      if (s.my === 'glacier') { const al = this.units.filter(u => u.side !== a.side && u.hp > 0); if (al.length) { const t2 = al.reduce((m, u) => u.atk > m.atk ? u : m, al[0]); t2.stun = 2; t2.frz = true; R.fx.push({ t: t2, f: 'stun', frz: true }); } }
+      if (s.my === 'double' && a.hp > 0) { this.again = a; R.my.push({ k: 'double', u: a }); }
+      if (s.my === 'roots') allies.forEach(u => { if (u.hp > 0) { u.roots = 1; R.my.push({ k: 'roots', u }); } });
     } else if (s.t === 'self') { const v = Math.round(a.max * s.p); a.shield = Math.max(a.shield, v); R.shields.push({ u: a, v }); }
     else if (s.t === 'healAll') { allies.forEach(u => { if (s.cleanse) { u.burn = u.poison = u.curse = u.slow = u.stun = 0; } heal(u, Math.round(u.max * s.p)); }); }
     else if (s.t === 'shieldAll') { const v = Math.round(a.max * s.p); allies.forEach(u => { u.shield = Math.max(u.shield, v); R.shields.push({ u, v }); }); }
@@ -313,7 +391,7 @@ var CORE = (function () {
   // ---------- premios de combate ----------
   function reward(S, win, ctx, foeTro) {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
-    const rnd = ctx.rnd, now = ctx.now; S.games++; track(S, now, 'fight'); if (win) track(S, now, 'win');
+    const rnd = ctx.rnd, now = ctx.now; S.games++; track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
     const out = []; const lg = league(S);
     { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
     if (win) {
@@ -321,18 +399,19 @@ var CORE = (function () {
       if (rnd() < .5) { S.gems += 2; out.push('+2 gemas'); }
       if (rnd() < .35) { const any = rnd() < .5, it = addItem(S, pick(TYPES, rnd), any ? 'any' : pick(ELS, rnd), any ? 0 : randRarity(rnd, [70, 24, 5, 1, 0])); out.push(any ? `${ITEM[it.t]} universal` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
       if (rnd() < .04) { S.crystals++; out.push('+1 cristal de evolución'); }
+      if (rnd() < .2) { S.ess = (S.ess || 0) + 1; out.push('+1 esencia mítica'); }
     } else { S.maxLg = Math.max(S.maxLg || 0, league(S)); const t = Math.min(S.tro, Math.max(6, 13 + rint(5, rnd) + adj)); S.tro -= t; S.coins += 20; S.frags += 1; out.push(`−${t} trofeos`, '+20 monedas', '+1 fragmento'); }
     return out;
   }
 
   // ---------- acciones (lo único que puede cambiar la partida) ----------
   // RANDOM: necesitan el azar del servidor. El resto el juego las aplica al momento y el servidor las repite.
-  const RANDOM = { starter: 1, daily: 1, buy: 1, offer: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
+  const RANDOM = { starter: 1, daily: 1, buy: 1, offer: 1, bpClaim: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
   const A = {
     starter(S, [l], ctx) {
       if (S.cr.length) throw E('Ya tienes criaturas'); if (![0, 3, 6].includes(l)) throw E('Criatura no válida');
       const rnd = ctx.rnd, a = addCreature(S, l, 0, 5);
-      const others = LINES.map((_, i) => i).filter(i => LINES[i].e !== LINES[l].e && LINES[i].e !== 'light' && LINES[i].e !== 'shadow');
+      const others = NORMAL.filter(i => LINES[i].e !== LINES[l].e && LINES[i].e !== 'light' && LINES[i].e !== 'shadow');
       for (let i = others.length - 1; i > 0; i--) { const j = rint(i + 1, rnd);[others[i], others[j]] = [others[j], others[i]]; }
       const g1 = others[0], g2 = others.find(i => LINES[i].e !== LINES[g1].e);
       const b1 = addCreature(S, g1, 0, 3), b2 = addCreature(S, g2, 0, 3);
@@ -360,7 +439,7 @@ var CORE = (function () {
     daily(S, _, ctx) {
       const now = ctx.now, rnd = ctx.rnd, td = day(now); if (S.daily === td) throw E('Ya has abierto el cofre de hoy');
       track(S, now, 'chest'); const y = day(now - 864e5); S.streak = S.daily === y ? Math.min(S.streak + 1, 7) : 1; S.daily = td;
-      const c = 80 + S.streak * 30, g = S.streak >= 3 ? 5 + S.streak : 0; S.coins += c; S.gems += g; S.frags += 2 + S.streak;
+      const c = 80 + S.streak * 30, g = S.streak >= 3 ? 5 + S.streak : 0; S.coins += c; S.gems += g; S.frags += 2 + S.streak; S.ess = (S.ess || 0) + 2;
       const anyI = S.streak < 3 && rnd() < .5, it = addItem(S, pick(TYPES, rnd), anyI ? 'any' : pick(ELS, rnd), anyI ? 0 : randRarity(rnd, S.streak >= 7 ? [30, 40, 20, 8, 2] : [65, 25, 8, 2, 0]));
       return { it: it.i, c, g, f: 2 + S.streak };
     },
@@ -371,7 +450,7 @@ var CORE = (function () {
     },
     buy(S, [k], ctx) {
       const p = PRICE[k]; if (!p) throw E('No existe'); if (S.gems < p) throw E('No tienes gemas suficientes'); S.gems -= p; const rnd = ctx.rnd;
-      if (k === 'egg') { const have = new Set(S.cr.map(c => c.l)), free = LINES.map((_, i) => i).filter(i => !have.has(i)); if (!free.length) { S.frags += 40; return { all: 1 }; } const l = pick(free, rnd); addCreature(S, l, 0, 1); return { l }; }
+      if (k === 'egg') { const have = new Set(S.cr.map(c => c.l)), free = NORMAL.filter(i => !have.has(i)); if (!free.length) { S.frags += 40; return { all: 1 }; } const l = pick(free, rnd); addCreature(S, l, 0, 1); return { l }; }
       if (k === 'box') { S.pity = (S.pity || 0) + 1; let r = randRarity(rnd); if (r < 3 && S.pity >= PITY) r = rnd() < .15 ? 4 : 3; if (r >= 3) S.pity = 0; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), r); return { it: it.i, lucky: r >= 3 }; }
       if (k === 'cry') { S.crystals++; return {}; }
       if (k === 'frag') { S.frags += 40; return {}; }
@@ -393,10 +472,20 @@ var CORE = (function () {
     },
     setProf(S, [av, fr]) {
       if (!avOk(S, av)) throw E('Ese avatar aún no es tuyo'); if (!frOk(S, fr)) throw E('Ese marco aún no es tuyo');
-      S.prof = { av, fr }; return true;
+      S.prof = { ...(S.prof || {}), av, fr }; return true;
     },
-    buyAv(S, [i]) { const a = AVATARS[i]; if (!a || !a.g) throw E('No se puede comprar'); if (own(S).av.includes(i)) throw E('Ya es tuyo'); if (S.gems < a.g) throw E('No tienes gemas suficientes'); S.gems -= a.g; own(S).av.push(i); S.prof = { av: i, fr: (S.prof || {}).fr || 0 }; return true; },
-    buyFr(S, [i]) { const f = FRAMES[i]; if (!f || !f.g) throw E('No se puede comprar'); if (own(S).fr.includes(i)) throw E('Ya es tuyo'); if (S.gems < f.g) throw E('No tienes gemas suficientes'); S.gems -= f.g; own(S).fr.push(i); S.prof = { av: (S.prof || {}).av || 0, fr: i }; return true; },
+    buyAv(S, [i]) { const a = AVATARS[i]; if (!a || !a.g) throw E('No se puede comprar'); if (own(S).av.includes(i)) throw E('Ya es tuyo'); if (S.gems < a.g) throw E('No tienes gemas suficientes'); S.gems -= a.g; own(S).av.push(i); S.prof = { ...(S.prof || { fr: 0 }), av: i }; return true; },
+    buyFr(S, [i]) { const f = FRAMES[i]; if (!f || !f.g) throw E('No se puede comprar'); if (own(S).fr.includes(i)) throw E('Ya es tuyo'); if (S.gems < f.g) throw E('No tienes gemas suficientes'); S.gems -= f.g; own(S).fr.push(i); S.prof = { ...(S.prof || { av: 0 }), fr: i }; return true; },
+    setArena(S, [i]) { if (!arOk(S, i)) throw E('Esa arena aún no es tuya'); S.prof = { ...(S.prof || { av: 0, fr: 0 }), ar: i }; return true; },
+    buyAr(S, [i]) { const a = ARENAS[i]; if (!a || !a.g) throw E('No se puede comprar'); if (arOk(S, i)) throw E('Ya es tuya'); if (S.gems < a.g) throw E('No tienes gemas suficientes'); S.gems -= a.g; const o = own(S); o.ar = o.ar || []; o.ar.push(i); S.prof = { ...(S.prof || { av: 0, fr: 0 }), ar: i }; return true; },
+    // crea una mítica con 100 esencias míticas
+    mythCraft(S, [l]) { if (!LINES[l] || !LINES[l].myth) throw E('No existe'); if (S.cr.some(c => c.l === l)) throw E('Ya la tienes'); if ((S.ess || 0) < ESS_CRAFT) throw E(`Necesitas ${ESS_CRAFT} esencias míticas`); S.ess -= ESS_CRAFT; addCreature(S, l, 0, 1); return true; },
+    bpClaim(S, [lv, prem], ctx) {
+      const bp = bpInit(S, ctx.now); lv = lv | 0; const k = prem ? 'p' : 'f';
+      if (lv < 1 || lv > BP_LV || bpLevel(bp) < lv) throw E('Aún no has llegado a ese nivel'); if (prem && !bp.prem) throw E('Necesitas el pase premium');
+      if (bp[k].includes(lv)) throw E('Ya lo has recogido'); bp[k].push(lv); const r = bpReward(lv, !!prem); return { it: grantReward(S, r, ctx.rnd), t: r.t };
+    },
+    bpBuyLvl(S, _, ctx) { const bp = bpInit(S, ctx.now); if (bpLevel(bp) >= BP_LV) throw E('Ya estás en el nivel máximo'); if (S.gems < BP_LVL_GEMS) throw E('No tienes gemas suficientes'); S.gems -= BP_LVL_GEMS; bp.xp = (bpLevel(bp) + 1) * BP_XP; return true; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
       if (!S.mk || S.mk.d !== d) S.mk = { d, n: 0, got: [] }; S.gems -= MK_REFRESH; S.mk.n++; S.mk.got = []; return true;
@@ -425,11 +514,11 @@ var CORE = (function () {
       if (x.sp || rnd() < pi || (x.h === 2 && rnd() < .2)) { const any = !x.sp && (x.h === 2 || rnd() < .3), it = addItem(S, pick(TYPES, rnd), any ? 'any' : (rnd() < .6 + .03 * ml ? x.z : pick(ELS, rnd)), any ? 0 : randRarity(rnd, x.sp ? [0, 40, 40, 18, 2] : x.h === 6 ? [50, 32, 14, 4, 0] : [65, 27, 7, 1, 0])); out.it = it.i; }
       if (rnd() < (x.sp ? .6 : x.h === 6 ? .06 : x.h === 4 ? .02 : 0)) { S.crystals++; out.cry = 1; }
       if (x.sp) { out.gems = 10 + rint(11, rnd); S.gems += out.gems; }
-      S.exp.act = S.exp.act.filter(y => y !== x); if (!S.team.length) S.team = cs.slice(0, 3).map(m => m.i); track(S, now, 'expClaim');
+      S.exp.act = S.exp.act.filter(y => y !== x); if (!S.team.length) S.team = cs.slice(0, 3).map(m => m.i); track(S, now, 'expClaim'); bpAdd(S, now, 'exp');
       return out;
     },
-    claimTask(S, [i], ctx) { dailyInit(S, ctx.now); const t = S.exp.daily.tasks[i]; if (!t || !t.done || t.got) throw E('Misión no completada'); t.got = true; S.coins += 150; S.gems += 5; return true; },
-    chest(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily, rnd = ctx.rnd; if (d.chest || !d.tasks.every(t => t.got)) throw E('Completa las 3 misiones'); d.chest = true; S.frags += 15; S.gems += 10; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, [40, 38, 17, 5, 0])); return { it: it.i }; },
+    claimTask(S, [i], ctx) { dailyInit(S, ctx.now); const t = S.exp.daily.tasks[i]; if (!t || !t.done || t.got) throw E('Misión no completada'); t.got = true; S.coins += 150; S.gems += 5; bpAdd(S, ctx.now, 'task'); return true; },
+    chest(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily, rnd = ctx.rnd; if (d.chest || !d.tasks.every(t => t.got)) throw E('Completa las 3 misiones'); d.chest = true; S.frags += 15; S.gems += 10; S.ess = (S.ess || 0) + 3; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, [40, 38, 17, 5, 0])); return { it: it.i }; },
     // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
     foe(S, [again], ctx) {
       let lost = null; if (S.fight && S.fight.seed) { lost = reward(S, false, ctx); S.fight = null; } // abandonar un combate empezado cuenta como derrota
@@ -481,9 +570,9 @@ var CORE = (function () {
   }
 
   return {
-    LINES, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, bpReward, bpId, bpEnd, bpSeason, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
@@ -712,10 +801,13 @@ export default {
     if (path === '/api/invoice') {
       const i = Number(body.pack), pk = PACKS[i];
       if (!pk) return json({ error: 'pack no existe' }, 400);
-      if (pk.once) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400); }
+      if (pk.once || pk.pass || pk.myth) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
+        if (pk.once && S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400);
+        if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
+        if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
+        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],

@@ -312,7 +312,7 @@ function rel(e){const s=scr.getBoundingClientRect(),r=e.getBoundingClientRect(),
 // las animaciones nunca se quedan colgadas: terminan aunque la ventana pierda el foco
 {const orig=Element.prototype.animate;Element.prototype.animate=function(k,o){const an=orig.call(this,k,o),t=typeof o==='number'?o:((o&&o.duration)||0)+((o&&o.delay)||0);
   const p=Promise.race([an.finished.catch(()=>{}),new Promise(r=>setTimeout(r,t+120))]);try{Object.defineProperty(an,'finished',{value:p});}catch(e){}return an;};}
-function setup(){if(!foe)return;
+function setup(){if(!foe)return;{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0];scr.style.backgroundImage=`url(bg/${a.k}.webp)`;}
   scr.querySelectorAll('.unit,.dmg,.p,.skill,.flash').forEach(e=>e.remove());
   units=B?B.units:preview();units.forEach(u=>{u.img=imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();
   units.forEach(u=>{const [x,b]=POS[u.side][u.i],e=document.createElement('div');
@@ -324,7 +324,7 @@ function setup(){if(!foe)return;
 }
 function bar(u){const p=Math.max(0,u.dhp/u.max*100),sp=u.el.querySelector('.bar span');sp.style.width=p+'%';u.el.querySelector('.bar i').style.width=p+'%';sp.className=p<25?'low':p<55?'mid':'';
   u.el.querySelector('.st').innerHTML=(u.burn?`<em style="background:#e0581c">QUEMA ${u.burn}</em>`:'')+(u.poison?`<em style="background:#8a3ad0">VENENO ${u.poison}</em>`:'')+(u.shield?`<em style="background:#2a8fe0">ESCUDO ${u.shield}</em>`:'')
-   +(u.stun?`<em style="background:${u.frz?'#3a9ad0':'#c89a10'}">${u.frz?'CONGELADO':'ATURDIDO'}</em>`:'')+(u.slow?`<em style="background:#5a8ab0">LENTO</em>`:'')+(u.curse?`<em style="background:#6a2ab0">MALDITO ${u.curse}</em>`:'');
+   +(u.stun?`<em style="background:${u.frz?'#3a9ad0':'#c89a10'}">${u.frz?'CONGELADO':'ATURDIDO'}</em>`:'')+(u.slow?`<em style="background:#5a8ab0">LENTO</em>`:'')+(u.curse?`<em style="background:#6a2ab0">MALDITO ${u.curse}</em>`:'')+(u.regen?`<em style="background:#1aa08a">REGENERA ${u.regen}</em>`:'')+(u.mirror?`<em style="background:#7a3ad0">ILUSIÓN</em>`:'')+(u.roots?`<em style="background:#4a8a2a">RAÍCES</em>`:'');
   const tog=(on,cls,html)=>{let f=u.el.querySelector('.'+cls);if(on&&!f){f=document.createElement('div');f.className=cls;f.innerHTML=html||'';u.el.appendChild(f);}else if(!on&&f)f.remove();};
   tog(u.shield,'shieldfx');tog(u.stun&&u.frz,'frozenfx','<img src="fx/ice_block.webp" alt="">');tog(u.stun&&!u.frz,'stunfx','<i></i><i></i><i></i>');
   tog(u.curse,'cursefx','<img src="fx/shadow_curse.webp" alt="">');u.el.classList.toggle('slowed',!!u.slow);}
@@ -367,7 +367,7 @@ function strike(a,t){const c=ctr(t),k=a.k,W=scr.clientWidth,me=a.side==='me';
     s.animate([{transform:`rotate(${me?-70:70}deg) scale(.6)`,opacity:0},{transform:'rotate(0) scale(1)',opacity:1,offset:.45},{transform:`rotate(${me?20:-20}deg) scale(1.05)`,opacity:0}],{duration:450/speed,easing:'ease-out'}).onfinish=()=>s.remove();}
   burst(k,c.x,c.y,12,40);}
 async function cutin(a,j){
-  const s=SK[a.k][j],c=document.createElement('div'),me=a.side==='me',col=COL[a.k];c.className='cin';
+  const s=CORE.skill(a,j),c=document.createElement('div'),me=a.side==='me',col=COL[a.k];c.className='cin';
   c.innerHTML=`<div class="dim"></div><div class="lb t"></div><div class="lb b"></div><div class="band" style="--c:${col}"><div class="lines"></div></div>
   <img class="hero${me?' me':''}" src="${a.img}" alt=""><div class="ttl"><span class="kd">${j===3?'¡TÉCNICA SECRETA!':'DEFINITIVA'}</span><span class="gt nm"></span></div>`;
   scr.appendChild(c);gt(c.querySelector('.nm'),s.n);const D=v=>v/speed;
@@ -502,14 +502,14 @@ async function oneFx(a,j,t){const k=a.k,W=scr.clientWidth,T=ctr(t),A=ctr(a);
   else{lunge(a);await wait(150);await shot(a,t,28);}}
 function lunge(a){const dir=a.side==='me'?1:-1;a.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${dir*14}%) scale(1.06)`},{transform:'none'}],{duration:380/speed,easing:'ease-out'});}
 let HQ=[],HL=[];
-function hit(a,t,p){const h=HQ.shift()||{d:0,crit:false,m:1,abs:0,hp:t.dhp};
+function hit(a,t,p){const h=HQ.shift()||{d:0,crit:false,m:1,abs:0,hp:t.dhp};if(h.mir){pop(h.mir,'¡Ilusión!','','Devuelve el golpe');}if(h.t)t=h.t;
   t.dhp=h.hp;bar(t);t.el.classList.remove('shake');void t.el.offsetWidth;t.el.classList.add('shake');
   t.el.querySelector('.body img').animate([{filter:'brightness(3) saturate(0)'},{filter:'drop-shadow(0 5px 3px #0007)'}],{duration:350/speed});
   pop(t,'-'+h.d,h.crit?'crit red':'red',h.crit?'¡Crítico!':h.abs?'Escudo −'+h.abs:h.m>1?'¡Súper eficaz!':h.m<1?'Poco eficaz':'');
   return h;}
 async function koCheck(t){if(t.dhp<=0&&!t.el.classList.contains('ko')){const im=t.el.querySelector('.body');await im.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7,.3)',filter:'brightness(4)'}],{duration:450/speed}).finished;t.el.style.width=rel(t.el).width+'px';t.el.classList.add('ko');const g=document.createElement('div');g.className='ghost in';g.innerHTML=`<img src="ghost/${t.k}.webp" alt="Fantasma" style="width:100%;display:block">`;t.el.appendChild(g);bar(t);log(`<b>${esc(who(t))}</b> ha sido derrotado.`,'k');await wait(350);}}
 async function use(a,j,t,R){
-  const s=SK[a.k][j],foes=units.filter(u=>u.side!==a.side&&u.dhp>0),allies=units.filter(u=>u.side===a.side&&u.dhp>0);
+  const s=CORE.skill(a,j),foes=units.filter(u=>u.side!==a.side&&u.dhp>0),allies=units.filter(u=>u.side===a.side&&u.dhp>0);
   HQ=R.hits.slice();HL=R.heals.slice();
   a.el.classList.add('act');
   if(j===1){banner('¡'+s.n+'!');await wait(450);}
@@ -522,7 +522,14 @@ async function use(a,j,t,R){
   else if(s.t==='all'){await ultFx(a,j,foes,allies);foes.forEach(f=>{hit(a,f,s.p);bar(f);});fxs();
     if(s.drain){await wait(500);heal(a);}
     R.shields.forEach(x=>bar(x.u));
-    if(s.heal){await wait(300);while(HL.length)heal(HL[0].u);}
+    if(s.heal||s.my==='revive'){await wait(300);while(HL.length)heal(HL[0].u);}
+    for(const m of R.my){const u=m.u,c=ctr(u);
+      if(m.k==='revive'){u.el.classList.remove('ko');u.el.style.width='';const g=u.el.querySelector('.ghost');if(g)g.remove();const im=u.el.querySelector('.body');im.style.opacity='';im.getAnimations().forEach(x=>x.cancel());
+        u.dhp=m.hp;bar(u);burst('heal',c.x,c.y,26,80,true);burst('light',c.x,c.y,14,60,true);pop(u,'¡Revive!','green','30 % de vida');log(`<b>${esc(who(u))}</b> vuelve al combate.`,'k');await wait(500);}
+      else if(m.k==='mirror'){burst('shadow',c.x,c.y,16,50,true);bar(u);}
+      else if(m.k==='regen'){burst('water',c.x,c.y,8,40,true);bar(u);}
+      else if(m.k==='roots'){burst('plant',c.x,c.y+20,10,40,true);bar(u);}
+      else if(m.k==='double'){pop(u,'¡Otra vez!','','Doble turno');}}
     await wait(450);for(const f of foes)await koCheck(f);}
   else if(s.t==='self'){const v=R.shields[0]?R.shields[0].v:0,A=ctr(a),W=scr.clientWidth,ww=W*.26,w=sprite('earth_wall',`width:${ww}px;left:${A.x-ww/2+(a.side==='me'?50:-50)}px;top:${A.y-ww*.2}px;`);
     w.animate([{transform:'translateY(50%) scaleY(0)',opacity:0},{transform:'none',opacity:1,offset:.35},{transform:'none',opacity:1,offset:.75},{opacity:0}],{duration:1100/speed,easing:'cubic-bezier(.3,1.4,.5,1)'}).onfinish=()=>w.remove();
@@ -530,6 +537,7 @@ async function use(a,j,t,R){
   else if(s.t==='healAll'){await ultFx(a,j,foes,allies);while(HL.length)heal(HL[0].u);allies.forEach(bar);await wait(800);}
   else if(s.t==='shieldAll'){R.shields.forEach(x=>{bar(x.u);const c=ctr(x.u);burst('water',c.x,c.y,10,40,true);pop(x.u,'+'+x.v,'blue','Escudo');});await wait(800);}
   units.forEach(u=>{u.dhp=u.hp;bar(u);});
+  for(const u of units)await koCheck(u);
   a.el.classList.remove('act');
 }
 // muestra la siguiente curación calculada por el motor
@@ -539,16 +547,16 @@ let pendingChoice=null;
 function choose(a){return new Promise((res,rej)=>{
   const acts=$('acts'),foes=()=>units.filter(u=>u.side!=='me'&&u.hp>0);
   $('who').innerHTML=`Turno de <b>${esc(a.name)}</b>`;$('lvl').textContent='Nivel '+a.lvl;
-  $('sks').innerHTML=SK[a.k].map((s,j)=>{const lock=!unlocked(a,j),cd=a.cd[j];
+  $('sks').innerHTML=[0,1,2,3].map(j=>CORE.skill(a,j)).map((s,j)=>{const lock=!unlocked(a,j),cd=a.cd[j];
     return `<button class="sk" data-j="${j}" style="--c:${CD[a.k]};--c2:${C2[a.k]}" aria-label="${esc(s.n)}: ${esc(s.d)}" ${lock||cd?'disabled':''}><img src="skills/${a.k}${j+1}.webp" alt="">${lock?`<span class="lk">${LOCK}${j===3?'Forma final':'Nivel '+UNLOCK}</span>`:cd?`<span class="cd" style="--a:${Math.round(cd/s.cd*360)}deg">${cd}</span>`:''}</button>`}).join('');
-  $('skn').innerHTML=SK[a.k].map((s,j)=>`<span>${esc(s.n)}<small>${KIND[j]}</small></span>`).join('');
+  $('skn').innerHTML=[0,1,2,3].map(j=>CORE.skill(a,j)).map((s,j)=>`<span>${s.my?'✦ ':''}${esc(s.n)}<small>${KIND[j]}</small></span>`).join('');
   acts.classList.remove('off');$('tip').textContent='Elige un poder';
   let sel=null;
   const clearT=()=>units.forEach(u=>{u.el.classList.remove('tgt');u.el.onclick=null;u.el.removeAttribute('tabindex');u.el.onkeydown=null;});
   const done=(j,t)=>{clearT();acts.classList.add('off');acts_res=null;pendingChoice=null;res({j,t});};
   pendingChoice=()=>{clearT();acts.classList.add('off');acts_res=null;pendingChoice=null;rej('quit');};
   acts_res=()=>{const b=B.ai(a);done(b.j,b.t);};
-  $('sks').onclick=e=>{const b=e.target.closest('.sk');if(!b||b.disabled)return;const j=+b.dataset.j,s=SK[a.k][j];
+  $('sks').onclick=e=>{const b=e.target.closest('.sk');if(!b||b.disabled)return;const j=+b.dataset.j,s=CORE.skill(a,j);
     $('sks').querySelectorAll('.sk').forEach(x=>x.classList.toggle('on',x===b));clearT();$('tip').textContent=s.d;
     if(s.t!=='one'){done(j,null);return;}
     sel=j;$('tip').textContent=s.d+' Toca al rival.';
@@ -561,6 +569,7 @@ async function battle0(){
   for(;;){
     const ev=B.next();if(!ev)break;const u=ev.u;
     if(ev.newRound){gt($('turn'),'Ronda '+ev.round);}
+    if(ev.regen&&ev.regen.v){u.dhp=ev.regen.hp;bar(u);pop(u,'+'+ev.regen.v,'green','Regenera');await wait(350);}
     if(ev.dot){u.dhp=ev.dot.hp;bar(u);pop(u,'-'+ev.dot.d,'red',ev.dot.why);await wait(500);}else bar(u);
     if(ev.ko){await koCheck(u);if(ev.over)break;continue;}
     if(ev.stun){const fz=ev.stun.fz;bar(u);pop(u,fz?'Congelado':'Aturdido','',fz?'Se descongela':'Pierde el turno');

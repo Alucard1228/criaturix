@@ -221,10 +221,13 @@ export default {
     if (path === '/api/invoice') {
       const i = Number(body.pack), pk = PACKS[i];
       if (!pk) return json({ error: 'pack no existe' }, 400);
-      if (pk.once) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400); }
+      if (pk.once || pk.pass || pk.myth) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
+        if (pk.once && S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400);
+        if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
+        if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
+        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],

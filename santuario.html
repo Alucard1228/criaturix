@@ -92,6 +92,7 @@ button:disabled{opacity:.5;cursor:default}
 .col{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;align-content:start}
 .cc{display:grid;justify-items:center;gap:1px;padding:6px 3px;border-radius:14px;background:#2c1a10;border:2px solid #4a3020;position:relative}
 .cc img{width:100%;height:76px;object-fit:contain}
+.cc.my{border-color:#c06bff;background:linear-gradient(#3a1a4a,#2c1a10);box-shadow:0 0 10px #c06bff55}.cc .mt{position:absolute;top:4px;left:4px;font:700 9px Fredoka;background:#c06bff;color:#fff;border-radius:6px;padding:0 5px}
 .cc b{font-size:13px}.cc small{font-size:11px;color:var(--c);font-weight:600}
 .cc.cur{border-color:var(--gold);background:#5a3a1c}
 .cc .st{position:absolute;top:4px;left:6px;font-size:14px;color:var(--gold);text-shadow:0 0 4px #000}
@@ -293,9 +294,9 @@ $('iSell').onclick=()=>{const b=$('iSell'),x=G.item(sel);if(!x)return;const own=
 $('info').onclick=e=>{if(e.target.id==='info')$('info').hidden=true;};
 $('iGo').onclick=()=>{const c=cur(),x=G.item(sel);if(!x||!canUse(x,c))return;if(c.eq&&c.eq[x.t]===sel)G.unequip(c.i,x.t);else G.equip(c.i,sel);G.haptic('medium');$('info').hidden=true;drawItems();};
 // colección
-function drawCol(){gt($('colT'),`Colección ${S().cr.length}/51`);const have=new Map(S().cr.map(c=>[c.l,c]));
-  $('col').innerHTML=G.LINES.map((L,l)=>{const c=have.get(l);return c?`<button class="cc${order[idx]===c.i?' cur':''}" data-i="${c.i}" style="--c:${G.COL[L.e]}">${S().team.includes(c.i)?'<span class="st">★</span>':''}<img src="${G.imgOf(l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${G.EL[L.e]} · Nv ${c.v}</small></button>`
-    :`<div class="cc lock" style="--c:${G.COL[L.e]}"><img src="${G.imgOf(l,0)}" alt=""><b>???</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${G.EL[L.e]}</small></div>`}).join('');}
+function drawCol(){gt($('colT'),`Colección ${S().cr.length}/${G.LINES.length}`);const have=new Map(S().cr.map(c=>[c.l,c]));
+  $('col').innerHTML=G.LINES.map((L,l)=>{const c=have.get(l);return c?`<button class="cc${L.myth?' my':''}${order[idx]===c.i?' cur':''}" data-i="${c.i}" style="--c:${G.COL[L.e]}">${L.myth?'<span class="mt">MÍTICA</span>':''}${S().team.includes(c.i)?'<span class="st">★</span>':''}<img src="${G.imgOf(l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${G.EL[L.e]} · Nv ${c.v}</small></button>`
+    :`<div class="cc lock${L.myth?' my':''}" style="--c:${G.COL[L.e]}">${L.myth?'<span class="mt">MÍTICA</span>':''}<img src="${G.imgOf(l,0)}" alt=""><b>???</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${G.EL[L.e]}</small></div>`}).join('');}
 $('colB').onclick=()=>{drawCol();$('shCol').hidden=false;};
 $('colC').onclick=()=>{$('shCol').hidden=true;};
 $('col').onclick=e=>{const b=e.target.closest('button.cc');if(!b)return;sortIds();idx=Math.max(0,order.indexOf(+b.dataset.i));$('shCol').hidden=true;render();};

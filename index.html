@@ -75,6 +75,22 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .avt .a{position:absolute;border-radius:50%;object-fit:cover;object-position:50% 22%;background:radial-gradient(#5a3a22,#2a1a10)}
 .avt .f{position:absolute;max-width:none;pointer-events:none}
 .hprof{position:absolute;left:10px;top:10px;z-index:4;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.hpass{position:absolute;right:10px;top:10px;z-index:4;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.hpass img{width:56px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 4px #000a)}
+.hpass small{font:600 11px Fredoka;color:#fff;background:#1a0d06cc;border:1px solid var(--line);border-radius:8px;padding:1px 6px}
+.hpass .dot{position:absolute;top:0;right:2px}
+.bpHero{position:relative;border-radius:16px;overflow:hidden;border:3px solid #1a0d06;box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #1a0d06;margin-bottom:10px}
+.bpHero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.bpHero .tx{position:absolute;left:10px;top:8px;right:10px}.bpHero .gt{font-size:24px}.bpHero small{display:block;color:#fff;font-weight:600;text-shadow:0 1px 3px #000}
+.bpLv{display:flex;align-items:center;gap:10px}.bpLv b{font-family:"Lilita One";font-size:30px;color:#ffe680;min-width:44px;text-align:center}
+.bpRow{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;align-items:stretch;margin-bottom:6px}
+.bpRow>b{display:grid;place-items:center;font-family:"Lilita One";font-weight:400;font-size:18px;color:var(--mut);background:#1a0d06aa;border-radius:10px}
+.bpRow.ok>b{color:#ffe680;background:#5a3a1c}
+.bpC{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;border-radius:12px;background:#1a0d06aa;border:2px solid #4a3020;font-size:12px;font-weight:600;text-align:center;line-height:1.2;min-height:62px}
+.bpC.pr{background:linear-gradient(#3a2a10,#2a1a08);border-color:#8a6a20}
+.bpC.can{border-color:var(--gold);box-shadow:0 0 10px #ffc94a77;color:#fff;cursor:pointer}
+.bpC.got{opacity:.45}.bpC .ic{font-size:20px;line-height:1}.bpC img{width:30px;height:30px;object-fit:contain}
+.bpHead{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;text-align:center;font-weight:700;font-size:13px;margin-bottom:6px}
 .hprof small{font:600 11px Fredoka;color:#fff;background:#1a0d06cc;border:1px solid var(--line);border-radius:8px;padding:1px 6px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk li{grid-template-columns:30px 40px 1fr auto!important}
 .pfTop{display:flex;align-items:center;gap:16px}
@@ -83,7 +99,8 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .pc2{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;border-radius:14px;background:#1a0d06aa;border:2px solid #4a3020;font-size:12px;font-weight:600;color:var(--mut);position:relative}
 .pc2.on{border-color:var(--gold);background:#5a3a1c;color:#fff;box-shadow:0 0 10px #ffc94a55}
 .pc2.lock .avt{filter:grayscale(1) brightness(.55)}
-.pc2 em{font-style:normal;font-size:11px;color:#ffe680}
+.pc2 em{font-style:normal;font-size:11px;color:#ffe680;text-align:center;line-height:1.2}
+.pg.ar{grid-template-columns:repeat(3,1fr)}.pg.ar img{width:100%;aspect-ratio:9/13;object-fit:cover;border-radius:10px}.pc2.lock img{filter:grayscale(1) brightness(.55)}
 .rk li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;margin-bottom:5px;background:#1a0d06aa;border:1px solid #4a3020}
 .rk li b{font-family:"Lilita One";font-weight:400;font-size:18px;text-align:center;color:var(--mut)}
 .rk li:nth-child(1) b{color:#ffd23f}.rk li:nth-child(2) b{color:#d8dde6}.rk li:nth-child(3) b{color:#e0924a}
@@ -257,6 +274,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <div class="view on" id="vHome">
       <div class="home" id="home">
         <button class="hprof" id="hProf" aria-label="Tu perfil"></button>
+        <button class="hpass" id="hPass" aria-label="Pase de temporada"></button>
         <div class="hplate"><span class="gt" id="hT"></span><small id="hP"></small></div>
         <div class="trio" id="trio"></div>
         <div class="hbtns"><button class="btn" id="hFight"><img class="bi" src="ui/ico3.webp" alt="">¡A combatir!</button><button class="btn alt" id="hTeam"><img class="bi" src="ui/ico2.webp" alt="">Equipo</button></div>
@@ -270,6 +288,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <div class="view page" id="vRank"></div>
     <div class="view page" id="vAdm"></div>
     <div class="view page" id="vProf"></div>
+    <div class="view page" id="vPass"></div>
   </div>
   <nav id="nav" style="--n:6">
     <button class="on" data-v="vHome"><b><img src="ui/ico1.webp" alt=""></b>Inicio</button>
@@ -296,7 +315,7 @@ const gt=(e,t)=>{e.innerHTML=`<span class="gs">${esc(t)}</span><span class="gf" 
 const {LINES,EL,BASE,ROLE,SMUL,LMIN,LMAX,RAR,ITEM,IBON,PBON,ANY_I,ANY_P,EN_MAX,EN_MS,LEAGUE}=CORE;
 const COL={fire:'#ff6a2a',water:'#3fa9ff',plant:'#4fcf4a',elec:'#ffd23f',earth:'#c8873a',ice:'#7fdcff',light:'#ffe680',shadow:'#a64dff'};
 const STAGE=['Cría','Adulta','Forma final'],RCOL=['#b9c2cc','#4fe06a','#4a9bff','#c06bff','#ffa22e'];
-const imgOf=(l,s)=>`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
+const imgOf=(l,s)=>LINES[l].myth?`myth/${LINES[l].e}${s+1}.webp`:`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
 const itemImg=it=>`sets/${it.e}_${it.t}${it.r+1}.webp`;
 const itemName=it=>it.e==='any'?`${ITEM[it.t]} universal`:`${ITEM[it.t]} de ${EL[it.e]}`;
 const rarName=it=>it.e==='any'?'Universal':RAR[it.r];
@@ -347,7 +366,7 @@ async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(fl
 // recarga la partida oficial (por ejemplo, después de pagar con Stars)
 function sync(){if(!online)return Promise.resolve();Q.push({a:'__noop',args:[],res:()=>{},rej:()=>{}});return flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(online&&S)sync();});
-function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();
+function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();if(id==='vPass')renderPass();
   if(id==='vSant'||id==='vComb'){const f=v.querySelector('iframe');try{f&&f.contentWindow.onShow&&f.contentWindow.onShow();}catch(e){}}}
 function claimGems(tries=1){if(!online)return;const g0=S.gems;sync().then(()=>{if(S.gems===g0&&tries>1)setTimeout(()=>claimGems(tries-1),2000);else if(!$('vShop').hidden)renderShop();});}
 
@@ -408,17 +427,17 @@ function avatarHTML(av,fr,D){const f=FRM[fr]||FRM[0],k=Math.min(D*.37/f[4],D*1.3
 const myProf=()=>S.prof||{av:0,fr:0};
 let curV='vHome';
 // lo que se ve arriba a la derecha en cada modo
-const TBR={vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems'],vRank:['tro']};
+const TBR={vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
 function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
-  el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${S.coins.toLocaleString('es')}</span>`:x==='gems'?`<span>💎 ${S.gems.toLocaleString('es')}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');}
-const VNAME={vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
+  el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${S.coins.toLocaleString('es')}</span>`:x==='gems'?`<span>💎 ${S.gems.toLocaleString('es')}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');}
+const VNAME={vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
 function chrome(v){const home=v==='vHome';curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
-  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();
+  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -429,10 +448,12 @@ $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}c
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   const fNeed=f=>f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
-     <p>${L.i} Liga ${L.n} · 🏆 ${S.tro}</p><p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de 51 criaturas</p></div></div></div>
+     <p>${L.i} Liga ${L.n} · 🏆 ${S.tro}</p><p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>💎 ${a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
-   <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>`;
+   <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
+   <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}</em>`}</button>`;}).join('')}</div>
+   <div class="note">Tu arena se ve en todos tus combates.</div></div>`;
   gt($('pfN'),S.name||'Tú');}
 const ask=(m,fn)=>{if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)fn();});else if(confirm(m))fn();};
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
@@ -445,12 +466,42 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
     if(f.soon){toast(f.soon+': muy pronto');return;}
     if(f.lg){toast(`Llega a la liga ${LEAGUE[f.lg].n} para conseguirlo`);return;}
     if(S.gems<f.g){toast('No tienes gemas suficientes');return;}
-    ask(`¿Comprar el marco «${f.n}» por ${f.g} gemas?`,()=>{if(tryAct('buyFr',[i])!==false){toast('¡Marco nuevo!');renderProf();renderHome();}});}};
+    ask(`¿Comprar el marco «${f.n}» por ${f.g} gemas?`,()=>{if(tryAct('buyFr',[i])!==false){toast('¡Marco nuevo!');renderProf();renderHome();}});return;}
+  if(b.dataset.ar!=null){const i=+b.dataset.ar,a=CORE.ARENAS[i];
+    if(CORE.arOk(S,i)){if(tryAct('setArena',[i])!==false){toast(`Arena: ${a.n}`);renderProf();}return;}
+    if(S.gems<a.g){toast(a.lg?`Llega a la liga ${LEAGUE[a.lg].n} o consigue ${a.g} gemas`:'No tienes gemas suficientes');return;}
+    ask(`¿Comprar la arena «${a.n}» por ${a.g} gemas?`,()=>{if(tryAct('buyAr',[i])!==false){toast('¡Arena nueva!');renderProf();}});}};
 $('hProf').onclick=()=>show('vProf');
+
+// ---------- pase de batalla ----------
+function bpIcon(r){if(r.item)return'<img src="sets/light_orb5.webp" alt="">';if(r.av!=null)return`<img src="ui/av${r.av+1}.webp" alt="" style="border-radius:50%">`;if(r.fr!=null)return`<img src="ui/frame${r.fr+1}.webp" alt="">`;
+  if(r.ar!=null)return`<img src="bg/${CORE.ARENAS[r.ar].k}.webp" alt="" style="border-radius:4px;object-fit:cover">`;if(r.myth!=null)return`<img src="${imgOf(r.myth,0)}" alt="">`;if(r.ess)return'<img src="ui/it5.webp" alt="">';
+  return`<span class="ic">${r.gems?'💎':r.coins?'💰':r.frags?'🧩':r.cry?'🔷':r.en?'⚡':r.egg?'🥚':'🎁'}</span>`;}
+function bpClaimable(){const bp=CORE.bpInit(S,now()),L=CORE.bpLevel(bp);let n=0;for(let l=1;l<=L;l++){if(!bp.f.includes(l))n++;if(bp.prem&&!bp.p.includes(l))n++;}return n;}
+function renderPass(){const v=$('vPass'),bp=CORE.bpInit(S,now()),L=CORE.bpLevel(bp),into=bp.xp-L*CORE.BP_XP,max=L>=CORE.BP_LV;
+  const pi=PACKS.findIndex(p=>p.k==='pass'),pi10=PACKS.findIndex(p=>p.k==='pass10');
+  const cell=(l,pr)=>{const r=CORE.bpReward(l,pr),got=(pr?bp.p:bp.f).includes(l),can=l<=L&&!got&&(!pr||bp.prem);
+    return`<div class="bpC${pr?' pr':''}${can?' can':''}${got?' got':''}" ${can?`data-cl="${l}" data-pr="${pr?1:0}"`:''}>${bpIcon(r)}<span>${esc(r.t)}</span>${got?'<small>✓ Recogido</small>':pr&&!bp.prem?'<small>🔒 Premium</small>':''}</div>`;};
+  v.innerHTML=`<div class="bpHero"><img src="bg/pass1.webp" alt=""><div class="tx"><span class="gt" id="bpT"></span><small>Termina en ${fmt(CORE.bpEnd(now())-now())}</small></div></div>
+   <div class="card"><div class="bpLv"><b>${L}</b><div style="flex:1"><h3 style="margin:0">Nivel ${L} de ${CORE.BP_LV}</h3>${max?'<div class="note" style="text-align:left">¡Pase completado!</div>':`<div class="bar"><i style="width:${into/CORE.BP_XP*100}%"></i></div><div class="note" style="text-align:left">${into}/${CORE.BP_XP} puntos para el nivel ${L+1}</div>`}</div>
+     ${max?'':`<button class="btn alt" id="bpLvl" style="min-height:40px;font-size:13px;padding:0 10px" ${S.gems<CORE.BP_LVL_GEMS?'disabled':''}>+1 nivel<br>💎 ${CORE.BP_LVL_GEMS}</button>`}</div>
+     <div class="prob">Puntos: victoria ${CORE.BP_PTS.win} · derrota ${CORE.BP_PTS.loss} · expedición ${CORE.BP_PTS.exp} · misión diaria ${CORE.BP_PTS.task}.</div>
+     ${bp.prem?'<div class="note" style="color:#ffe680">⭐ Tienes la ruta premium de este mes</div>':`<div class="grid2" style="margin-top:8px"><button class="btn blue" data-pack="${pi}">⭐ ${PACKS[pi].s} Premium</button><button class="btn blue" data-pack="${pi10}">⭐ ${PACKS[pi10].s} Premium +10 niveles</button></div>
+     <div class="note">La ruta premium trae unas 1.000 gemas, objetos épicos y legendarios, el marco Fuego, la arena Glaciar y a <b>Solín</b>, la criatura mítica de esta temporada.</div>`}</div>
+   <div class="bpHead"><span></span><span>Gratis</span><span style="color:#ffe680">⭐ Premium</span></div>
+   ${Array.from({length:CORE.BP_LV},(_,i)=>i+1).map(l=>`<div class="bpRow${l<=L?' ok':''}"><b>${l}</b>${cell(l,false)}${cell(l,true)}</div>`).join('')}`;
+  gt($('bpT'),`Temporada ${CORE.bpSeason(now())}`);}
+$('vPass').onclick=e=>{const c=e.target.closest('[data-cl]');
+  if(c){if(c.dataset.busy)return;c.dataset.busy=1;G.act('bpClaim',[+c.dataset.cl,!!+c.dataset.pr]).then(r=>{const it=r.it!=null?G.item(r.it):null;if(it)reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'Premio del pase');else toast('🎁 '+r.t);renderPass();renderHome();})
+    .catch(er=>toast(er.message)).finally(()=>{delete c.dataset.busy;});return;}
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='bpLvl'){ask(`¿Subir un nivel del pase por ${CORE.BP_LVL_GEMS} gemas?`,()=>{if(tryAct('bpBuyLvl')!==false)renderPass();});return;}
+  if(b.dataset.pack!=null)buyPack(b);};
+$('hPass').onclick=()=>show('vPass');
 
 // ---------- tienda ----------
 const SHOP=[
- {k:'egg',n:'Huevo de criatura',d:'Una criatura nueva en fase Cría. Si ya tienes todas, da 40 fragmentos.',p:120,img:()=>imgOf(rnd(LINES.length),0),probs:'Cualquiera de las 17 líneas, misma probabilidad. Luz y Sombra incluidas.'},
+ {k:'egg',n:'Huevo de criatura',d:'Una criatura nueva en fase Cría. Si ya tienes todas, da 40 fragmentos.',p:120,img:()=>imgOf(CORE.NORMAL[rnd(CORE.NORMAL.length)],0),probs:'Cualquiera de las 17 criaturas normales, misma probabilidad (Luz y Sombra incluidas). Las míticas no salen en huevos.'},
  {k:'box',n:'Cofre de objetos',d:'Una runa, esfera o mascota de un elemento al azar.',p:50,img:()=>'sets/fire_orb3.webp',probs:'Común 60 % · Poco común 25 % · Raro 10 % · Épico 4 % · Legendario 1 %'},
  {k:'cry',n:'Cristal de evolución',d:'Necesario para llegar a forma final.',p:150,img:()=>'sets/ice_rune5.webp'},
  {k:'frag',n:'40 fragmentos',d:'Para evolucionar.',p:40,img:()=>'sets/light_orb2.webp'},
@@ -468,17 +519,22 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
      <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
     <div class="card deal"><div class="row"><img src="sets/light_orb5.webp" alt=""><div style="flex:1"><h3>Oferta del día: ${O.t}</h3><p>${O.d}</p><div class="tm">⏳ Termina en ${untilTomorrow()}</div></div></div>
      <button class="btn" style="width:100%" id="bOffer" ${oOk&&S.gems>=O.p?'':'disabled'}>${oOk?`💎 ${O.p}<span class="old">💎 ${O.was}</span>`:'Comprada hoy'}</button></div>
+    ${(()=>{const mi=PACKS.findIndex(p=>p.myth),left=CORE.MYTHS.filter(l=>!S.cr.some(c=>c.l===l));return mi>=0&&left.length?`<div class="card deal"><div class="row"><img src="${imgOf(left[0],2)}" alt=""><div style="flex:1"><h3>Pack mítico</h3><p>Una criatura mítica al azar que aún no tengas (con su definitiva única) y 300 gemas.</p></div></div>
+     <button class="btn blue" style="width:100%" data-pack="${mi}">⭐ ${PACKS[mi].s} Stars</button></div>`:''})()}
     ${stOk&&st>=0?`<div class="card deal"><span class="x2" style="transform:rotate(-4deg)">Solo una vez</span><div class="row"><img src="sets/fire_pet5.webp" alt=""><div style="flex:1"><h3>Pack de inicio</h3><p>300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico de tu elemento.</p></div></div>
      <button class="btn blue" style="width:100%" data-pack="${st}">⭐ ${PACKS[st].s} Stars</button></div>`:''}
     <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas. Hoy te quedan ${CORE.adsLeft(S,now(),'en')} de energía y ${CORE.adsLeft(S,now(),'coins')} de monedas.</p></div></div>
      <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>`;}
   else if(shTab==='ge'){
     body=`<div class="card"><h3>Gemas con Telegram Stars</h3><p>La primera compra de cada pack trae el <b>doble de gemas</b>.</p>
-     <div class="grid2">${PACKS.map((p,i)=>p.once?'':packBtn(i)).join('')}</div>
+     <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth?'':packBtn(i)).join('')}</div>
      <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;}
   else if(shTab==='co'){
-    const left=CORE.PITY-(S.pity||0);
-    body=SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
+    const left=CORE.PITY-(S.pity||0),E=S.ess||0;
+    body=`<div class="card deal"><div class="row"><img src="ui/it5.webp" alt=""><div style="flex:1"><h3>Altar mítico</h3><p>Junta ${CORE.ESS_CRAFT} esencias míticas y crea la mítica que quieras. Tienes <b>${E}</b>.</p>
+       <div class="bar"><i style="width:${Math.min(100,E/CORE.ESS_CRAFT*100)}%"></i></div></div></div>
+     <div class="pg">${CORE.MYTHS.map(l=>{const has=S.cr.some(c=>c.l===l);return`<button class="pc2${has?' on':E<CORE.ESS_CRAFT?' lock':''}" data-myth="${l}"><img src="${imgOf(l,0)}" alt="" style="width:52px;height:52px;object-fit:contain"><span>${LINES[l].n[0]}</span><em>${has?'Ya es tuya':EL[LINES[l].e]}</em></button>`;}).join('')}</div>
+     <div class="prob">Esencias: 2 en el cofre diario, 3 en el cofre de misiones y 1 de cada 5 victorias (de media).</div></div>`+SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
      <button class="btn" style="width:100%" data-buy="${x.k}" ${S.gems<x.p?'disabled':''}>💎 ${x.p}</button>${x.probs?`<div class="prob">${x.probs}</div>`:''}${x.k==='box'?`<div class="prob">🍀 Suerte garantizada: como mucho cada ${CORE.PITY} cofres sale uno épico o legendario. ${left<=1?'<b>¡El próximo es seguro!</b>':`Te faltan <b>${left}</b>.`}</div>`:''}</div>`).join('');}
   else{
     const L=CORE.market(S,now()),got=CORE.mkGot(S,now());
@@ -491,22 +547,28 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
 $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.busy)return;
   const busy=p=>{b.dataset.busy=1;return p.finally(()=>{delete b.dataset.busy;})};
   if(b.dataset.tab){shTab=b.dataset.tab;renderShop();return;}
+  if(b.dataset.myth!=null){const l=+b.dataset.myth;if(S.cr.some(c=>c.l===l)){toast('Ya la tienes: mírala en tu Equipo');return;}
+    if((S.ess||0)<CORE.ESS_CRAFT){toast(`Te faltan ${CORE.ESS_CRAFT-(S.ess||0)} esencias`);return;}
+    ask(`¿Crear a ${LINES[l].n[0]} con ${CORE.ESS_CRAFT} esencias míticas?`,()=>{if(tryAct('mythCraft',[l])!==false){reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Criatura mítica de '+EL[LINES[l].e],'Su definitiva: '+CORE.MSK[LINES[l].e].n);renderShop();}});return;}
   if(b.id==='bDaily'){busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}`);renderShop();}).catch(e=>toast(e.message));return;}
   if(b.id==='bOffer'){const O=CORE.offerToday(now());busy(G.act('offer')).then(r=>{if(r.it!=null){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),O.t);}else toast(`${O.t}: ${O.d}`);renderShop();}).catch(e=>toast(e.message));return;}
   if(b.id==='bMkR'){if(tryAct('mkRefresh')!==false){toast('Mercado renovado');renderShop();}return;}
   if(b.dataset.mk!=null){const r=tryAct('mkBuy',[+b.dataset.mk]);if(r!==false){if(typeof r==='number'){const it=G.item(r);toast(`${itemName(it)} ${RAR[it.r].toLowerCase()} comprado`);}else toast('¡Comprado!');renderShop();}return;}
   if(b.id==='bAdE'||b.id==='bAdC'){const k=b.id==='bAdE'?'en':'coins';if(!CORE.adsLeft(S,now(),k)){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}
     adFake(()=>{G.act('ad',[k]).then(t=>{toast(t);renderShop();}).catch(e=>toast(e.message));});return;}
-  if(b.dataset.pack&&online){const i=+b.dataset.pack;b.dataset.busy=1;
-    srv('/api/invoice',{pack:i}).then(j=>{if(!j.link)throw new Error(j.error||'No se pudo crear el pago');tg.openInvoice(j.link,st=>{if(st==='paid')claimGems(6);else if(st==='failed')toast('El pago no se completó');});})
-     .catch(e=>toast(e.message||'No se pudo conectar. Inténtalo otra vez.')).finally(()=>delete b.dataset.busy);return;}
-  if(b.dataset.pack){if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}const n=CORE.grantPack(S,+b.dataset.pack,Math.random);persist();hud();toast('(prueba) '+n);renderShop();return;}
+  if(b.dataset.pack!=null){buyPack(b);return;}
   const k=b.dataset.buy;if(!k)return;
   busy(G.act('buy',[k])).then(r=>{
     if(k==='egg'){if(r.all)toast('Ya las tienes todas: +40 fragmentos');else reveal(imgOf(r.l,0),COL[LINES[r.l].e],LINES[r.l].n[0],EL[LINES[r.l].e],'¡Nueva criatura en tu Santuario!');}
     else if(k==='box'){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),r.lucky?'🍀 ¡Suerte! Equípalo desde el Equipo':'Equípalo desde el Equipo');}
     else toast(k==='cry'?'+1 cristal de evolución':k==='frag'?'+40 fragmentos':'¡Energía llena!');
     renderShop();}).catch(e=>toast(e.message));};
+// compra con Telegram Stars (fuera de Telegram, modo de prueba gratis)
+function buyPack(b){const i=+b.dataset.pack;if(b.dataset.busy)return;
+  if(online){b.dataset.busy=1;srv('/api/invoice',{pack:i}).then(j=>{if(!j.link)throw new Error(j.error||'No se pudo crear el pago');tg.openInvoice(j.link,st=>{if(st==='paid')claimGems(6);else if(st==='failed')toast('El pago no se completó');});})
+     .catch(e=>toast(e.message||'No se pudo conectar. Inténtalo otra vez.')).finally(()=>delete b.dataset.busy);return;}
+  if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}
+  const n=CORE.grantPack(S,i,Math.random);persist();hud();toast('(prueba) '+n);refreshView();}
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
   let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
 G.reveal=(...a)=>reveal(...a);
@@ -532,7 +594,7 @@ const dayKey=()=>today();
 const expInit=()=>CORE.expInit(S),expAct=()=>CORE.expAct(S),expSlots=()=>CORE.expSlots(S),actIn=z=>CORE.actIn(S,z),spAct=()=>CORE.spAct(S);
 const mast=z=>CORE.mast(S,z),mastNeed=CORE.mastNeed,zoneReq=z=>CORE.zoneReq(S,z,now()),reqMet=(q,cs)=>CORE.reqMet(S,q,cs),spZone=()=>CORE.spZone(now()),spReq=()=>CORE.spReq(S);
 const groupGain=(z,h,cs,e)=>CORE.groupGain(S,z,h,cs,e),expLeft=x=>CORE.expLeft(x,now()),rushCost=x=>CORE.rushCost(x,now());
-const fmt=ms=>{const m=Math.ceil(ms/60e3),h=Math.floor(m/60);return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m} min`;};
+const fmt=ms=>{const m=Math.ceil(ms/60e3),h=Math.floor(m/60);if(h>=48)return `${Math.floor(h/24)} días`;return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m} min`;};
 let expTab='map',expPick=null,zSel=null;
 function renderExp(){expInit();const v=$('vExp'),n=expSlots(),busyN=expAct().filter(x=>!x.sp).length,sz=spZone(),spDone=S.exp.spDone===dayKey(),sp=spAct();
   dailyInit();const dd=S.exp.daily,dReady=dd.tasks.some(t=>t.done&&!t.got)||(dd.tasks.every(t=>t.got)&&!dd.chest);
@@ -628,7 +690,7 @@ function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1
   <div class="card"><div class="lg" style="--lc:${L.c}"><div class="medal">${L.i}</div><div style="flex:1"><h3>Liga ${L.n}</h3><p style="margin:0">${S.tro} trofeos · puesto ${pos+1}</p>
    ${nx?`<div class="bar"><i style="width:${Math.min(100,(S.tro-L.m)/(nx.m-L.m)*100)}%"></i></div><div class="note" style="text-align:left">${nx.m-S.tro} trofeos para ${nx.n}</div>`:'<div class="note" style="text-align:left">¡Máxima liga!</div>'}</div></div></div>
   <ol class="rk">${shown.map(x=>`<li class="${x.me?'me':''}"><b>${x.me?pos+1:list.indexOf(x)+1}</b>${avatarHTML(x.av|0,x.fr|0,38)}<span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
-  <div class="card" style="margin-top:12px"><h3>Tus números</h3><p style="margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de 51 criaturas</p></div>
+  <div class="card" style="margin-top:12px"><h3>Tus números</h3><p style="margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div>
   <div class="note">${real?'Ranking real de todos los jugadores.':'Ranking de prueba: los rivales reales llegan al conectar el servidor.'}</div>`;
   gt($('rkT'),'Ranking');}
 
@@ -677,7 +739,7 @@ $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(a==='goC'){show('vComb');return;}
   if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
   if(a==='reset'){const go=()=>{G.act('adm',['reset']).then(()=>{if(!online)store.set(S);setTimeout(()=>location.reload(),300);}).catch(e=>toast(e.message));};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
-  const msg={all:'51 criaturas: tienes las 17 líneas',max:'Todas en forma final, nivel 50',items:'120 objetos añadidos'}[a];
+  const msg={all:`Tienes las ${LINES.length} criaturas, míticas incluidas`,max:'Todas en forma final, nivel 50',items:'120 objetos añadidos'}[a];
   G.act('adm',[a]).then(()=>{if(msg)toast(msg);renderAdm();hud();}).catch(e=>toast(e.message));});
 $('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.target.value;renderAdm();}
   if(e.target.id==='admR')adm('level',admSel,+e.target.value);
@@ -687,7 +749,7 @@ $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textCo
 // ---------- inicio: el equipo de 3 en pose ----------
 function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
   gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
-  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${esc(S.name||'Tú')}</small>`;}
+  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${esc(S.name||'Tú')}</small>`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgOf(c.l,c.s)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
