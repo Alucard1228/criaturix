@@ -1,0 +1,414 @@
+// Criaturix · núcleo de reglas.
+// Este mismo archivo lo usan el juego (navegador) y el servidor (Cloudflare).
+// Todo lo que cambia la partida está aquí, para que el servidor pueda comprobarlo.
+// No usa Math.random ni Date.now: recibe ctx = {now, rnd, owner} para que el servidor decida el azar y la hora.
+var CORE = (function () {
+  'use strict';
+  // ---------- datos ----------
+  const LINES = [
+    { e: 'fire', b: 0, r: 'atk', n: ['Drakón', 'Pyrodrake', 'Infernyx'] }, { e: 'fire', b: 3, r: 'tank', n: ['Ignibug', 'Escarabrasa', 'Magmatitán'] }, { e: 'fire', b: 6, r: 'fast', n: ['Pyrito', 'Flamhawk', 'Fénixar'] },
+    { e: 'water', b: 0, r: 'bal', n: ['Tiburex', 'Marekor', 'Abyssor'] }, { e: 'water', b: 3, r: 'tank', n: ['Pulpín', 'Krakenor', 'Leviakraken'] }, { e: 'water', b: 6, r: 'atk', n: ['Ajolín', 'Mareaxol', 'Reyajolote'] },
+    { e: 'plant', b: 0, r: 'bal', n: ['Espinox', 'Thornvald', 'Sylvarok'] }, { e: 'plant', b: 3, r: 'tank', n: ['Hongui', 'Micelor', 'Reyhongo'] }, { e: 'plant', b: 6, r: 'atk', n: ['Pandi', 'Pandabú', 'Pandamaestro'] },
+    { e: 'elec', b: 0, r: 'fast', n: ['Voltcub', 'Tormentus', 'Fulgorex'] }, { e: 'elec', b: 3, r: 'atk', n: ['Kangú', 'Voltikanga', 'Truenoboxer'] },
+    { e: 'earth', b: 0, r: 'tank', n: ['Rocabú', 'Peñadón', 'Titanorr'] }, { e: 'earth', b: 3, r: 'bal', n: ['Tortuguí', 'Cristortuga', 'Gaiaroca'] },
+    { e: 'ice', b: 0, r: 'tank', n: ['Yetín', 'Gélidor', 'Glaciaxx'] }, { e: 'ice', b: 3, r: 'fast', n: ['Escarchi', 'Glaciwyrm', 'Frostdragón'] },
+    { e: 'light', b: 0, r: 'bal', n: ['Lumi', 'Solaris', 'Celestion'] }, { e: 'shadow', b: 0, r: 'fast', n: ['Umbrit', 'Nocturnix', 'Abyssar'] }];
+  const EL = { fire: 'Fuego', water: 'Agua', plant: 'Planta', elec: 'Rayo', earth: 'Tierra', ice: 'Hielo', light: 'Luz', shadow: 'Sombra' };
+  const ELS = Object.keys(EL);
+  const BASE = { fire: { hp: 120, atk: 30, def: 14, spd: 22 }, water: { hp: 150, atk: 22, def: 22, spd: 15 }, plant: { hp: 135, atk: 25, def: 18, spd: 19 }, elec: { hp: 115, atk: 28, def: 13, spd: 26 }, earth: { hp: 165, atk: 24, def: 26, spd: 11 }, ice: { hp: 140, atk: 26, def: 20, spd: 16 }, light: { hp: 130, atk: 25, def: 19, spd: 20 }, shadow: { hp: 118, atk: 29, def: 15, spd: 24 } };
+  const ROLE = { bal: { hp: 1, atk: 1, def: 1, spd: 1 }, atk: { hp: .95, atk: 1.12, def: .95, spd: 1 }, tank: { hp: 1.15, atk: .92, def: 1.15, spd: .9 }, fast: { hp: .92, atk: 1.02, def: .92, spd: 1.15 } };
+  const SMUL = [1, 1.7, 2.6], LMIN = [1, 15, 30], LMAX = [15, 30, 50];
+  const RAR = ['Común', 'Poco común', 'Raro', 'Épico', 'Legendario'];
+  const ITEM = { rune: 'Runa', orb: 'Esfera', pet: 'Mascota' }, TYPES = ['rune', 'orb', 'pet'];
+  const IBON = [.04, .08, .13, .19, .27], PBON = [.03, .06, .09, .13, .18], ANY_I = .02, ANY_P = .015;
+  const CAP = [10, 20, 30, 40, 50];
+  const EN_MAX = 5, EN_MS = 2 * 3600e3;
+  const LEAGUE = [{ n: 'Bronce', m: 0, c: '#c87a3a', i: '🥉' }, { n: 'Plata', m: 300, c: '#c8d0da', i: '🥈' }, { n: 'Oro', m: 800, c: '#ffd23f', i: '🥇' }, { n: 'Diamante', m: 1600, c: '#7fdcff', i: '💠' }, { n: 'Leyenda', m: 3000, c: '#c06bff', i: '👑' }];
+  const PRICE = { egg: 120, box: 50, cry: 150, frag: 40, en: 20 };
+  const PACKS = [{ g: 100, s: 50 }, { g: 550, s: 250 }, { g: 1200, s: 500 }];
+  // anuncios recompensados: máximo por día
+  const ADS = { en: 5, coins: 10, exp: 6 };
+  const ZONES = { fire: 'Volcán Rugiente', water: 'Cueva Marina', plant: 'Bosque Susurrante', elec: 'Torre de la Tormenta', earth: 'Minas de Cristal', ice: 'Picos Helados', light: 'Templo del Alba', shadow: 'Ruinas Sombrías' };
+  const DURS = [2, 4, 6], SMB = [1, 1.25, 1.5], MAST_MAX = 10;
+  const TASKS = [{ k: 'win', n: 3, t: 'Gana 3 combates' }, { k: 'fight', n: 5, t: 'Juega 5 combates' }, { k: 'expSend', n: 2, t: 'Manda 2 expediciones' }, { k: 'expClaim', n: 2, t: 'Recoge 2 expediciones' }, { k: 'lvl', n: 3, t: 'Sube 3 niveles a tus criaturas' }, { k: 'chest', n: 1, t: 'Abre el cofre diario' }, { k: 'win', n: 5, t: 'Gana 5 combates' }, { k: 'item', n: 1, t: 'Evoluciona o vende un objeto' }];
+  const FOES = ['Kaito_99', 'LunaMaster', 'Rex del Norte', 'SombraZ', 'Mika_Pro', 'ElDragón77'];
+  const STORY_N = 3;
+
+  // rueda de elementos y poderes
+  const BEATS = { fire: ['ice', 'plant'], ice: ['plant', 'earth'], plant: ['earth', 'water'], earth: ['water', 'elec'], water: ['elec', 'fire'], elec: ['fire', 'ice'], light: ['shadow'], shadow: ['light'] };
+  const SK = {
+    fire: [{ n: 'Garra ígnea', d: 'Golpe de fuego a un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Llamarada', d: 'Gran daño y quema 2 turnos.', t: 'one', p: 1.6, cd: 2, fx: 'burn' },
+      { n: 'Erupción', d: 'Un volcán lanza lava sobre todos los rivales.', t: 'all', p: 1.15, cd: 4 },
+      { n: 'Furia del Rey Dragón', d: 'Lluvia de cristales de magma: daño enorme a todos y los quema.', t: 'all', p: 1.8, cd: 5, fx: 'burn' }],
+    water: [{ n: 'Mordisco', d: 'Mordisco a un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Muro de agua', d: 'Escudo para todo tu equipo.', t: 'shieldAll', p: .22, cd: 3 },
+      { n: 'Tsunami', d: 'Una ola gigante daña a todos y cura un poco a tu equipo.', t: 'all', p: .95, cd: 4, heal: .12 },
+      { n: 'Abismo Eterno', d: 'Un remolino abisal arrasa a los rivales y protege a tu equipo.', t: 'all', p: 1.5, cd: 5, shield: .25 }],
+    plant: [{ n: 'Latigazo', d: 'Látigo de lianas a un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Espinas venenosas', d: 'Daño y veneno 3 turnos.', t: 'one', p: 1.2, cd: 2, fx: 'poison' },
+      { n: 'Floración', d: 'Brota una flor sobre cada aliado y lo cura mucho.', t: 'healAll', p: .3, cd: 4 },
+      { n: 'Juicio del Bosque', d: 'Raíces de espinas brotan bajo los rivales: daño, veneno y curación.', t: 'all', p: 1.4, cd: 5, fx: 'poison', heal: .15 }],
+    elec: [{ n: 'Zarpazo eléctrico', d: 'Zarpazo cargado de chispas a un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Descarga', d: 'Un rayo cae sobre un rival y lo aturde: pierde su próximo turno.', t: 'one', p: 1.3, cd: 3, fx: 'stun' },
+      { n: 'Cadena de rayos', d: 'Un rayo salta de rival en rival.', t: 'all', p: 1.05, cd: 4 },
+      { n: 'Juicio del Trueno', d: 'Una tormenta descarga rayos sobre todos: daño enorme y puede aturdirlos.', t: 'all', p: 1.6, cd: 5, fx: 'stun', ch: .5 }],
+    earth: [{ n: 'Embestida', d: 'Carga con todo su peso contra un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Muro de roca', d: 'Levanta un muro: escudo grande para sí mismo.', t: 'self', p: .45, cd: 3 },
+      { n: 'Terremoto', d: 'La tierra se abre bajo todos los rivales.', t: 'all', p: 1.1, cd: 4 },
+      { n: 'Furia del Titán', d: 'Puños de roca salen del suelo: daño masivo y escudo para tu equipo.', t: 'all', p: 1.55, cd: 5, shield: .2 }],
+    ice: [{ n: 'Mordisco helado', d: 'Mordisco de hielo a un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Fragmento de hielo', d: 'Daño y lo ralentiza: actuará el último.', t: 'one', p: 1.3, cd: 2, fx: 'slow' },
+      { n: 'Ventisca', d: 'Un tornado de nieve daña y ralentiza a todos.', t: 'all', p: 1, cd: 4, fx: 'slow' },
+      { n: 'Cero Absoluto', d: 'Congela a todos los rivales: pierden su próximo turno.', t: 'all', p: 1.2, cd: 5, fx: 'stun', ch: 1 }],
+    light: [{ n: 'Golpe radiante', d: 'Puñetazo de luz a un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Rayo sagrado', d: 'Un haz de luz cae del cielo. Muy fuerte contra Sombra.', t: 'one', p: 1.5, cd: 2 },
+      { n: 'Bendición', d: 'Cura a tu equipo y le quita quemaduras, venenos y maldiciones.', t: 'healAll', p: .22, cd: 4, cleanse: 1 },
+      { n: 'Amanecer Celestial', d: 'Un sol alado arrasa a los rivales y cura mucho a tu equipo.', t: 'all', p: 1.3, cd: 5, heal: .25 }],
+    shadow: [{ n: 'Garra sombría', d: 'Zarpazo de sombra a un rival.', t: 'one', p: 1, cd: 0 },
+      { n: 'Maldición', d: 'Daño y lo maldice: recibe un 30% más de daño 2 turnos.', t: 'one', p: 1.1, cd: 3, fx: 'curse' },
+      { n: 'Drenaje', d: 'Roba la vida de un rival y se cura.', t: 'one', p: 1.45, cd: 4, drain: .6 },
+      { n: 'Eclipse', d: 'La luz se apaga: daño a todos los rivales y roba su vida.', t: 'all', p: 1.4, cd: 5, drain: .35 }]
+  };
+  const UNLOCK = 20, MAX_ROUNDS = 60;
+
+  // ---------- utilidades ----------
+  function E(msg) { const e = new Error(msg); e.game = true; return e; }
+  const day = now => new Date(now).toISOString().slice(0, 10);
+  const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
+  const rint = (n, rnd) => Math.floor(rnd() * n);
+  function seedR(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507), h = Math.imul(h ^ (h >>> 13), 3266489909), (h ^= h >>> 16) >>> 0) / 4294967296); }
+  // generador con semilla para el combate (mismo resultado en el juego y en el servidor)
+  function mulberry(a) { a = a >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function randRarity(rnd, w) { w = w || [60, 25, 10, 4, 1]; let x = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { if ((x -= w[i]) < 0) return i; } return 0; }
+
+  // ---------- partida ----------
+  function fresh(now) { return { v: 1, coins: 300, gems: 60, crystals: 0, frags: 10, tro: 0, en: EN_MAX, enTs: now, cr: [], items: [], team: [], nid: 1, daily: '', streak: 0, wins: 0, games: 0, name: '', exp: null }; }
+  const cr = (S, id) => S.cr.find(c => c.i === id);
+  const item = (S, id) => id == null ? undefined : S.items.find(x => x.i === id);
+  function itemBonus(it) { if (!it) return 0; const lv = it.lv || 1; if (it.e === 'any') return it.t === 'pet' ? ANY_P : ANY_I; return it.t === 'pet' ? PBON[it.r] + .0015 * (lv - 1) : IBON[it.r] + .002 * (lv - 1); }
+  function stats(S, c) {
+    const L = LINES[c.l], b = BASE[L.e], r = ROLE[L.r], m = SMUL[c.s] * (1 + (c.v - LMIN[c.s]) * .035);
+    const eq = c.eq || {}, ka = 1 + itemBonus(item(S, eq.rune)), kd = 1 + itemBonus(item(S, eq.orb)), ks = 1 + itemBonus(item(S, eq.pet));
+    return { hp: Math.round(b.hp * r.hp * m * kd), atk: Math.round(b.atk * r.atk * m * ka), def: Math.round(b.def * r.def * m * kd), spd: Math.round(b.spd * r.spd * m * ks) };
+  }
+  function power(S, c) { const s = stats(S, c); return Math.round(s.hp * .6 + s.atk * 4 + s.def * 3 + s.spd * 2.5); }
+  function league(S, t) { t = t ?? S.tro; let i = 0; LEAGUE.forEach((L, j) => { if (t >= L.m) i = j; }); return i; }
+  function energy(S, now) { if (S.en < EN_MAX) { const g = Math.floor((now - S.enTs) / EN_MS); if (g > 0) { S.en = Math.min(EN_MAX, S.en + g); S.enTs = S.en >= EN_MAX ? now : S.enTs + g * EN_MS; } } else S.enTs = now; return S.en; }
+  const mem = x => x.cids || (x.cid != null ? [x.cid] : []);
+  const busy = (S, id) => !!(S.exp && (S.exp.act || []).some(x => x && mem(x).includes(id)));
+  function addItem(S, t, e, r) { const it = { i: S.nid++, t, e, r }; S.items.push(it); return it; }
+  function addCreature(S, l, s, v) { const c = { i: S.nid++, l, s: s || 0, v: v || 1, eq: {} }; S.cr.push(c); return c; }
+  const lvlCost = c => 30 + c.v * 20;
+  const evoReq = c => c.s === 0 ? { v: 15, frags: 40, coins: 500, crystals: 0 } : c.s === 1 ? { v: 30, frags: 120, coins: 1500, crystals: 1 } : null;
+  const canLevel = (S, c) => c.v < LMAX[c.s] && S.coins >= lvlCost(c);
+  function canEvolve(S, c) { const q = evoReq(c); return !!q && c.v >= q.v && S.frags >= q.frags && S.coins >= q.coins && S.crystals >= q.crystals; }
+  const itNeed = it => 20 + 10 * (it.lv || 1);
+  function addXp(it, x) { if (!it || it.e === 'any') return 0; it.lv = it.lv || 1; const cap = CAP[it.r]; if (it.lv >= cap) { it.xp = 0; return 0; } it.xp = (it.xp || 0) + x; let up = 0; while (it.lv < cap && it.xp >= itNeed(it)) { it.xp -= itNeed(it); it.lv++; up++; } if (it.lv >= cap) it.xp = 0; return up; }
+  const evoCost = it => [300, 800, 2000, 5000][it.r];
+  const copies = (S, it) => S.items.filter(x => x.i !== it.i && x.t === it.t && x.e === it.e && x.r === it.r);
+  function itemEvo(S, it) { if (!it || it.e === 'any' || it.r >= 4) return null; const cps = copies(S, it).length, atCap = (it.lv || 1) >= CAP[it.r], need = atCap ? 1 : 2, cost = evoCost(it); return { need, have: cps, cost, atCap, ok: cps >= need && S.coins >= cost }; }
+  function sellPrice(it) { if (!it) return 0; if (it.e === 'any') return 15; return [25, 70, 200, 550, 1500][it.r] + 5 * ((it.lv || 1) - 1); }
+  const unequipAll = (S, it) => S.cr.forEach(c => { if (c.eq && c.eq[it.t] === it.i) delete c.eq[it.t]; });
+
+  // ---------- expediciones ----------
+  function expInit(S) { if (!S.exp) S.exp = {}; const e = S.exp; if (!e.act) { e.act = (e.slots || []).filter(Boolean).map(x => ({ ...x })); delete e.slots; delete e.zones; } e.mast = e.mast || {}; e.daily = e.daily || null; e.spDone = e.spDone || ''; }
+  const expAct = S => (S.exp && S.exp.act) || [];
+  const expSlots = S => league(S) >= 1 ? 3 : 2;
+  const actIn = (S, z) => expAct(S).find(x => x.z === z && !x.sp);
+  const spAct = S => expAct(S).find(x => x.sp);
+  const mast = (S, z) => (S.exp && S.exp.mast[z]) || { lv: 1, xp: 0 };
+  const mastNeed = lv => 10 * lv;
+  function addMast(S, z, x) { const m = S.exp.mast[z] || (S.exp.mast[z] = { lv: 1, xp: 0 }); if (m.lv >= MAST_MAX) return 0; m.xp += x; let up = 0; while (m.lv < MAST_MAX && m.xp >= mastNeed(m.lv)) { m.xp -= mastNeed(m.lv); m.lv++; up++; } if (m.lv >= MAST_MAX) m.xp = 0; return up; }
+  const avgPow = S => S.cr.length ? S.cr.reduce((m, c) => m + power(S, c), 0) / S.cr.length : 300;
+  function zoneReq(S, z, now) {
+    const r = seedR(day(now) + z); if (r() < .5) return null; const t = r();
+    if (t < .4) return { k: 'el', e: z, n: 2, txt: `Lleva al menos 2 criaturas de ${EL[z]}` };
+    if (t < .75) { const p = Math.round(avgPow(S) * 2 / 50) * 50; return { k: 'pow', p, txt: `Poder del grupo de ${p.toLocaleString('es')} o más` }; }
+    return { k: 'fin', txt: 'Lleva una criatura en forma final' };
+  }
+  function reqMet(S, q, cs) { if (!q) return false; if (q.k === 'el') return cs.filter(c => LINES[c.l].e === q.e).length >= q.n; if (q.k === 'pow') return cs.reduce((m, c) => m + power(S, c), 0) >= q.p; if (q.k === 'fin') return cs.some(c => c.s === 2); return false; }
+  function spZone(now) { const r = seedR('sp' + day(now)); return ELS[Math.floor(r() * ELS.length)]; }
+  const spReq = S => Math.round(avgPow(S) * 2.4 / 50) * 50;
+  function expGain(z, h, c) { const L = LINES[c.l], m = SMB[c.s] * (1 + c.v / 100) * (L.e === z ? 1.3 : 1); return { coins: Math.round(55 * h * m), frags: Math.round(1.5 * h * m) }; }
+  function groupGain(S, z, h, cs, extra) { const n = cs.length; if (!n) return { coins: 0, frags: 0 }; const k = [1, 1.45, 1.9][n - 1] / n * (1 + .05 * (mast(S, z).lv - 1)) * (extra || 1); let c0 = 0, f0 = 0; cs.forEach(c => { const g = expGain(z, h, c); c0 += g.coins; f0 += g.frags; }); return { coins: Math.round(c0 * k), frags: Math.round(f0 * k) }; }
+  const expLeft = (x, now) => Math.max(0, x.start + x.h * 3600e3 - now);
+  const rushCost = (x, now) => Math.max(3, Math.ceil(expLeft(x, now) / 60e3 / 12) * (x.sp ? 2 : 1));
+  const findExp = (S, key) => key === 'sp' ? spAct(S) : actIn(S, key);
+
+  // ---------- misiones diarias ----------
+  function dailyInit(S, now) {
+    expInit(S); const d = day(now);
+    if (!S.exp.daily || S.exp.daily.day !== d) {
+      const r = seedR('d' + d + (S.name || '')), pool = [...TASKS], tasks = [], seen = new Set();
+      while (tasks.length < 3) { const t = pool[Math.floor(r() * pool.length)]; if (seen.has(t.k)) continue; seen.add(t.k); tasks.push({ k: t.k, n: t.n, t: t.t, p: 0, done: false, got: false }); }
+      S.exp.daily = { day: d, tasks, chest: false };
+    }
+  }
+  function track(S, now, k, n) { dailyInit(S, now); S.exp.daily.tasks.forEach(t => { if (t.k === k && !t.done) { t.p = Math.min(t.n, t.p + (n || 1)); if (t.p >= t.n) t.done = true; } }); }
+  function adUse(S, now, k) { const d = day(now); if (!S.ads || S.ads.d !== d) S.ads = { d, en: 0, coins: 0, exp: 0 }; if (S.ads[k] >= ADS[k]) throw E('Has visto todos los anuncios de hoy. Vuelve mañana.'); S.ads[k]++; }
+  const adsLeft = (S, now, k) => (!S.ads || S.ads.d !== day(now)) ? ADS[k] : Math.max(0, ADS[k] - S.ads[k]);
+
+  // ---------- combate ----------
+  const mult = (a, t) => BEATS[a.k].includes(t.k) ? 1.5 : BEATS[t.k].includes(a.k) ? .75 : 1;
+  const est = (a, t, p) => a.atk * p * (60 / (60 + t.def)) * mult(a, t) * (t.curse ? 1.3 : 1);
+  const unlocked = (u, j) => j < 2 || (j === 2 && u.lvl >= UNLOCK) || (j === 3 && u.s === 2);
+  function fightTeam(S) { let t = S.team.map(i => cr(S, i)).filter(c => c && !busy(S, c.i)); if (!t.length) t = S.cr.filter(c => !busy(S, c.i)).slice(0, 3); return t; }
+  // firma del equipo: si cambia el equipo o su equipamiento, el rival se vuelve a sortear
+  function teamSig(S) { return fightTeam(S).map(c => [c.i, c.s, c.v, (c.eq || {}).rune, (c.eq || {}).orb, (c.eq || {}).pet].join('.')).join('|'); }
+  function genFoe(S, rnd) {
+    const my = fightTeam(S), n = my.length || 1, avS = Math.round(my.reduce((m, x) => m + x.s, 0) / n), avV = my.reduce((m, x) => m + x.v, 0) / n, lg = league(S);
+    const idx = LINES.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = rint(i + 1, rnd);[idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const used = new Set(), team = [];
+    for (const l of idx) {
+      if (team.length === 3) break; if (used.has(LINES[l].e)) continue; used.add(LINES[l].e);
+      const s = Math.max(0, Math.min(2, avS + (rnd() < .15 ? (rnd() < .5 ? -1 : 1) : 0)));
+      const v = Math.max(LMIN[s], Math.min(LMAX[s], Math.round((s === avS ? avV : LMAX[s] - 2) + (rnd() * 4 - 2) + lg)));
+      team.push({ l, s, v, eq: {} });
+    }
+    return { name: pick(FOES, rnd), team };
+  }
+  // Motor de combate: mismo resultado en el juego y en el servidor con la misma semilla y las mismas decisiones
+  function Battle(S, myCs, foeTeam, seed) {
+    const rnd = mulberry(seed), B = this; B.rnd = rnd; B.round = 1; B.order = null; B.oi = 0; B.done = false; B.win = null;
+    const mk = (c, side, i) => { const L = LINES[c.l], st = stats(S, c); return { k: L.e, l: c.l, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0 }; };
+    B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
+  }
+  Battle.prototype.alive = function (side) { return this.units.filter(u => u.side === side && u.hp > 0); };
+  Battle.prototype.check = function () { const me = this.alive('me').length, fo = this.alive('foe').length; if (me && fo) return false; this.done = true; this.win = !!me; return true; };
+  Battle.prototype.ko = function (t) { if (t.hp <= 0 && !t.ko) { t.ko = true; t.burn = t.poison = t.shield = t.stun = t.slow = t.curse = 0; return true; } return false; };
+  // empieza el turno del siguiente: daño por estados y aturdimiento. Devuelve qué ha pasado.
+  Battle.prototype.next = function () {
+    if (this.done) return null;
+    for (;;) {
+      if (!this.order || this.oi >= this.order.length) {
+        if (this.order) this.round++;
+        if (this.round > MAX_ROUNDS) { this.done = true; this.win = false; return null; }
+        this.order = this.units.filter(u => u.hp > 0).sort((a, b) => b.spd * (b.slow ? .01 : 1) - a.spd * (a.slow ? .01 : 1)); this.oi = 0;
+        this.newRound = true;
+      }
+      const u = this.order[this.oi++]; if (u.hp <= 0) continue;
+      const ev = { u, round: this.round, newRound: !!this.newRound }; this.newRound = false;
+      let d = 0, why = '';
+      if (u.burn) { d += Math.round(u.max * .08); u.burn--; why = 'quemadura'; }
+      if (u.poison) { d += Math.round(u.max * .06); u.poison--; why = why ? 'quemadura y veneno' : 'veneno'; }
+      if (u.curse) u.curse--; if (u.slow) u.slow--;
+      if (d) { u.hp = Math.max(0, u.hp - d); ev.dot = { d, why, hp: u.hp }; if (this.ko(u)) { ev.ko = true; ev.over = this.check(); return ev; } }
+      if (u.stun) { const fz = u.frz; u.stun = 0; u.frz = false; u.cd = u.cd.map(c => Math.max(0, c - 1)); ev.stun = { fz }; return ev; }
+      ev.act = true; return ev;
+    }
+  };
+  // decisión válida: si no lo es, decide la IA
+  Battle.prototype.valid = function (u, j, ti) {
+    if (!(j >= 0 && j < 4) || u.cd[j] || !unlocked(u, j)) return null;
+    const s = SK[u.k][j]; if (s.t !== 'one') return { j, t: null };
+    const t = this.units[ti]; if (!t || t.side === u.side || t.hp <= 0) return null; return { j, t };
+  };
+  Battle.prototype.ai = function (a) {
+    const foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
+    let best = { v: -1 };
+    const fxv = (s, t, d) => { if (t.hp <= d) return 0; if (s.fx === 'burn') return t.max * .08 * 2; if (s.fx === 'poison') return t.max * .06 * 3; if (s.fx === 'stun') return t.stun ? 0 : t.atk * 1.4 * (s.ch ?? 1); if (s.fx === 'slow') return t.slow ? 0 : t.spd * .5; if (s.fx === 'curse') return t.curse ? 0 : t.max * .12; return 0; };
+    SK[a.k].forEach((s, j) => {
+      if (a.cd[j] || !unlocked(a, j)) return;
+      if (s.t === 'one') foes.forEach(t => { const d = est(a, t, s.p); let v = Math.min(d, t.hp + t.shield); if (d >= t.hp + t.shield) v += 60 + t.atk; v += fxv(s, t, d); if (s.drain) v += Math.min(d * s.drain, a.max - a.hp) * .8; v += (1 - t.hp / t.max) * 10; if (v > best.v) best = { v, j, t }; });
+      if (s.t === 'all') { let v = 0, tot = 0; foes.forEach(t => { const d = est(a, t, s.p); tot += Math.min(d, t.hp); v += Math.min(d, t.hp) + (d >= t.hp ? 40 : 0) + fxv(s, t, d); }); if (s.shield) v += a.max * s.shield * allies.length * .5; if (s.heal) allies.forEach(u => v += Math.min(u.max * s.heal, u.max - u.hp) * .8); if (s.drain) v += Math.min(tot * s.drain, a.max - a.hp) * .8; if (v > best.v) best = { v, j, t: null }; }
+      if (s.t === 'healAll') { let v = 0; allies.forEach(u => { v += Math.min(u.max * s.p, u.max - u.hp) * (u.hp / u.max < .4 ? 1.6 : 1); if (s.cleanse) v += (u.burn || u.poison ? u.max * .12 : 0) + (u.curse ? u.max * .1 : 0) + (u.slow ? 10 : 0); }); if (v > best.v) best = { v, j, t: null }; }
+      if (s.t === 'self') { const v = a.max * s.p * (.25 + (1 - a.hp / a.max) * 1.3) * (a.shield ? .25 : 1); if (v > best.v) best = { v, j, t: null }; }
+      if (s.t === 'shieldAll') { const hurt = allies.reduce((m, u) => m + (1 - u.hp / u.max), 0) / allies.length; const v = a.max * s.p * allies.length * (.35 + hurt) * (allies.some(u => u.shield) ? .3 : 1); if (v > best.v) best = { v, j, t: null }; }
+    });
+    const j = best.j ?? 0, s = SK[a.k][j];
+    return { j, t: s.t === 'one' ? (best.t || foes[0]) : null };
+  };
+  // usa un poder. Devuelve todo lo que ha pasado para poder animarlo.
+  Battle.prototype.use = function (a, j, t) {
+    const rnd = this.rnd, s = SK[a.k][j], foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
+    a.cd = a.cd.map((c, i) => i === j ? s.cd : Math.max(0, c - 1));
+    const R = { a, j, s, t, hits: [], heals: [], shields: [], fx: [], kos: [] };
+    const hit = (t, p) => { const m = mult(a, t), crit = rnd() < .12; let d = Math.max(1, Math.round(est(a, t, p) * (crit ? 1.5 : 1) * (.9 + rnd() * .2))); let abs = 0; if (t.shield) { abs = Math.min(t.shield, d); t.shield -= abs; d -= abs; } t.hp = Math.max(0, t.hp - d); const h = { t, d, crit, m, abs, hp: t.hp }; R.hits.push(h); return h; };
+    const heal = (u, v) => { const real = Math.min(v, u.max - u.hp); u.hp += real; R.heals.push({ u, v: real, hp: u.hp }); };
+    const fx = (t, f, frz) => { if (f === 'stun') { t.stun = 1; t.frz = !!frz; } else if (f === 'slow') t.slow = 2; else if (f === 'curse') t.curse = 2; if (f === 'stun' || f === 'slow' || f === 'curse') R.fx.push({ t, f, frz: !!frz }); };
+    if (s.t === 'one') {
+      const r = hit(t, s.p);
+      if (s.fx === 'burn') t.burn = 2; if (s.fx === 'poison') t.poison = 3;
+      if (t.hp > 0) fx(t, s.fx);
+      if (s.drain) heal(a, Math.round(r.d * s.drain));
+      if (this.ko(t)) R.kos.push(t);
+    } else if (s.t === 'all') {
+      const tot = foes.map(f => { const r = hit(f, s.p).d; if (s.fx === 'burn') f.burn = 2; if (s.fx === 'poison') f.poison = 3; if (f.hp > 0 && rnd() < (s.ch ?? 1)) fx(f, s.fx, a.k === 'ice'); return r; });
+      if (s.drain) heal(a, Math.round(tot.reduce((m, x) => m + x, 0) * s.drain));
+      if (s.shield) { const v = Math.round(a.max * s.shield); allies.forEach(u => { u.shield = Math.max(u.shield, v); R.shields.push({ u, v }); }); }
+      if (s.heal) allies.forEach(u => heal(u, Math.round(u.max * s.heal)));
+      foes.forEach(f => { if (this.ko(f)) R.kos.push(f); });
+    } else if (s.t === 'self') { const v = Math.round(a.max * s.p); a.shield = Math.max(a.shield, v); R.shields.push({ u: a, v }); }
+    else if (s.t === 'healAll') { allies.forEach(u => { if (s.cleanse) { u.burn = u.poison = u.curse = u.slow = u.stun = 0; } heal(u, Math.round(u.max * s.p)); }); }
+    else if (s.t === 'shieldAll') { const v = Math.round(a.max * s.p); allies.forEach(u => { u.shield = Math.max(u.shield, v); R.shields.push({ u, v }); }); }
+    R.over = this.check();
+    return R;
+  };
+  // repite un combate entero con las decisiones del jugador (lo usa el servidor para comprobar el resultado)
+  function simulate(S, myCs, foeTeam, seed, choices) {
+    const B = new Battle(S, myCs, foeTeam, seed); let ci = 0;
+    for (let guard = 0; guard < 5000 && !B.done; guard++) {
+      const ev = B.next(); if (!ev) break; if (!ev.act) continue;
+      const u = ev.u; let c = null;
+      if (u.side === 'me' && choices && ci < choices.length) { const ch = choices[ci++] || {}; c = B.valid(u, +ch.j, +ch.t); }
+      if (!c) c = B.ai(u);
+      B.use(u, c.j, c.t);
+    }
+    if (!B.done) { B.done = true; B.win = false; }
+    return B.win;
+  }
+
+  // ---------- premios de combate ----------
+  function reward(S, win, ctx) {
+    const rnd = ctx.rnd, now = ctx.now; S.games++; track(S, now, 'fight'); if (win) track(S, now, 'win');
+    const out = []; const lg = league(S);
+    { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
+    if (win) {
+      S.wins++; const t = 18 + rint(5, rnd), c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.tro += t; S.coins += c; S.frags += f; out.push(`+${t} trofeos`, `+${c} monedas`, `+${f} fragmentos`);
+      if (rnd() < .5) { S.gems += 2; out.push('+2 gemas'); }
+      if (rnd() < .35) { const any = rnd() < .5, it = addItem(S, pick(TYPES, rnd), any ? 'any' : pick(ELS, rnd), any ? 0 : randRarity(rnd, [70, 24, 5, 1, 0])); out.push(any ? `${ITEM[it.t]} universal` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
+      if (rnd() < .04) { S.crystals++; out.push('+1 cristal de evolución'); }
+    } else { const t = Math.min(S.tro, 13 + rint(5, rnd)); S.tro -= t; S.coins += 20; S.frags += 1; out.push(`−${t} trofeos`, '+20 monedas', '+1 fragmento'); }
+    return out;
+  }
+
+  // ---------- acciones (lo único que puede cambiar la partida) ----------
+  // RANDOM: necesitan el azar del servidor. El resto el juego las aplica al momento y el servidor las repite.
+  const RANDOM = { starter: 1, daily: 1, buy: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
+  const A = {
+    starter(S, [l], ctx) {
+      if (S.cr.length) throw E('Ya tienes criaturas'); if (![0, 3, 6].includes(l)) throw E('Criatura no válida');
+      const rnd = ctx.rnd, a = addCreature(S, l, 0, 5);
+      const others = LINES.map((_, i) => i).filter(i => LINES[i].e !== LINES[l].e && LINES[i].e !== 'light' && LINES[i].e !== 'shadow');
+      for (let i = others.length - 1; i > 0; i--) { const j = rint(i + 1, rnd);[others[i], others[j]] = [others[j], others[i]]; }
+      const g1 = others[0], g2 = others.find(i => LINES[i].e !== LINES[g1].e);
+      const b1 = addCreature(S, g1, 0, 3), b2 = addCreature(S, g2, 0, 3);
+      const it = addItem(S, 'pet', LINES[l].e, 0); a.eq = { pet: it.i }; addItem(S, 'rune', LINES[l].e, 0);
+      const u1 = addItem(S, 'rune', 'any', 0), u2 = addItem(S, 'orb', 'any', 0), u3 = addItem(S, 'pet', 'any', 0); b1.eq = { rune: u1.i, pet: u3.i }; b2.eq = { orb: u2.i };
+      S.team = [a.i, b1.i, b2.i]; return { l, g1, g2 };
+    },
+    levelUp(S, [id], ctx) { const c = cr(S, id); if (!c || !canLevel(S, c)) throw E('No se puede subir de nivel'); S.coins -= lvlCost(c); c.v++; track(S, ctx.now, 'lvl'); return true; },
+    evolve(S, [id]) { const c = cr(S, id); if (!c || !canEvolve(S, c)) throw E('No se puede evolucionar'); const q = evoReq(c); S.frags -= q.frags; S.coins -= q.coins; S.crystals -= q.crystals; c.s++; return true; },
+    equip(S, [cid, itemId]) {
+      const c = cr(S, cid), it = item(S, itemId); if (!c || !it) throw E('No existe');
+      if (it.e !== 'any' && it.e !== LINES[c.l].e) throw E('Ese objeto es de otro elemento');
+      unequipAll(S, it); c.eq = c.eq || {}; c.eq[it.t] = itemId; return true;
+    },
+    unequip(S, [cid, t]) { const c = cr(S, cid); if (c && c.eq) delete c.eq[t]; return true; },
+    setTeam(S, [ids]) { if (!Array.isArray(ids)) throw E('Equipo no válido'); const u = []; ids.forEach(i => { if (cr(S, i) && !busy(S, i) && !u.includes(i)) u.push(i); }); S.team = u.slice(0, 3); return true; },
+    evolveItem(S, [id], ctx) {
+      const it = item(S, id), q = itemEvo(S, it); if (!q || !q.ok) throw E('No se puede evolucionar');
+      const used = x => S.cr.some(c => c.eq && c.eq[x.t] === x.i);
+      const cps = copies(S, it).sort((a, b) => used(a) - used(b) || (a.lv || 1) - (b.lv || 1) || a.i - b.i).slice(0, q.need);
+      cps.forEach(x => { unequipAll(S, x); S.items = S.items.filter(y => y.i !== x.i); });
+      S.coins -= q.cost; it.r++; it.xp = it.xp || 0; track(S, ctx.now, 'item'); return true;
+    },
+    sellItem(S, [id], ctx) { const it = item(S, id); if (!it) throw E('No existe'); const p = sellPrice(it); unequipAll(S, it); S.items = S.items.filter(x => x.i !== id); S.coins += p; track(S, ctx.now, 'item'); return p; },
+    daily(S, _, ctx) {
+      const now = ctx.now, rnd = ctx.rnd, td = day(now); if (S.daily === td) throw E('Ya has abierto el cofre de hoy');
+      track(S, now, 'chest'); const y = day(now - 864e5); S.streak = S.daily === y ? Math.min(S.streak + 1, 7) : 1; S.daily = td;
+      const c = 80 + S.streak * 30, g = S.streak >= 3 ? 5 + S.streak : 0; S.coins += c; S.gems += g; S.frags += 2 + S.streak;
+      const anyI = S.streak < 3 && rnd() < .5, it = addItem(S, pick(TYPES, rnd), anyI ? 'any' : pick(ELS, rnd), anyI ? 0 : randRarity(rnd, S.streak >= 7 ? [30, 40, 20, 8, 2] : [65, 25, 8, 2, 0]));
+      return { it: it.i, c, g, f: 2 + S.streak };
+    },
+    ad(S, [k], ctx) {
+      if (k === 'en') { adUse(S, ctx.now, 'en'); energy(S, ctx.now); S.en = Math.min(EN_MAX, S.en + 1); return '+1 energía'; }
+      if (k === 'coins') { adUse(S, ctx.now, 'coins'); S.coins += 30; return '+30 monedas'; }
+      throw E('Anuncio no válido');
+    },
+    buy(S, [k], ctx) {
+      const p = PRICE[k]; if (!p) throw E('No existe'); if (S.gems < p) throw E('No tienes gemas suficientes'); S.gems -= p; const rnd = ctx.rnd;
+      if (k === 'egg') { const have = new Set(S.cr.map(c => c.l)), free = LINES.map((_, i) => i).filter(i => !have.has(i)); if (!free.length) { S.frags += 40; return { all: 1 }; } const l = pick(free, rnd); addCreature(S, l, 0, 1); return { l }; }
+      if (k === 'box') { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd)); return { it: it.i }; }
+      if (k === 'cry') { S.crystals++; return {}; }
+      if (k === 'frag') { S.frags += 40; return {}; }
+      if (k === 'en') { S.en = EN_MAX; S.enTs = ctx.now; return {}; }
+    },
+    expSend(S, [z, h, ids, sp], ctx) {
+      const now = ctx.now; expInit(S);
+      if (!ZONES[z] || !DURS.includes(h) || !Array.isArray(ids) || !ids.length || ids.length > 3) throw E('Expedición no válida');
+      const u = [...new Set(ids)]; if (u.length !== ids.length || u.some(id => !cr(S, id) || busy(S, id))) throw E('Alguna criatura no está disponible');
+      if (sp) { if (z !== spZone(now) || S.exp.spDone === day(now) || spAct(S) || h !== 4) throw E('La expedición dorada no está disponible'); }
+      else { if (actIn(S, z)) throw E('Ya hay una expedición en esa zona'); if (expAct(S).filter(x => !x.sp).length >= expSlots(S)) throw E('No hay hueco libre'); }
+      const cs = u.map(id => cr(S, id)), q = sp ? { k: 'pow', p: spReq(S) } : zoneReq(S, z, now), met = reqMet(S, q, cs);
+      if (sp && !met) throw E('Al grupo le falta poder');
+      if (!S.team.filter(t => !u.includes(t)).length && S.cr.filter(c => !busy(S, c.i) && !u.includes(c.i)).length === 0) throw E('Deja al menos una criatura para combatir');
+      S.exp.act.push({ z, cids: u, h, start: now, met: !sp && met, sp: !!sp }); if (sp) S.exp.spDone = day(now);
+      S.team = S.team.filter(t => !u.includes(t)); track(S, now, 'expSend'); return true;
+    },
+    expRush(S, [key], ctx) { const x = findExp(S, key); if (!x) throw E('No existe'); if (expLeft(x, ctx.now) <= 0) return true; const c = rushCost(x, ctx.now); if (S.gems < c) throw E('No tienes gemas suficientes'); S.gems -= c; x.start = ctx.now - x.h * 3600e3; return true; },
+    expAd(S, [key], ctx) { const x = findExp(S, key); if (!x) throw E('No existe'); adUse(S, ctx.now, 'exp'); x.start -= 30 * 60e3; return true; },
+    expClaim(S, [key], ctx) {
+      const now = ctx.now, rnd = ctx.rnd, x = findExp(S, key); if (!x || expLeft(x, now) > 0) throw E('Todavía no ha vuelto');
+      const cs = mem(x).map(id => cr(S, id)).filter(Boolean);
+      const g = groupGain(S, x.z, x.h, cs, (x.met ? 1.5 : 1) * (x.sp ? 2.5 : 1)); S.coins += g.coins; S.frags += g.frags;
+      cs.forEach(m => { if (m.eq) TYPES.forEach(t => { const it = item(S, m.eq[t]); if (it) addXp(it, 6 * x.h); }); });
+      const mu = addMast(S, x.z, x.h * cs.length * (x.sp ? 2 : 1)), ml = mast(S, x.z).lv; const out = { g, mu, ml, z: x.z, sp: !!x.sp, h: x.h, cids: mem(x), story: rint(STORY_N, rnd) };
+      const pi = (x.h === 6 ? .3 : x.h === 4 ? .15 : .05) * (1 + .25 * (cs.length - 1)) + .02 * (ml - 1);
+      if (x.sp || rnd() < pi || (x.h === 2 && rnd() < .2)) { const any = !x.sp && (x.h === 2 || rnd() < .3), it = addItem(S, pick(TYPES, rnd), any ? 'any' : (rnd() < .6 + .03 * ml ? x.z : pick(ELS, rnd)), any ? 0 : randRarity(rnd, x.sp ? [0, 40, 40, 18, 2] : x.h === 6 ? [50, 32, 14, 4, 0] : [65, 27, 7, 1, 0])); out.it = it.i; }
+      if (rnd() < (x.sp ? .6 : x.h === 6 ? .06 : x.h === 4 ? .02 : 0)) { S.crystals++; out.cry = 1; }
+      if (x.sp) { out.gems = 10 + rint(11, rnd); S.gems += out.gems; }
+      S.exp.act = S.exp.act.filter(y => y !== x); if (!S.team.length) S.team = cs.slice(0, 3).map(m => m.i); track(S, now, 'expClaim');
+      return out;
+    },
+    claimTask(S, [i], ctx) { dailyInit(S, ctx.now); const t = S.exp.daily.tasks[i]; if (!t || !t.done || t.got) throw E('Misión no completada'); t.got = true; S.coins += 150; S.gems += 5; return true; },
+    chest(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily, rnd = ctx.rnd; if (d.chest || !d.tasks.every(t => t.got)) throw E('Completa las 3 misiones'); d.chest = true; S.frags += 15; S.gems += 10; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, [40, 38, 17, 5, 0])); return { it: it.i }; },
+    // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
+    foe(S, _, ctx) {
+      let lost = null; if (S.fight && S.fight.seed) { lost = reward(S, false, ctx); S.fight = null; } // abandonar un combate empezado cuenta como derrota
+      const sig = teamSig(S); if (!S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd), sig }; return { foe: S.fight.foe, lost };
+    },
+    fightStart(S, _, ctx) {
+      const now = ctx.now; let lost = null;
+      if (S.fight && S.fight.seed) { lost = reward(S, false, ctx); S.fight = null; } // combate anterior sin terminar: cuenta como derrota
+      const my = fightTeam(S); if (!my.length) throw E('No tienes criaturas para combatir');
+      if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
+      const sig = teamSig(S); if (!S.fight || S.fight.sig !== sig) S.fight = { foe: genFoe(S, ctx.rnd), sig };
+      S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now;
+      // foto del equipo al empezar: lo que cambie durante el combate no cuenta
+      const its = []; my.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) its.push(JSON.parse(JSON.stringify(it))); }));
+      S.fight.snap = { cr: JSON.parse(JSON.stringify(my)), items: its };
+      return { foe: S.fight.foe, seed: S.fight.seed, team: S.fight.team, lost };
+    },
+    fightEnd(S, [choices, quit], ctx) {
+      const F = S.fight; if (!F || !F.seed) throw E('No hay combate en curso');
+      const snap = F.snap || { cr: [], items: [] };
+      const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : []);
+      S.fight = null; const out = reward(S, win, ctx); return { win, out };
+    },
+    // panel de administrador: solo la cuenta del dueño
+    adm(S, [a, x, y], ctx) {
+      if (!ctx.owner) throw E('Solo el administrador');
+      const now = ctx.now;
+      if (a === 'on') S.adm = true; if (a === 'off') { S.adm = false; S.freeEn = false; }
+      if (a === 'free') S.freeEn = !!x;
+      if (a === 'coins') S.coins += 10000; if (a === 'gems') S.gems += 1000; if (a === 'frags') S.frags += 200; if (a === 'cry') S.crystals += 10; if (a === 'en') { S.en = EN_MAX; S.enTs = now; } if (a === 'tro') S.tro += 500;
+      if (a === 'expnow') expAct(S).forEach(e => { e.start = now - e.h * 3600e3; });
+      if (a === 'all') { const have = new Set(S.cr.map(c => c.l)); LINES.forEach((_, l) => { if (!have.has(l)) addCreature(S, l, 0, 1); }); }
+      if (a === 'max') S.cr.forEach(c => { c.s = 2; c.v = 50; });
+      if (a === 'cria') S.cr.forEach(c => { c.s = 0; c.v = 1; });
+      if (a === 'items') { const have = new Set(S.items.map(i => i.t + i.e + i.r)); ELS.forEach(e => TYPES.forEach(t => { for (let r = 0; r < 5; r++) if (!have.has(t + e + r)) addItem(S, t, e, r); })); TYPES.forEach(t => addItem(S, t, 'any', 0)); }
+      if (a === 'stage') { const c = cr(S, x); if (c) { c.s = Math.max(0, Math.min(2, +y)); c.v = Math.max(LMIN[c.s], Math.min(LMAX[c.s], c.v)); } }
+      if (a === 'level') { const c = cr(S, x), v = Math.max(1, Math.min(50, +y)); if (c) { c.s = v >= 30 ? Math.max(c.s, 2) : v >= 15 ? Math.max(c.s, 1) : c.s; c.v = Math.max(LMIN[c.s], Math.min(LMAX[c.s], v)); } }
+      if (a === 'reset') { const n = S.name; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, fresh(now), { name: n }); }
+      return true;
+    },
+  };
+  // aplica una acción; si no es válida lanza un error y la partida no cambia
+  function apply(S, name, args, ctx) {
+    const f = A[name]; if (!f || !Object.prototype.hasOwnProperty.call(A, name)) throw E('Acción desconocida');
+    if (!S.exp) expInit(S);
+    const snap = JSON.stringify(S);
+    try { return f(S, Array.isArray(args) ? args : [], ctx); }
+    catch (e) { const o = JSON.parse(snap); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o); throw e; }
+  }
+
+  return {
+    LINES, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft,
+    mult, est, unlocked, fightTeam, teamSig, genFoe, Battle, simulate, apply, A
+  };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
