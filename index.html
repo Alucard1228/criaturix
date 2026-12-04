@@ -421,7 +421,7 @@ function reveal(src,col,what,rar,sub,extra){const o=$('ovReveal');o.hidden=false
 const ZONES={fire:'Volcán Rugiente',water:'Cueva Marina',plant:'Bosque Susurrante',elec:'Torre de la Tormenta',earth:'Minas de Cristal',ice:'Picos Helados',light:'Templo del Alba',shadow:'Ruinas Sombrías'};
 const ZIMG={fire:'sets/fire_orb3.webp',water:'sets/water_orb3.webp',plant:'sets/plant_orb3.webp',elec:'sets/elec_orb3.webp',earth:'sets/earth_orb3.webp',ice:'sets/ice_orb3.webp',light:'sets/light_orb3.webp',shadow:'sets/shadow_orb3.webp'};
 // posición de cada zona en el mapa (% horizontal, % vertical)
-const ZPOS={ice:[50,11],fire:[21,25],elec:[79,27],shadow:[24,50],light:[74,47],plant:[28,73],earth:[73,70],water:[50,89]};
+const ZPOS={ice:[50,17],fire:[24,23],elec:[79,21],shadow:[20,46],light:[80,45],plant:[22,71],earth:[77,71],water:[50,85]};
 const DURS=[2,4,6],SMB=[1,1.25,1.5],MAST_MAX=10;
 const STORIES={fire:['{n} encontró un cofre medio enterrado en la ceniza.','{n} esquivó un río de lava y volvió con piedras ardientes.','El grupo venció a un salamandra gigante a la salida del cráter.'],
  water:['{n} siguió una corriente brillante hasta una gruta de perlas.','El grupo rescató a un pulpito atrapado y les regaló un tesoro.','{n} buceó hasta el fondo de la cueva y encontró conchas mágicas.'],
@@ -634,7 +634,7 @@ function start(){expInit();hud();admUI();expTick();show('vHome');}
 // ---------- pantalla de carga ----------
 gt($('spLogo'),'CRIATURIX');
 const MSGS=['Despertando a las criaturas…','Encendiendo la arena…','Afilando garras…','Puliendo runas y esferas…','Preparando el combate…'];
-function preload(done){const L=[];['poster','arena','santuario','menu'].forEach(b=>L.push(`bg/${b}.webp`));
+function preload(done){const L=[];['poster','arena','santuario','menu','map'].forEach(b=>L.push(`bg/${b}.webp`));
   for(const k in EL){L.push(`icons/${k}.webp`,`ghost/${k}.webp`);for(let i=1;i<=4;i++)L.push(`skills/${k}${i}.webp`);}
   LINES.forEach((_,l)=>{for(let s=0;s<3;s++)L.push(imgOf(l,s));});
   let n=0;const t0=Date.now(),step=()=>{n++;const p=n/L.length;$('spFill').style.width=Math.round(p*100)+'%';$('spMsg').textContent=MSGS[Math.min(MSGS.length-1,Math.floor(p*MSGS.length))]+' '+Math.round(p*100)+'%';
