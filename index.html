@@ -686,7 +686,7 @@ const fmt=ms=>{const m=Math.ceil(ms/60e3),h=Math.floor(m/60);if(h>=48)return `${
 let expTab='map',expPick=null,zSel=null;
 function renderExp(){expInit();const v=$('vExp'),n=expSlots(),busyN=expAct().filter(x=>!x.sp).length,sz=spZone(),spDone=S.exp.spDone===dayKey(),sp=spAct();
   dailyInit();const dd=S.exp.daily,dReady=dd.tasks.some(t=>t.done&&!t.got)||(dd.tasks.every(t=>t.got)&&!dd.chest);
-  v.innerHTML=`<div class="etabs"><button data-tab="map" class="${expTab==='map'?'on':''}">🗺️ Mapa</button><button data-tab="daily" class="${expTab==='daily'?'on':''}">✅ Misiones diarias${dReady?' <i class="dt"></i>':''}</button></div>`+
+  v.innerHTML=`<div class="etabs"><button data-tab="map" class="${expTab==='map'?'on':''}">🗺️ Mapa</button><button data-tab="daily" class="${expTab==='daily'?'on':''}">📜 Misiones diarias${dReady?' <i class="dt"></i>':''}</button></div>`+
   (expTab==='daily'?dailyHTML():`
   <div class="mapw"><div class="map" id="map">
     ${Object.keys(ZONES).map(z=>{const [x,y]=ZPOS[z],a=actIn(z),m=mast(z),gold=z===sz&&!spDone&&!sp,spa=sp&&sp.z===z,done=(a&&expLeft(a)<=0)||(spa&&expLeft(sp)<=0);
@@ -926,5 +926,6 @@ function loadGame(){
 loadGame();
 }
 </script>
+<script src="ricons.js"></script>
 </body>
 </html>
