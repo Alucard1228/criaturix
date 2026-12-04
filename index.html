@@ -25,6 +25,16 @@ button:disabled{opacity:.45;cursor:default}
 .res i{font-style:normal;font-size:15px}
 .res small{font-size:10px;color:var(--mut);font-weight:500}
 .views{position:relative;flex:1;z-index:1}
+/* barra de arriba dentro de cada modo: botón para volver al inicio */
+.topbar{position:relative;z-index:2;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:5px 8px;background:linear-gradient(#3a2414,#1e110a);border-bottom:2px solid #1a0d06;box-shadow:0 2px 8px #0007}
+.topbar[hidden],.topbar.hide{display:none}
+.topbar .bk{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 14px 0 10px;border-radius:12px;background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00;font-weight:700;font-size:15px;border:2px solid #a8650c;box-shadow:0 3px 0 #7a4a08}
+.topbar .bk:active{transform:translateY(2px);box-shadow:0 1px 0 #7a4a08}
+.topbar .bk i{font-style:normal;font-size:20px;line-height:1}
+.topbar .tt{text-align:center;font-size:22px}
+.topbar .sp{width:86px}
+.view.page>h2.gt:first-child{display:none}
+nav.out{display:none}
 .view{position:absolute;inset:0;visibility:hidden}
 .view.on{visibility:visible}
 .view iframe{border:0;width:100%;height:100%;display:block}
@@ -225,6 +235,7 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
     <span title="Energía"><i>⚡</i><b id="rEn">5/5</b><small id="rEnT"></small></span>
     <span title="Trofeos"><i>🏆</i><b id="rTro">0</b></span>
   </div>
+  <div class="topbar" id="topbar" hidden><button class="bk" id="back" aria-label="Volver al inicio"><i>‹</i>Inicio</button><span class="gt tt" id="tbT"></span><span class="sp"></span></div>
   <div class="views">
     <div class="view on" id="vHome">
       <div class="home" id="home">
@@ -352,7 +363,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  evolveItem(id){return tryAct('evolveItem',[id])!==false;},evolvePet(id){return G.evolveItem(id)},
  sellPrice:CORE.sellPrice,
  sellItem(id){const r=tryAct('sellItem',[id]);return r===false?0:r;},
- navLock(on){$('nav').classList.toggle('hide',!!on);},
+ navLock(on){$('topbar').classList.toggle('hide',!!on);try{if(tg&&tg.BackButton){on?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}},
  go(v){show(v)},
  toast,
  haptic(k){try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(k||'light');}catch(e){}},
@@ -372,13 +383,19 @@ setInterval(hud,30e3);
 
 // ---------- navegación ----------
 const loaded={};
-function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+const VNAME={vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
+// el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
+function chrome(v){const home=v==='vHome';$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
+  try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
+function show(v){chrome(v);document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
   if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
+const goHome=()=>{if($('topbar').classList.contains('hide'))return;show('vHome');};
+$('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}catch(e){}
 
 // ---------- tienda ----------
 const SHOP=[
