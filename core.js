@@ -108,7 +108,7 @@ var CORE = (function () {
     if (R.ess) { S.ess = (S.ess || 0) + R.ess; parts.push(`${R.ess} esencias míticas`); }
     if (R.item) { const r = seedR('szn' + S.szn + (S.salt || '')), it = addItem(S, TYPES[Math.floor(r() * 3)], ELS[Math.floor(r() * ELS.length)], 3); parts.push('un objeto épico'); }
     const before = S.tro; if (R.reset != null && S.tro > R.reset) S.tro = R.reset;
-    S.sznRew = { id: S.szn, li, t: parts.join(' · '), from: before, to: S.tro }; S.szn = id; S.bestDiv = divKey(S); return true;
+    S.sznRew = { id: S.szn, li, t: parts.join(' · '), from: before, to: S.tro, sg: S.sg || 0, sw: S.sw || 0 }; S.sg = 0; S.sw = 0; S.szn = id; S.bestDiv = divKey(S); return true;
   }
   // ---------- torneo de fin de semana (sábado y domingo, hora UTC) ----------
   const T_FIGHTS = 10, T_EXTRA = 50;
@@ -453,7 +453,7 @@ var CORE = (function () {
   // ---------- premios de combate ----------
   function reward(S, win, ctx, foeTro, tour) {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
-    const rnd = ctx.rnd, now = ctx.now; S.games++; track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
+    const rnd = ctx.rnd, now = ctx.now; S.games++; if (!tour) { S.sg = (S.sg || 0) + 1; if (win) S.sw = (S.sw || 0) + 1; } track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
     const out = []; const lg = league(S);
     { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
     if (win) {
@@ -557,6 +557,8 @@ var CORE = (function () {
       T.runs++; T.run = { n: 0, w: 0 }; return true;
     },
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
+    // cartera TON para recibir premios (dirección en formato 0:hex que da TON Connect); vacía = desconectar
+    setWallet(S, [a]) { a = String(a || ''); if (a && !/^-?[01]:[0-9a-fA-F]{64}$/.test(a)) throw E('Dirección de cartera no válida'); S.wal = a.toLowerCase(); return true; },
     vipDaily(S, _, ctx) { if (!isVip(S, ctx.now)) throw E('Solo para el Club VIP'); const d = day(ctx.now); if (S.vipDay === d) throw E('Ya has recogido las gemas de hoy'); S.vipDay = d; S.gems += VIP_GEMS; return VIP_GEMS; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');

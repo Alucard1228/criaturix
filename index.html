@@ -468,6 +468,8 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>💎 ${a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
+   <div class="card"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
+     <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
    <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
      <p>Amigos que ya juegan: <b>${S.refN||0}</b>${S.refAll?` de ${S.refAll} invitados`:''}</p><div class="bar"><i style="width:${Math.min(100,(S.refN||0)/CORE.REF_BIG*100)}%"></i></div>
      <button class="btn" style="width:100%;margin-top:8px" id="pfInv">📨 Invitar amigos</button><div class="prob" style="word-break:break-all">${refLink()}</div></div>
@@ -475,9 +477,23 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="note">Tu arena se ve en todos tus combates.</div></div>`;
   gt($('pfN'),S.name||'Tú');}
 const ask=(m,fn)=>{if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)fn();});else if(confirm(m))fn();};
+// ---------- TON Connect: cartera para recibir premios ----------
+let tonUi=null,tonLoad=null;
+function tonConnect(){if(tonUi)return Promise.resolve(tonUi);if(tonLoad)return tonLoad;
+  tonLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://unpkg.com/@tonconnect/ui@2/dist/tonconnect-ui.min.js';
+    sc.onload=()=>{try{tonUi=new TON_CONNECT_UI.TonConnectUI({manifestUrl:location.origin+location.pathname.replace(/[^/]*$/,'')+'tonconnect-manifest.json'});
+      tonUi.uiOptions={actionsConfiguration:{twaReturnUrl:'https://t.me/Criaturix_bot'},language:'es'};
+      tonUi.onStatusChange(w=>{const a=w&&w.account?w.account.address:'';if(a!==(S.wal||'')){if(tryAct('setWallet',[a])!==false){toast(a?'Cartera conectada':'Cartera desconectada');if(curV==='vProf')renderProf();}}});res(tonUi);}catch(e){rej(e);}};
+    sc.onerror=()=>{tonLoad=null;rej(new Error('No se pudo cargar TON Connect'));};document.head.appendChild(sc);});return tonLoad;}
+// dirección en formato normal de cartera (UQ…, no rebotable), sin depender de librerías
+function friendly(a){const m=/^(-?[01]):([0-9a-f]{64})$/i.exec(a||'');if(!m)return a||'';const b=new Uint8Array(36);b[0]=0x51;b[1]=m[1]==='-1'?255:+m[1];
+  for(let i=0;i<32;i++)b[2+i]=parseInt(m[2].substr(i*2,2),16);let c=0;for(let i=0;i<34;i++){c^=b[i]<<8;for(let k=0;k<8;k++)c=c&0x8000?((c<<1)^0x1021)&0xffff:(c<<1)&0xffff;}
+  b[34]=c>>8;b[35]=c&255;let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_');}
+const shortW=a=>{const f=friendly(a);return f.length>16?f.slice(0,6)+'…'+f.slice(-6):f;};
 const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}`;
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
-  if(b.id==='pfGuide'){const u=location.href.replace(/[^/]*$/,'')+'guia.html';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
+  if(b.id==='pfWal'){tonConnect().then(u=>{if(S.wal&&u.connected)u.disconnect();else if(S.wal){tryAct('setWallet',['']);renderProf();}else u.openModal();}).catch(er=>toast(er.message));return;}
+  if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'guia.html';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfInv'){const url=refLink(),txt='¡Juega conmigo a Criaturix! Colecciona criaturas y lucha en las ligas. Entra con mi enlace y los dos ganamos gemas 💎';
     if(inTG&&tg.openTelegramLink)tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`);else{try{navigator.clipboard.writeText(url);toast('Enlace copiado');}catch(x){toast(url);}}return;}
   if(b.dataset.av!=null){const i=+b.dataset.av,a=CORE.AVATARS[i];
@@ -596,6 +612,8 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
   else if(shTab==='ge'){
     body=`<div class="card"><h3>Gemas con Telegram Stars</h3><p>La primera compra de cada pack trae el <b>doble de gemas</b>.</p>
      <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth||p.pass||p.vip?'':packBtn(i)).join('')}</div>
+     <button class="btn alt" style="width:100%;margin-top:10px" id="bFrag">💠 ¿No tienes Stars? Cómpralas con TON</button>
+     <div class="prob">Se abre Fragment, la plataforma oficial de Telegram: pagas con tu cartera TON, recibes Stars y vuelves aquí a comprar.</div>
      <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;}
   else if(shTab==='co'){
     const left=CORE.PITY-(S.pity||0),E=S.ess||0;
@@ -620,6 +638,7 @@ $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.d
     ask(`¿Crear a ${LINES[l].n[0]} con ${CORE.ESS_CRAFT} esencias míticas?`,()=>{if(tryAct('mythCraft',[l])!==false){reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Criatura mítica de '+EL[LINES[l].e],'Su definitiva: '+CORE.MSK[LINES[l].e].n);renderShop();}});return;}
   if(b.id==='bDaily'){busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}`);renderShop();}).catch(e=>toast(e.message));return;}
   if(b.id==='bOffer'){const O=CORE.offerToday(now());busy(G.act('offer')).then(r=>{if(r.it!=null){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),O.t);}else toast(`${O.t}: ${O.d}`);renderShop();}).catch(e=>toast(e.message));return;}
+  if(b.id==='bFrag'){const u='https://fragment.com/stars/buy';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='bVip'){if(tryAct('vipDaily')!==false){toast(`💎 +${CORE.VIP_GEMS} gemas del Club VIP`);renderShop();}return;}
   if(b.id==='bMkR'){if(tryAct('mkRefresh')!==false){toast('Mercado renovado');renderShop();}return;}
   if(b.dataset.mk!=null){const r=tryAct('mkBuy',[+b.dataset.mk]);if(r!==false){if(typeof r==='number'){const it=G.item(r);toast(`${itemName(it)} ${RAR[it.r].toLowerCase()} comprado`);}else toast('¡Comprado!');renderShop();}return;}
@@ -785,8 +804,9 @@ $('pinX').onclick=()=>{$('ovPin').hidden=true;};
 $('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){G.act('adm',['on']).then(()=>{$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}).catch(e=>toast(e.message));}else toast('PIN incorrecto');};
 function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
 let admSel=null;
-function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
+function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(prz.open){renderPrizes();return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
+  <div class="card adm gold"><h3>🏆 Premios en TON</h3><p>Revisa los ganadores de la temporada y págales desde tu cartera con un toque.</p><button class="btn" style="width:100%" data-a="prizes">Abrir panel de premios</button></div>
   <div class="card adm"><h3>Recursos</h3><div class="grid2">
    <button class="btn" data-a="coins">💰 +10.000</button><button class="btn" data-a="gems">💎 +1.000</button>
    <button class="btn" data-a="frags">🧩 +200 fragm.</button><button class="btn" data-a="cry">🔮 +10 cristales</button>
@@ -807,18 +827,61 @@ function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return
   <div class="card adm"><h3>Partida</h3><p>Tu ID de Telegram: <b>${inTG&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:'(fuera de Telegram)'}</b></p>
    <div class="grid2"><button class="btn alt" data-a="off">Salir de admin</button><button class="btn alt" data-a="reset" style="color:#ff9a8a">Borrar partida</button></div></div>`;
   gt($('admT'),'Administrador');}
+// ---------- panel de premios en TON (solo el dueño) ----------
+const prz={open:0,szn:null,bote:'',data:null,sel:{},busy:0};
+const SHARE={ley:[30,20,12,...Array(7).fill(38/7)],top3:[50,30,20]};
+function przList(){const d=prz.data,B=parseFloat(String(prz.bote).replace(',','.'))||0,out=[];if(!d)return out;
+  const now0=d.now,flags=(x,isLey)=>{const f=[];if(!x.wal)f.push('Sin cartera');else if(d.dup.includes(x.wal))f.push('Cartera repetida');if(x.born&&now0-x.born<14*864e5)f.push('Cuenta nueva');
+    if(isLey&&(x.sg|0)<30)f.push('Pocos combates');if((x.sg|0)>=30&&(x.sw|0)/(x.sg|0)>.95)f.push('Victorias raras');return f;};
+  const paid=(k,r,u)=>d.paid.some(p=>p.kind===k&&p.ref===r&&p.uid===u);
+  const add=(kind,ref,label,x,pct,isLey)=>{const ton=Math.floor(B*pct/100*100)/100;out.push({kind,ref,label,uid:x.uid,name:x.name,wal:x.wal||'',score:x.score??x.tro,ton,fl:flags(x,isLey),paid:paid(kind,ref,x.uid)});};
+  d.ley.forEach((x,i)=>add('ley',d.szn,`Liga Leyenda ${i+1}.º`,x,70*SHARE.ley[i]/100,true));
+  const tP=d.tours.length?20/d.tours.length:0;d.tours.forEach(t=>t.top.forEach((x,i)=>add('tour',t.id,`Torneo ${t.id} · ${i+1}.º`,x,tP*SHARE.top3[i]/100)));
+  const bP=d.bosses.length?10/d.bosses.length:0;d.bosses.forEach(t=>t.top.forEach((x,i)=>add('boss',t.id,`Jefe ${t.id} · ${i+1}.º`,x,bP*SHARE.top3[i]/100)));
+  return out;}
+function renderPrizes(){const v=$('vAdm');const cur=CORE.bpId(now()),prev=CORE.bpId(now()-(new Date(now()).getUTCDate()+1)*864e5);if(!prz.szn)prz.szn=prev;
+  if(!prz.data||prz.data.szn!==prz.szn){v.innerHTML='<div class="note" style="margin-top:40px">Cargando ganadores…</div>';
+    if(!online){v.innerHTML='<div class="card"><p>El panel de premios solo funciona dentro de Telegram.</p><button class="btn alt" data-a="przBack">Volver</button></div>';return;}
+    srv('/api/adm/prizes',{szn:prz.szn}).then(j=>{prz.data=j;prz.sel={};renderPrizes();}).catch(e=>{v.innerHTML=`<div class="card"><p>${esc(e.message)}</p><button class="btn alt" data-a="przBack">Volver</button></div>`;});return;}
+  const L=przList(),key=x=>x.kind+'|'+x.ref+'|'+x.uid;L.forEach(x=>{if(prz.sel[key(x)]==null)prz.sel[key(x)]=!x.paid&&!x.fl.length&&x.ton>0;});
+  const chosen=L.filter(x=>prz.sel[key(x)]&&!x.paid&&x.wal&&x.ton>0),tot=chosen.reduce((m,x)=>m+x.ton,0);
+  v.innerHTML=`<div class="card adm gold"><h3>🏆 Premios en TON</h3>
+    <div class="grid2"><button class="btn ${prz.szn===prev?'':'alt'}" data-a="przS" data-s="${prev}">Temporada ${prev}</button><button class="btn ${prz.szn===cur?'':'alt'}" data-a="przS" data-s="${cur}">Actual ${cur} (vista previa)</button></div>
+    <p style="margin-top:8px">Bote total (TON): <input id="przB" inputmode="decimal" value="${esc(prz.bote)}" placeholder="p. ej. 50" style="width:110px;min-height:36px;border-radius:10px;border:2px solid var(--line);background:#1a0d06;color:#fff;padding:0 8px"></p>
+    <div class="prob">Reparto: 70 % Liga Leyenda (1.º 30 %, 2.º 20 %, 3.º 12 %, 4.º–10.º el resto), 20 % torneos del mes y 10 % jefes del mes (top 3: 50/30/20). Lo marcado en rojo no se selecciona solo: revísalo antes.</div></div>
+   <div class="card adm">${L.length?L.map(x=>`<label class="trow" style="grid-template-columns:auto 1fr auto;cursor:pointer;opacity:${x.paid?.5:1}">
+       <input type="checkbox" data-k="${esc(key(x))}" ${prz.sel[key(x)]?'checked':''} ${x.paid||!x.wal?'disabled':''}>
+       <span><b>${esc(x.name)}</b> · <small>${esc(x.label)} · ${x.score}</small><br><small class="mut">${x.wal?esc(shortW(x.wal)):'—'}</small>${x.fl.map(f=>` <em style="background:#c02a2a;color:#fff;font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px">${f}</em>`).join('')}</span>
+       <b>${x.paid?'✓ Pagado':x.ton.toFixed(2)+' TON'}</b></label>`).join(''):'<div class="note">Aún no hay ganadores en esta temporada.</div>'}</div>
+   <div class="card adm"><p>Seleccionados: <b>${chosen.length}</b> · Total: <b>${tot.toFixed(2)} TON</b></p>
+    <button class="btn" style="width:100%" data-a="przPay" ${chosen.length&&!prz.busy?'':'disabled'}>${prz.busy?'Pagando…':'💠 Pagar desde mi cartera'}</button>
+    <div class="prob">Se abre tu cartera (la conectada en tu Perfil) para aprobar los envíos, de 4 en 4. Cada ganador recibe un aviso del bot.</div>
+    <button class="btn alt" style="width:100%;margin-top:8px" data-a="przBack">Volver al panel</button></div>`;}
+async function przPay(){const L=przList(),key=x=>x.kind+'|'+x.ref+'|'+x.uid,chosen=L.filter(x=>prz.sel[key(x)]&&!x.paid&&x.wal&&x.ton>0);if(!chosen.length)return;
+  let u;try{u=await tonConnect();}catch(e){toast(e.message);return;}
+  if(!u.connected){toast('Conecta primero tu cartera (Perfil)');u.openModal();return;}
+  prz.busy=1;renderPrizes();
+  try{for(let i=0;i<chosen.length;i+=4){const part=chosen.slice(i,i+4);
+      const r=await u.sendTransaction({validUntil:Math.floor(Date.now()/1000)+600,messages:part.map(x=>({address:x.wal,amount:String(Math.round(x.ton*1e9))}))});
+      await srv('/api/adm/paid',{szn:prz.data.szn,tx:r&&r.boc||'',items:part.map(x=>({kind:x.kind,ref:x.ref,uid:x.uid,name:x.name,wal:x.wal,ton:x.ton,label:x.label}))});
+      toast(`Enviados ${Math.min(i+4,chosen.length)} de ${chosen.length}`);}
+    prz.data=null;}catch(e){toast('Pago cancelado o fallido: '+(e.message||''));}
+  prz.busy=0;renderPrizes();}
 const adm=(...a)=>G.act('adm',a).then(()=>{renderAdm();hud();}).catch(e=>toast(e.message));
 $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='przBack'){prz.open=0;renderAdm();return;}if(b.dataset.a==='przS'){prz.szn=b.dataset.s;prz.data=null;renderPrizes();return;}if(b.dataset.a==='przPay'){przPay();return;}
   if(b.closest('#admS')){adm('stage',admSel,+b.dataset.s);return;}
   const a=b.dataset.a;if(!a)return;
   if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');renderAdm();return;}
   if(a==='goC'){show('vComb');return;}
+  if(a==='prizes'){prz.open=1;renderPrizes();return;}
   if(a==='bote'){if(!online){toast('Solo dentro de Telegram');return;}srv('/api/cfg',{k:'bote',v:$('admBote').value.trim()}).then(()=>{rkData=null;toast('Bote guardado: sale en el Ranking');}).catch(er=>toast(er.message));return;}
   if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
   if(a==='reset'){const go=()=>{G.act('adm',['reset']).then(()=>{if(!online)store.set(S);setTimeout(()=>location.reload(),300);}).catch(e=>toast(e.message));};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
   const msg={all:`Tienes las ${LINES.length} criaturas, míticas incluidas`,max:'Todas en forma final, nivel 50',items:'120 objetos añadidos'}[a];
   G.act('adm',[a]).then(()=>{if(msg)toast(msg);renderAdm();hud();}).catch(e=>toast(e.message));});
-$('vAdm').addEventListener('change',e=>{if(e.target.id==='admC'){admSel=+e.target.value;renderAdm();}
+$('vAdm').addEventListener('change',e=>{if(e.target.dataset.k){prz.sel[e.target.dataset.k]=e.target.checked;renderPrizes();return;}
+  if(e.target.id==='przB'){prz.bote=e.target.value;renderPrizes();return;}if(e.target.id==='admC'){admSel=+e.target.value;renderAdm();}
   if(e.target.id==='admR')adm('level',admSel,+e.target.value);
   if(e.target.id==='admFree')adm('free',e.target.checked);
   if(e.target.id==='admTour')adm('tour',e.target.checked);

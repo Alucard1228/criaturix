@@ -110,7 +110,7 @@ var CORE = (function () {
     if (R.ess) { S.ess = (S.ess || 0) + R.ess; parts.push(`${R.ess} esencias míticas`); }
     if (R.item) { const r = seedR('szn' + S.szn + (S.salt || '')), it = addItem(S, TYPES[Math.floor(r() * 3)], ELS[Math.floor(r() * ELS.length)], 3); parts.push('un objeto épico'); }
     const before = S.tro; if (R.reset != null && S.tro > R.reset) S.tro = R.reset;
-    S.sznRew = { id: S.szn, li, t: parts.join(' · '), from: before, to: S.tro }; S.szn = id; S.bestDiv = divKey(S); return true;
+    S.sznRew = { id: S.szn, li, t: parts.join(' · '), from: before, to: S.tro, sg: S.sg || 0, sw: S.sw || 0 }; S.sg = 0; S.sw = 0; S.szn = id; S.bestDiv = divKey(S); return true;
   }
   // ---------- torneo de fin de semana (sábado y domingo, hora UTC) ----------
   const T_FIGHTS = 10, T_EXTRA = 50;
@@ -455,7 +455,7 @@ var CORE = (function () {
   // ---------- premios de combate ----------
   function reward(S, win, ctx, foeTro, tour) {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
-    const rnd = ctx.rnd, now = ctx.now; S.games++; track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
+    const rnd = ctx.rnd, now = ctx.now; S.games++; if (!tour) { S.sg = (S.sg || 0) + 1; if (win) S.sw = (S.sw || 0) + 1; } track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
     const out = []; const lg = league(S);
     { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
     if (win) {
@@ -559,6 +559,8 @@ var CORE = (function () {
       T.runs++; T.run = { n: 0, w: 0 }; return true;
     },
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
+    // cartera TON para recibir premios (dirección en formato 0:hex que da TON Connect); vacía = desconectar
+    setWallet(S, [a]) { a = String(a || ''); if (a && !/^-?[01]:[0-9a-fA-F]{64}$/.test(a)) throw E('Dirección de cartera no válida'); S.wal = a.toLowerCase(); return true; },
     vipDaily(S, _, ctx) { if (!isVip(S, ctx.now)) throw E('Solo para el Club VIP'); const d = day(ctx.now); if (S.vipDay === d) throw E('Ya has recogido las gemas de hoy'); S.vipDay = d; S.gems += VIP_GEMS; return VIP_GEMS; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
@@ -709,11 +711,14 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS tour (id TEXT, uid INTEGER, name TEXT, best INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS boss (id TEXT PRIMARY KEY, hp INTEGER, max INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS season_res (szn TEXT, uid INTEGER, name TEXT, tro INTEGER, sg INTEGER, sw INTEGER, wal TEXT, born INTEGER, PRIMARY KEY (szn, uid))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS payouts (id INTEGER PRIMARY KEY AUTOINCREMENT, szn TEXT, kind TEXT, ref TEXT, uid INTEGER, name TEXT, wal TEXT, ton REAL, tx TEXT, ts INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS refs (invitee INTEGER PRIMARY KEY, referrer INTEGER, ok INTEGER DEFAULT 0, ts INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS bossdmg (id TEXT, uid INTEGER, name TEXT, dmg INTEGER, av INTEGER, fr INTEGER, ts INTEGER, PRIMARY KEY (id, uid))'),
   ]);
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
-  for (const c of ['av', 'fr']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
+  for (const c of ['av', 'fr', 'sg', 'sw', 'born']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
+  try { await env.DB.prepare('ALTER TABLE players ADD COLUMN wal TEXT DEFAULT \'\'').run(); } catch (e) {}
   ready = true;
 }
 
@@ -794,6 +799,7 @@ async function loadState(env, user, owner, now) {
   if (isNew && /^ref_/.test(user.start_param || '')) await addRef(env, user.id, user.start_param.slice(4), now);
   if (!S.name) S.name = String(user.first_name || 'Jugador').slice(0, 24);
   if (!S.salt) S.salt = Math.floor(rnd() * 1e9).toString(36);
+  if (!S.born) S.born = now;
   if (!owner) { S.adm = false; S.freeEn = false; }
   CORE.expInit(S); CORE.energy(S, now);
   return { S, v: isNew && !row ? -1 : (row ? row.v : 0) };
@@ -814,7 +820,8 @@ async function saveState(env, user, S, v, now) {
   }
   const P = S.prof || {};
   if (S.tour && S.tour.best != null) await env.DB.prepare('INSERT INTO tour (id, uid, name, best, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET best=MAX(best, excluded.best), name=excluded.name, av=excluded.av, fr=excluded.fr, ts=excluded.ts').bind(S.tour.id, user.id, name, S.tour.best, P.av | 0, P.fr | 0, now).run();
-  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr) VALUES (?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr').bind(user.id, name, tro, now, P.av | 0, P.fr | 0).run();
+  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born')
+    .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now).run();
   return true;
 }
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
@@ -869,7 +876,8 @@ async function bossHits(env, user, S, res, now) {
 }
 // fin de temporada (cada mes) y premios del torneo cuando ya ha terminado
 async function seasonAndTour(env, uid, S, now, notes) {
-  if (CORE.seasonRoll(S, now) && S.sznRew) notes.push(`🏁 Fin de temporada: ${S.sznRew.t}`);
+  if (CORE.seasonRoll(S, now) && S.sznRew) { notes.push(`🏁 Fin de temporada: ${S.sznRew.t}`); const R = S.sznRew;
+    await env.DB.prepare('INSERT OR REPLACE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) VALUES (?,?,?,?,?,?,?,?)').bind(R.id, uid, String(S.name || 'Jugador').slice(0, 24), R.from | 0, R.sg | 0, R.sw | 0, S.wal || '', S.born || now).run(); }
   const cur = CORE.tourId(now, S);
   for (const T of [S.tourOld, S.tour]) {
     if (!T || T.paid || T.best == null || T.id === cur) continue;
@@ -896,7 +904,13 @@ async function applyPurchases(env, uid, S) {
 }
 
 // ---------- rutas ----------
+// tarea programada (día 1 de cada mes): guarda las copas finales de todos antes de que empiece la nueva temporada
+async function monthSnapshot(env) {
+  await init(env); const now = Date.now(), szn = CORE.bpId(now - 864e5);
+  await env.DB.prepare('INSERT OR IGNORE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT ?, uid, name, tro, sg, sw, wal, born FROM players ORDER BY tro DESC LIMIT 200').bind(szn).run();
+}
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(monthSnapshot(env)); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -977,6 +991,32 @@ export default {
       let pos = null; if (me) { const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>?').bind(id, me.dmg).first(); pos = c.n + 1; }
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=?').bind(id).first();
       return json({ hp: b.hp, max: b.max, top: r.results, pos, n: n ? n.n : 0 });
+    }
+    // ---------- premios en TON (solo el dueño) ----------
+    if (path === '/api/adm/prizes') {
+      if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
+      const szn = /^\d{4}-\d{2}$/.test(body.szn) ? body.szn : CORE.bpId(Date.now() - 20 * 864e5), like = szn + '%', tlike = 'test-' + szn + '%';
+      if (szn === CORE.bpId(Date.now())) // temporada en curso: vista previa con las copas de ahora
+        await env.DB.prepare('INSERT OR REPLACE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT ?, uid, name, tro, sg, sw, wal, born FROM players ORDER BY tro DESC LIMIT 50').bind(szn).run();
+      const pl = 'p.wal AS wal, p.born AS born, p.sg AS sg, p.sw AS sw';
+      const ley = (await env.DB.prepare('SELECT r.uid, r.name, r.tro, r.sg, r.sw, COALESCE(NULLIF(p.wal,\'\'), r.wal) AS wal, r.born FROM season_res r LEFT JOIN players p ON p.uid=r.uid WHERE r.szn=? AND r.tro>=? ORDER BY r.tro DESC LIMIT 10').bind(szn, CORE.LEAGUE[CORE.LEAGUE.length - 1].m).all()).results;
+      const tids = (await env.DB.prepare('SELECT DISTINCT id FROM tour WHERE id LIKE ? OR id LIKE ? ORDER BY id').bind(like, tlike).all()).results.map(x => x.id);
+      const tours = []; for (const id of tids) tours.push({ id, top: (await env.DB.prepare(`SELECT t.uid, t.name, t.best AS score, ${pl} FROM tour t LEFT JOIN players p ON p.uid=t.uid WHERE t.id=? ORDER BY t.best DESC, t.ts ASC LIMIT 3`).bind(id).all()).results });
+      const bids = (await env.DB.prepare('SELECT DISTINCT id FROM bossdmg WHERE id LIKE ? OR id LIKE ? ORDER BY id').bind(like, tlike).all()).results.map(x => x.id);
+      const bosses = []; for (const id of bids) bosses.push({ id, top: (await env.DB.prepare(`SELECT b.uid, b.name, b.dmg AS score, ${pl} FROM bossdmg b LEFT JOIN players p ON p.uid=b.uid WHERE b.id=? ORDER BY b.dmg DESC LIMIT 3`).bind(id).all()).results });
+      const dup = (await env.DB.prepare("SELECT wal FROM players WHERE wal<>'' GROUP BY wal HAVING COUNT(*)>1").all()).results.map(x => x.wal);
+      const paid = (await env.DB.prepare('SELECT kind, ref, uid, name, ton, tx, ts FROM payouts WHERE szn=? ORDER BY ts').bind(szn).all()).results;
+      return json({ szn, now: Date.now(), ley, tours, bosses, dup, paid });
+    }
+    if (path === '/api/adm/paid') {
+      if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
+      const szn = String(body.szn || ''), tx = String(body.tx || '').slice(0, 2000), items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+      for (const it of items) {
+        const ton = Math.max(0, Math.min(10000, Number(it.ton) || 0)), u = Number(it.uid) | 0; if (!ton || !u) continue;
+        await env.DB.prepare('INSERT INTO payouts (szn, kind, ref, uid, name, wal, ton, tx, ts) VALUES (?,?,?,?,?,?,?,?,?)').bind(szn, String(it.kind || ''), String(it.ref || ''), u, String(it.name || '').slice(0, 24), String(it.wal || ''), ton, tx, Date.now()).run();
+        try { await tg(env, 'sendMessage', { chat_id: u, text: `🏆 ¡Enhorabuena! Has recibido ${ton} TON de premio de Criaturix (${it.label || 'temporada ' + szn}). Ya está en tu cartera conectada.` }); } catch (e) {}
+      }
+      return json({ ok: true });
     }
     // ajustes que solo puede cambiar el dueño (por ejemplo, el bote de la temporada)
     if (path === '/api/cfg') {

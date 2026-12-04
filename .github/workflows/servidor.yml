@@ -31,6 +31,8 @@ jobs:
           binding = "DB"
           database_name = "criaturix"
           database_id = "$DB_ID"
+          [triggers]
+          crons = ["0 0 1 * *"]
           [observability]
           enabled = true
           EOF
