@@ -161,6 +161,18 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 
 /* mapa de expediciones */
 .etabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.etabs.t4{grid-template-columns:repeat(4,1fr);gap:4px}.etabs.t4 button{font-size:12.5px;min-height:44px;line-height:1.1;padding:2px}
+.x2{position:absolute;top:-8px;right:-6px;background:#ff3d5a;color:#fff;font:700 12px Fredoka;padding:2px 7px;border-radius:10px;box-shadow:0 2px 0 #7a0016;transform:rotate(8deg)}
+.gpk{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:16px;background:linear-gradient(#2a5a9a,#163a6a);border:2px solid #6ab0ff;font-weight:700}
+.gpk b{font-size:20px}.gpk small{font-weight:600;color:#ffe680;font-size:14px}
+.deal{position:relative;border-color:var(--gold);background:linear-gradient(#5a3a10f2,#2a1808f2)}
+.deal .old{text-decoration:line-through;color:var(--mut);font-size:13px;margin-left:6px}
+.deal .tm,.mkh .tm{font-size:12px;color:#ffe680}
+.mk{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mki{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px;border-radius:14px;background:#1a0d06cc;border:2px solid var(--rc,var(--line))}
+.mki img{width:58px;height:58px;object-fit:contain}.mki b{font-size:13px;line-height:1.15}.mki small{font-size:12px;color:var(--rc,var(--mut))}
+.mki .btn{width:100%;min-height:36px;font-size:14px;margin-top:4px}.mki.got{opacity:.45}
+.mkh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .etabs button{min-height:40px;border-radius:12px;background:#1a0d06cc;border:2px solid var(--line);font-weight:600;font-size:14px;position:relative}
 .etabs button.on{background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00;border-color:#a8650c}
 .etabs .dt{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:#ff4a3a}
@@ -298,7 +310,7 @@ async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(fl
     Q.forEach(x=>{if(!x.res){try{CORE.apply(S,x.a,x.args,ctxL());}catch(e){}}}); // lo que aún no se ha mandado se vuelve a aplicar encima
     let bad=false;batch.forEach((x,i)=>{const r=j.res[i];if(x.res){r&&r.ok?x.res(r.r):x.rej(new Error(r?r.err:'Error'));}else if(!r||r.err){bad=true;}});
     (j.notes||[]).forEach(t=>toast(t));
-    if(bad)refreshView();changed();}
+    if(bad||(j.notes&&j.notes.length))refreshView();changed();}
   catch(e){failN++;Q=Q.filter(x=>{if(x.rej){x.rej(new Error('Sin conexión. Inténtalo otra vez.'));return false;}return true;});
     if(failN>=3&&Q.length){toast('Sin conexión con el servidor: reintentando…');}}
   finally{sending=false;if(Q.length)flushT=setTimeout(flush,failN?Math.min(15000,1500*failN):300);}}
@@ -376,31 +388,55 @@ const SHOP=[
  {k:'frag',n:'40 fragmentos',d:'Para evolucionar.',p:40,img:()=>'sets/light_orb2.webp'},
  {k:'en',n:'Recargar energía',d:'Llena tu energía de combate.',p:20,img:()=>'sets/elec_rune3.webp'}];
 const PACKS=CORE.PACKS;
-function renderShop(){const v=$('vShop'),dOk=S.daily!==today();
-  v.innerHTML=`<h2 class="gt" id="shT"></h2>
-  <div class="card"><div class="row"><img src="sets/earth_orb5.webp" alt=""><div style="flex:1"><h3>Cofre diario</h3><p>${dOk?`Gratis cada día. Racha: ${S.streak} ${S.streak===1?'día':'días'} (más racha, mejor premio).`:'Ya lo has abierto hoy. Vuelve mañana.'}</p></div></div>
-   <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
-  <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas. Hoy te quedan ${CORE.adsLeft(S,now(),'en')} de energía y ${CORE.adsLeft(S,now(),'coins')} de monedas.</p></div></div>
-   <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>
-  ${SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
-   <button class="btn" style="width:100%" data-buy="${x.k}" ${S.gems<x.p?'disabled':''}>💎 ${x.p}</button>${x.probs?`<div class="prob">${x.probs}</div>`:''}</div>`).join('')}
-  <div class="card"><h3>Gemas con Telegram Stars</h3><p>Apoya el juego y avanza más rápido.</p>
-   <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${PACKS.map((p,i)=>`<button class="btn blue" data-pack="${i}" style="padding:0 6px;font-size:15px;white-space:normal;min-height:58px">💎 ${p.g}<br>⭐ ${p.s}</button>`).join('')}</div>
-   <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;
-  gt($('shT'),'Tienda');}
+let shTab='of';
+const untilTomorrow=()=>fmt(864e5-now()%864e5);
+const STARS_OK=()=>online||!inTG;
+function packBtn(i){const p=PACKS[i],first=!(S.bought||{})[p.k];return`<button class="gpk" data-pack="${i}">${first?'<span class="x2">x2</span>':''}<span>💎</span><b>${p.g*(first?2:1)}</b>${first?`<span style="font-size:11px;color:#bfe0ff;text-decoration:line-through">${p.g}</span>`:''}<small>⭐ ${p.s}</small></button>`;}
+function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday(now()),oOk=S.offer!==today(),st=PACKS.findIndex(p=>p.k==='start'),stOk=!(S.bought||{}).start;
+  const tabs=`<div class="etabs t4">${[['of','🎁 Ofertas'],['ge','💎 Gemas'],['co','🥚 Cofres'],['mk','🏪 Mercado']].map(([k,n])=>`<button data-tab="${k}" class="${shTab===k?'on':''}">${n}${k==='of'&&dOk?' <i class="dt"></i>':''}</button>`).join('')}</div>`;
+  let body='';
+  if(shTab==='of'){
+    body=`<div class="card"><div class="row"><img src="sets/earth_orb5.webp" alt=""><div style="flex:1"><h3>Cofre diario</h3><p>${dOk?`Gratis cada día. Racha: ${S.streak} ${S.streak===1?'día':'días'} (más racha, mejor premio).`:'Ya lo has abierto hoy. Vuelve mañana.'}</p></div></div>
+     <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
+    <div class="card deal"><div class="row"><img src="sets/light_orb5.webp" alt=""><div style="flex:1"><h3>Oferta del día: ${O.t}</h3><p>${O.d}</p><div class="tm">⏳ Termina en ${untilTomorrow()}</div></div></div>
+     <button class="btn" style="width:100%" id="bOffer" ${oOk&&S.gems>=O.p?'':'disabled'}>${oOk?`💎 ${O.p}<span class="old">💎 ${O.was}</span>`:'Comprada hoy'}</button></div>
+    ${stOk&&st>=0?`<div class="card deal"><span class="x2" style="transform:rotate(-4deg)">Solo una vez</span><div class="row"><img src="sets/fire_pet5.webp" alt=""><div style="flex:1"><h3>Pack de inicio</h3><p>300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico de tu elemento.</p></div></div>
+     <button class="btn blue" style="width:100%" data-pack="${st}">⭐ ${PACKS[st].s} Stars</button></div>`:''}
+    <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas. Hoy te quedan ${CORE.adsLeft(S,now(),'en')} de energía y ${CORE.adsLeft(S,now(),'coins')} de monedas.</p></div></div>
+     <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>`;}
+  else if(shTab==='ge'){
+    body=`<div class="card"><h3>Gemas con Telegram Stars</h3><p>La primera compra de cada pack trae el <b>doble de gemas</b>.</p>
+     <div class="grid2">${PACKS.map((p,i)=>p.once?'':packBtn(i)).join('')}</div>
+     <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;}
+  else if(shTab==='co'){
+    const left=CORE.PITY-(S.pity||0);
+    body=SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
+     <button class="btn" style="width:100%" data-buy="${x.k}" ${S.gems<x.p?'disabled':''}>💎 ${x.p}</button>${x.probs?`<div class="prob">${x.probs}</div>`:''}${x.k==='box'?`<div class="prob">🍀 Suerte garantizada: como mucho cada ${CORE.PITY} cofres sale uno épico o legendario. ${left<=1?'<b>¡El próximo es seguro!</b>':`Te faltan <b>${left}</b>.`}</div>`:''}</div>`).join('');}
+  else{
+    const L=CORE.market(S,now()),got=CORE.mkGot(S,now());
+    body=`<div class="card"><div class="mkh"><div><h3 style="margin:0">Mercado del día</h3><div class="tm">🔄 Cambia en ${untilTomorrow()}</div></div><button class="btn alt" id="bMkR" style="min-height:38px;font-size:14px" ${S.gems<CORE.MK_REFRESH?'disabled':''}>🔄 💎 ${CORE.MK_REFRESH}</button></div>
+     <div class="mk">${L.map((o,i)=>{const g=got.includes(i),it=o.k==='item'?{t:o.t,e:o.e,r:o.r}:null;
+       const img=it?itemImg(it):o.k==='cry'?'sets/ice_rune5.webp':'sets/light_orb2.webp',nm=it?itemName(it):o.k==='cry'?'Cristal de evolución':`${o.n} fragmentos`,sub=it?RAR[it.r]:'';
+       return`<div class="mki${g?' got':''}" style="--rc:${it?RCOL[it.r]:'var(--line)'}"><img src="${img}" alt=""><b>${nm}</b><small>${sub}</small><button class="btn" data-mk="${i}" ${g||S.coins<o.p?'disabled':''}>${g?'Comprado':`💰 ${o.p.toLocaleString('es')}`}</button></div>`;}).join('')}</div>
+     <div class="note">Usa aquí las monedas que te sobren. Cada jugador tiene su propio mercado.</div></div>`;}
+  v.innerHTML=`<h2 class="gt" id="shT"></h2>`+tabs+body;gt($('shT'),'Tienda');}
 $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.busy)return;
   const busy=p=>{b.dataset.busy=1;return p.finally(()=>{delete b.dataset.busy;})};
+  if(b.dataset.tab){shTab=b.dataset.tab;renderShop();return;}
   if(b.id==='bDaily'){busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}`);renderShop();}).catch(e=>toast(e.message));return;}
+  if(b.id==='bOffer'){const O=CORE.offerToday(now());busy(G.act('offer')).then(r=>{if(r.it!=null){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),O.t);}else toast(`${O.t}: ${O.d}`);renderShop();}).catch(e=>toast(e.message));return;}
+  if(b.id==='bMkR'){if(tryAct('mkRefresh')!==false){toast('Mercado renovado');renderShop();}return;}
+  if(b.dataset.mk!=null){const r=tryAct('mkBuy',[+b.dataset.mk]);if(r!==false){if(typeof r==='number'){const it=G.item(r);toast(`${itemName(it)} ${RAR[it.r].toLowerCase()} comprado`);}else toast('¡Comprado!');renderShop();}return;}
   if(b.id==='bAdE'||b.id==='bAdC'){const k=b.id==='bAdE'?'en':'coins';if(!CORE.adsLeft(S,now(),k)){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}
     adFake(()=>{G.act('ad',[k]).then(t=>{toast(t);renderShop();}).catch(e=>toast(e.message));});return;}
-  if(b.dataset.pack&&online){if(b.dataset.busy)return;b.dataset.busy=1;const i=+b.dataset.pack;
-    srv('/api/invoice',{pack:i}).then(j=>tg.openInvoice(j.link,st=>{if(st==='paid')claimGems(6);else if(st==='failed')toast('El pago no se completó');}))
-     .catch(()=>toast('No se pudo conectar. Inténtalo otra vez.')).finally(()=>delete b.dataset.busy);return;}
-  if(b.dataset.pack){const p=PACKS[+b.dataset.pack];if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}S.gems+=p.g;persist();hud();toast(`+${p.g} gemas (prueba)`);renderShop();return;}
+  if(b.dataset.pack&&online){const i=+b.dataset.pack;b.dataset.busy=1;
+    srv('/api/invoice',{pack:i}).then(j=>{if(!j.link)throw new Error(j.error||'No se pudo crear el pago');tg.openInvoice(j.link,st=>{if(st==='paid')claimGems(6);else if(st==='failed')toast('El pago no se completó');});})
+     .catch(e=>toast(e.message||'No se pudo conectar. Inténtalo otra vez.')).finally(()=>delete b.dataset.busy);return;}
+  if(b.dataset.pack){if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}const n=CORE.grantPack(S,+b.dataset.pack,Math.random);persist();hud();toast('(prueba) '+n);renderShop();return;}
   const k=b.dataset.buy;if(!k)return;
   busy(G.act('buy',[k])).then(r=>{
     if(k==='egg'){if(r.all)toast('Ya las tienes todas: +40 fragmentos');else reveal(imgOf(r.l,0),COL[LINES[r.l].e],LINES[r.l].n[0],EL[LINES[r.l].e],'¡Nueva criatura en tu Santuario!');}
-    else if(k==='box'){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'Equípalo desde el Santuario');}
+    else if(k==='box'){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),r.lucky?'🍀 ¡Suerte! Equípalo desde el Equipo':'Equípalo desde el Equipo');}
     else toast(k==='cry'?'+1 cristal de evolución':k==='frag'?'+40 fragmentos':'¡Energía llena!');
     renderShop();}).catch(e=>toast(e.message));};
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
@@ -607,7 +643,7 @@ let boot=()=>{};
 function loadGame(){
   if(online){srv('/api/state').then(j=>{off=j.now-Date.now();S=j.S;(j.notes||[]).forEach(t=>setTimeout(()=>toast(t),2500));boot=()=>{if(!S.cr.length)onboarding();else start();};go();})
     .catch(()=>{$('spMsg').textContent='No se pudo conectar con el servidor. Reintentando…';setTimeout(loadGame,3000);});return;}
-  store.get(v=>{S=v&&v.v===1?v:CORE.fresh(now());if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';CORE.expInit(S);
+  store.get(v=>{S=v&&v.v===1?v:CORE.fresh(now());if(!S.salt)S.salt=Math.floor(Math.random()*1e9).toString(36);if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';CORE.expInit(S);
     boot=()=>{if(!S.cr.length)onboarding();else start();};go();});}
 loadGame();
 }

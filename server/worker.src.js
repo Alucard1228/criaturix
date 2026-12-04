@@ -3,12 +3,8 @@
 // Este archivo no contiene ningún secreto: el token se guarda solo en Cloudflare.
 
 const GAME_URL = 'https://alucard1228.github.io/criaturix/';
-// Packs de gemas: el precio lo decide el servidor, nunca el juego.
-const PACKS = [
-  { g: 100, s: 50, t: '100 gemas' },
-  { g: 550, s: 250, t: '550 gemas' },
-  { g: 1200, s: 500, t: '1200 gemas' },
-];
+// Los productos de Stars y sus precios están en core.js (CORE.PACKS): el precio lo decide el servidor, nunca el juego.
+const PACKS = CORE.PACKS;
 const OWNER = 818929960; // tu cuenta de Telegram: la única con modo administrador
 const MAX_ACTS = 60;     // acciones por petición
 
@@ -79,7 +75,7 @@ async function onUpdate(u, env) {
     if (pk) {
       await env.DB.prepare('INSERT OR IGNORE INTO purchases (charge, uid, pack, gems, stars, ts) VALUES (?,?,?,?,?,?)')
         .bind(sp.telegram_payment_charge_id, m.from.id, p.p, pk.g, sp.total_amount, Date.now()).run();
-      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `¡Gracias! Tus ${pk.g} gemas ya están en el juego. 💎` });
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `¡Gracias por tu compra! «${pk.t}» ya está en el juego. 💎` });
     }
     return;
   }
@@ -102,6 +98,7 @@ async function loadState(env, user, owner, now) {
   let S = null; if (row && row.data) { try { S = JSON.parse(row.data); } catch (e) {} }
   const isNew = !S || S.v !== 1; if (isNew) S = CORE.fresh(now);
   if (!S.name) S.name = String(user.first_name || 'Jugador').slice(0, 24);
+  if (!S.salt) S.salt = Math.floor(rnd() * 1e9).toString(36);
   if (!owner) { S.adm = false; S.freeEn = false; }
   CORE.expInit(S); CORE.energy(S, now);
   return { S, v: isNew && !row ? -1 : (row ? row.v : 0) };
@@ -125,9 +122,10 @@ async function saveState(env, user, S, v, now) {
 }
 // gemas compradas con Stars: se apuntan dentro de la partida para no darlas nunca dos veces
 async function applyPurchases(env, uid, S) {
-  const r = await env.DB.prepare('SELECT charge, gems FROM purchases WHERE uid=?').bind(uid).all();
+  // claimed=1: compras entregadas con la versión anterior del juego
+  const r = await env.DB.prepare('SELECT charge, pack FROM purchases WHERE uid=? AND claimed=0 ORDER BY ts').bind(uid).all();
   S.paid = S.paid || []; const notes = [];
-  for (const p of r.results || []) if (!S.paid.includes(p.charge)) { S.paid.push(p.charge); S.gems += p.gems; notes.push(`💎 +${p.gems} gemas. ¡Gracias por tu compra!`); }
+  for (const p of r.results || []) if (!S.paid.includes(p.charge)) { S.paid.push(p.charge); const n = CORE.grantPack(S, p.pack, rnd); if (n) notes.push('💎 ' + n); }
   return notes;
 }
 
@@ -200,9 +198,10 @@ export default {
     if (path === '/api/invoice') {
       const i = Number(body.pack), pk = PACKS[i];
       if (!pk) return json({ error: 'pack no existe' }, 400);
+      if (pk.once) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: `${pk.g} gemas para usar en la Tienda del juego.`,
+        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],

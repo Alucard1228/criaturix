@@ -27,7 +27,22 @@ var CORE = (function () {
   const EN_MAX = 5, EN_MS = 2 * 3600e3;
   const LEAGUE = [{ n: 'Bronce', m: 0, c: '#c87a3a', i: '🥉' }, { n: 'Plata', m: 300, c: '#c8d0da', i: '🥈' }, { n: 'Oro', m: 800, c: '#ffd23f', i: '🥇' }, { n: 'Diamante', m: 1600, c: '#7fdcff', i: '💠' }, { n: 'Leyenda', m: 3000, c: '#c06bff', i: '👑' }];
   const PRICE = { egg: 120, box: 50, cry: 150, frag: 40, en: 20 };
-  const PACKS = [{ g: 100, s: 50 }, { g: 550, s: 250 }, { g: 1200, s: 500 }];
+  // productos que se pagan con Telegram Stars (s = Stars). Los de gemas dan el doble la primera vez.
+  const PACKS = [
+    { k: 'g1', s: 50, g: 100, t: '100 gemas' },
+    { k: 'g2', s: 250, g: 550, t: '550 gemas' },
+    { k: 'g3', s: 500, g: 1200, t: '1.200 gemas' },
+    { k: 'g4', s: 1000, g: 2600, t: '2.600 gemas' },
+    { k: 'start', s: 100, g: 300, frags: 60, cry: 1, item: 3, once: 1, t: 'Pack de inicio' }];
+  // oferta del día (con gemas): una distinta cada día, igual para todos
+  const OFFERS = [
+    { k: 'evo', t: 'Pack de evolución', d: '80 fragmentos y 1 cristal de evolución', p: 150, was: 230, give: { frags: 80, cry: 1 } },
+    { k: 'boost', t: 'Energía y monedas', d: 'Energía llena y 1.500 monedas', p: 60, was: 100, give: { en: 1, coins: 1500 } },
+    { k: 'rare', t: 'Cofre brillante', d: 'Un objeto raro o mejor', p: 120, was: 200, give: { item: [0, 0, 70, 25, 5] } },
+    { k: 'coins', t: 'Saco de monedas', d: '4.000 monedas', p: 90, was: 150, give: { coins: 4000 } },
+    { k: 'cry2', t: 'Doble cristal', d: '2 cristales de evolución', p: 220, was: 300, give: { cry: 2 } }];
+  // mercado con monedas: 6 cosas al día, distintas para cada jugador
+  const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
   const ADS = { en: 5, coins: 10, exp: 6 };
   const ZONES = { fire: 'Volcán Rugiente', water: 'Cueva Marina', plant: 'Bosque Susurrante', elec: 'Torre de la Tormenta', earth: 'Minas de Cristal', ice: 'Picos Helados', light: 'Templo del Alba', shadow: 'Ruinas Sombrías' };
@@ -149,6 +164,28 @@ var CORE = (function () {
   }
   function track(S, now, k, n) { dailyInit(S, now); S.exp.daily.tasks.forEach(t => { if (t.k === k && !t.done) { t.p = Math.min(t.n, t.p + (n || 1)); if (t.p >= t.n) t.done = true; } }); }
   function adUse(S, now, k) { const d = day(now); if (!S.ads || S.ads.d !== d) S.ads = { d, en: 0, coins: 0, exp: 0 }; if (S.ads[k] >= ADS[k]) throw E('Has visto todos los anuncios de hoy. Vuelve mañana.'); S.ads[k]++; }
+  const offerToday = now => OFFERS[Math.floor(seedR('o' + day(now))() * OFFERS.length)];
+  function market(S, now) {
+    const d = day(now), n = S.mk && S.mk.d === d ? S.mk.n : 0, r = seedR('m' + d + (S.salt || '') + ':' + n), out = [];
+    for (let i = 0; i < MK_N; i++) {
+      const x = i < 4 ? 0 : r();
+      if (x < .6) { const rr = randRarity(r, [55, 32, 11, 2, 0]), e = ELS[Math.floor(r() * ELS.length)], t = TYPES[Math.floor(r() * 3)]; out.push({ k: 'item', t, e, r: rr, p: MK_IPRICE[rr] }); }
+      else if (x < .88) out.push({ k: 'frag', n: 20, p: 700 });
+      else out.push({ k: 'cry', n: 1, p: 6000 });
+    }
+    return out;
+  }
+  const mkGot = (S, now) => (S.mk && S.mk.d === day(now)) ? S.mk.got : [];
+  // da el contenido de un pack pagado con Stars (lo llama el servidor al confirmarse el pago)
+  function grantPack(S, i, rnd) {
+    const p = PACKS[i]; if (!p) return null; S.bought = S.bought || {};
+    const first = !p.once && !S.bought[p.k], g = p.g * (first ? 2 : 1); S.bought[p.k] = (S.bought[p.k] || 0) + 1;
+    S.gems += g; const parts = [`+${g} gemas${first ? ' (¡doble por primera compra!)' : ''}`];
+    if (p.frags) { S.frags += p.frags; parts.push(`+${p.frags} fragmentos`); }
+    if (p.cry) { S.crystals += p.cry; parts.push(`+${p.cry} cristal`); }
+    if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
+    return `${p.t}: ${parts.join(' · ')}. ¡Gracias por tu compra!`;
+  }
   const adsLeft = (S, now, k) => (!S.ads || S.ads.d !== day(now)) ? ADS[k] : Math.max(0, ADS[k] - S.ads[k]);
 
   // ---------- combate ----------
@@ -277,7 +314,7 @@ var CORE = (function () {
 
   // ---------- acciones (lo único que puede cambiar la partida) ----------
   // RANDOM: necesitan el azar del servidor. El resto el juego las aplica al momento y el servidor las repite.
-  const RANDOM = { starter: 1, daily: 1, buy: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
+  const RANDOM = { starter: 1, daily: 1, buy: 1, offer: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
   const A = {
     starter(S, [l], ctx) {
       if (S.cr.length) throw E('Ya tienes criaturas'); if (![0, 3, 6].includes(l)) throw E('Criatura no válida');
@@ -322,10 +359,28 @@ var CORE = (function () {
     buy(S, [k], ctx) {
       const p = PRICE[k]; if (!p) throw E('No existe'); if (S.gems < p) throw E('No tienes gemas suficientes'); S.gems -= p; const rnd = ctx.rnd;
       if (k === 'egg') { const have = new Set(S.cr.map(c => c.l)), free = LINES.map((_, i) => i).filter(i => !have.has(i)); if (!free.length) { S.frags += 40; return { all: 1 }; } const l = pick(free, rnd); addCreature(S, l, 0, 1); return { l }; }
-      if (k === 'box') { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd)); return { it: it.i }; }
+      if (k === 'box') { S.pity = (S.pity || 0) + 1; let r = randRarity(rnd); if (r < 3 && S.pity >= PITY) r = rnd() < .15 ? 4 : 3; if (r >= 3) S.pity = 0; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), r); return { it: it.i, lucky: r >= 3 }; }
       if (k === 'cry') { S.crystals++; return {}; }
       if (k === 'frag') { S.frags += 40; return {}; }
       if (k === 'en') { S.en = EN_MAX; S.enTs = ctx.now; return {}; }
+    },
+    offer(S, _, ctx) {
+      const o = offerToday(ctx.now), d = day(ctx.now); if (S.offer === d) throw E('Ya has comprado la oferta de hoy'); if (S.gems < o.p) throw E('No tienes gemas suficientes');
+      S.gems -= o.p; S.offer = d; const g = o.give, out = {};
+      if (g.frags) S.frags += g.frags; if (g.cry) S.crystals += g.cry; if (g.coins) S.coins += g.coins; if (g.en) { S.en = EN_MAX; S.enTs = ctx.now; }
+      if (g.item) { const it = addItem(S, pick(TYPES, ctx.rnd), pick(ELS, ctx.rnd), randRarity(ctx.rnd, g.item)); out.it = it.i; }
+      return out;
+    },
+    mkBuy(S, [i], ctx) {
+      const d = day(ctx.now), list = market(S, ctx.now), o = list[i]; if (!o) throw E('No existe');
+      if (!S.mk || S.mk.d !== d) S.mk = { d, n: 0, got: [] }; if (S.mk.got.includes(i)) throw E('Ya lo has comprado'); if (S.coins < o.p) throw E('No tienes monedas suficientes');
+      S.coins -= o.p; S.mk.got.push(i); let it = null;
+      if (o.k === 'item') it = addItem(S, o.t, o.e, o.r); else if (o.k === 'frag') S.frags += o.n; else if (o.k === 'cry') S.crystals += o.n;
+      return it ? it.i : true;
+    },
+    mkRefresh(S, _, ctx) {
+      const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
+      if (!S.mk || S.mk.d !== d) S.mk = { d, n: 0, got: [] }; S.gems -= MK_REFRESH; S.mk.n++; S.mk.got = []; return true;
     },
     expSend(S, [z, h, ids, sp], ctx) {
       const now = ctx.now; expInit(S);
@@ -407,9 +462,9 @@ var CORE = (function () {
   }
 
   return {
-    LINES, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, Battle, simulate, apply, A
   };
 })();
@@ -420,12 +475,8 @@ if (typeof module !== 'undefined') module.exports = CORE;
 // Este archivo no contiene ningún secreto: el token se guarda solo en Cloudflare.
 
 const GAME_URL = 'https://alucard1228.github.io/criaturix/';
-// Packs de gemas: el precio lo decide el servidor, nunca el juego.
-const PACKS = [
-  { g: 100, s: 50, t: '100 gemas' },
-  { g: 550, s: 250, t: '550 gemas' },
-  { g: 1200, s: 500, t: '1200 gemas' },
-];
+// Los productos de Stars y sus precios están en core.js (CORE.PACKS): el precio lo decide el servidor, nunca el juego.
+const PACKS = CORE.PACKS;
 const OWNER = 818929960; // tu cuenta de Telegram: la única con modo administrador
 const MAX_ACTS = 60;     // acciones por petición
 
@@ -496,7 +547,7 @@ async function onUpdate(u, env) {
     if (pk) {
       await env.DB.prepare('INSERT OR IGNORE INTO purchases (charge, uid, pack, gems, stars, ts) VALUES (?,?,?,?,?,?)')
         .bind(sp.telegram_payment_charge_id, m.from.id, p.p, pk.g, sp.total_amount, Date.now()).run();
-      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `¡Gracias! Tus ${pk.g} gemas ya están en el juego. 💎` });
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `¡Gracias por tu compra! «${pk.t}» ya está en el juego. 💎` });
     }
     return;
   }
@@ -519,6 +570,7 @@ async function loadState(env, user, owner, now) {
   let S = null; if (row && row.data) { try { S = JSON.parse(row.data); } catch (e) {} }
   const isNew = !S || S.v !== 1; if (isNew) S = CORE.fresh(now);
   if (!S.name) S.name = String(user.first_name || 'Jugador').slice(0, 24);
+  if (!S.salt) S.salt = Math.floor(rnd() * 1e9).toString(36);
   if (!owner) { S.adm = false; S.freeEn = false; }
   CORE.expInit(S); CORE.energy(S, now);
   return { S, v: isNew && !row ? -1 : (row ? row.v : 0) };
@@ -542,9 +594,10 @@ async function saveState(env, user, S, v, now) {
 }
 // gemas compradas con Stars: se apuntan dentro de la partida para no darlas nunca dos veces
 async function applyPurchases(env, uid, S) {
-  const r = await env.DB.prepare('SELECT charge, gems FROM purchases WHERE uid=?').bind(uid).all();
+  // claimed=1: compras entregadas con la versión anterior del juego
+  const r = await env.DB.prepare('SELECT charge, pack FROM purchases WHERE uid=? AND claimed=0 ORDER BY ts').bind(uid).all();
   S.paid = S.paid || []; const notes = [];
-  for (const p of r.results || []) if (!S.paid.includes(p.charge)) { S.paid.push(p.charge); S.gems += p.gems; notes.push(`💎 +${p.gems} gemas. ¡Gracias por tu compra!`); }
+  for (const p of r.results || []) if (!S.paid.includes(p.charge)) { S.paid.push(p.charge); const n = CORE.grantPack(S, p.pack, rnd); if (n) notes.push('💎 ' + n); }
   return notes;
 }
 
@@ -617,9 +670,10 @@ export default {
     if (path === '/api/invoice') {
       const i = Number(body.pack), pk = PACKS[i];
       if (!pk) return json({ error: 'pack no existe' }, 400);
+      if (pk.once) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: `${pk.g} gemas para usar en la Tienda del juego.`,
+        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],
