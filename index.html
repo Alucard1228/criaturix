@@ -605,13 +605,15 @@ function onboarding(){const o=$('ovStart');o.hidden=false;
     reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Tu primera criatura',`Y de regalo: ${LINES[g1].n[0]} y ${LINES[g2].n[0]}`);};}
 
 // ---------- modo administrador (para probar el juego) ----------
-const PIN='1228';let taps=0,tapT=0;
-$('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
+const PIN='1228',OWNER=818929960;let taps=0,tapT=0;
+// dentro de Telegram, el modo administrador solo existe para la cuenta del dueño
+const myId=inTG&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:0,canAdm=!inTG||myId===OWNER;
+$('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7&&canAdm){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
 $('pinX').onclick=()=>{$('ovPin').hidden=true;};
-$('pinOk').onclick=()=>{if($('pinI').value===PIN){S.adm=true;G.save();$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}else toast('PIN incorrecto');};
-function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
+$('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){S.adm=true;G.save();$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}else toast('PIN incorrecto');};
+function admUI(){if(!canAdm&&S.adm){S.adm=false;S.freeEn=false;G.save();}$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
 let admSel=null;
-function renderAdm(){const v=$('vAdm');if(!S.adm){v.innerHTML='';return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
+function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
   <div class="card adm"><h3>Recursos</h3><div class="grid2">
    <button class="btn" data-a="coins">💰 +10.000</button><button class="btn" data-a="gems">💎 +1.000</button>
