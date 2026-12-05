@@ -454,7 +454,7 @@ setInterval(hud,30e3);
 // ---------- navegación ----------
 const loaded={};
 // avatar con su marco: el marco se ajusta al hueco de cada dibujo
-const FRM=[[234,238,117,118.4,80.4],[230,235,114,117.2,80.5],[227,233,113.1,116.3,80.8],[234,226,116.2,110.1,80.2],[230,236,114.5,118.2,77.5],[226,264,112.3,146.8,78.4],[228,250,114.1,113.1,74.8],[244,307,120.1,184,62.1]];
+const FRM=[[234,238,117,118.4,80.4],[230,235,114,117.2,80.5],[227,233,113.1,116.3,80.8],[234,226,116.2,110.1,80.2],[230,236,114.5,118.2,77.5],[226,264,112.3,146.8,78.4],[228,250,114.1,113.1,74.8],[244,307,120.1,184,62.1],[240,245,119.6,116.9,74.5],[240,244,121.0,128.4,67.6]];
 function avatarHTML(av,fr,D){const f=FRM[fr]||FRM[0],k=Math.min(D*.37/f[4],D*1.3/f[0]);return`<span class="avt" style="width:${D}px;height:${D}px"><img class="a" src="ui/av${(av|0)+1}.webp" alt="" style="left:${(D*.11).toFixed(1)}px;top:${(D*.11).toFixed(1)}px;width:${(D*.78).toFixed(1)}px;height:${(D*.78).toFixed(1)}px"><img class="f" src="ui/frame${(fr|0)+1}.webp" alt="" style="width:${(f[0]*k).toFixed(1)}px;left:${(D/2-f[2]*k).toFixed(1)}px;top:${(D/2-f[3]*k).toFixed(1)}px"></span>`;}
 const myProf=()=>S.prof||{av:0,fr:0};
 let curV='vHome';
