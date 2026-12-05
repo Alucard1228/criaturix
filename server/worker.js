@@ -533,7 +533,7 @@ var CORE = (function () {
       if (rnd() < .35) { const any = rnd() < .5, it = addItem(S, pick(TYPES, rnd), any ? 'any' : pick(ELS, rnd), any ? 0 : randRarity(rnd, [70, 24, 5, 1, 0])); out.push(any ? `${ITEM[it.t]} universal` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
       if (rnd() < .04) { S.crystals++; out.push('+1 cristal de evolución'); }
       if (rnd() < .2) { S.ess = (S.ess || 0) + 1; out.push('+1 esencia mítica'); }
-    } else { S.maxLg = Math.max(S.maxLg || 0, league(S)); if (!tour) { const t = Math.min(S.tro, Math.max(6, 13 + rint(5, rnd) + adj)); S.tro -= t; out.push(`−${t} trofeos`); } S.coins += 20; S.frags += 1; out.push('+20 monedas', '+1 fragmento'); }
+    } else { S.maxLg = Math.max(S.maxLg || 0, league(S)); if (!tour) { const t = Math.min(S.tro, Math.max(6, 13 + rint(5, rnd) + adj)); S.tro -= t; if (t > 0) out.push(`−${t} trofeos`); } S.coins += 20; S.frags += 1; out.push('+20 monedas', '+1 fragmento'); }
     return out;
   }
 

@@ -29,11 +29,13 @@
   var NUM = /\d+(?:[.,:]\d+)*(?:\s?%)?/g;
   function fmtNum(n) { return /^\d{1,3}(\.\d{3})+$/.test(n) ? n.replace(/\./g, ',') : n; }
   var cache = {};
+  // ordinales en inglés: 1st, 2nd, 3rd, 4th, 11th…
+  function ordFix(t) { return t.replace(/\b(\d+)(st|nd|rd|th)\b/g, function (m, n) { var k = +n % 100, d = +n % 10; return n + ((k > 10 && k < 14) ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); }); }
   function tr(s) {
     if (!s) return s;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), core = m[2]; if (!core || !/[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡]/.test(core)) return s;
     if (cache.hasOwnProperty(core)) { var c = cache[core]; return c == null ? s : m[1] + c + m[3]; }
-    var out = look(core); cache[core] = out;
+    var out = look(core); if (out != null) out = ordFix(out); cache[core] = out;
     return out == null ? s : m[1] + out + m[3];
   }
   function look(core) {
