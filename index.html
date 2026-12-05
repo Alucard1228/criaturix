@@ -107,6 +107,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .bpC.pr{background:linear-gradient(#3a2a10,#2a1a08);border-color:#8a6a20}
 .bpC.can{border-color:var(--gold);box-shadow:0 0 10px #ffc94a77;color:#fff;cursor:pointer}
 .bpC.got{opacity:.45}.bpC .ic{font-size:20px;line-height:1}.bpC img{width:30px;height:30px;object-fit:contain}
+.stH{margin:14px 0 6px;font-size:14px;opacity:.85}.stG{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stB{background:rgba(0,0,0,.25);border-radius:10px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}.stB b{font-size:18px}.stB span{font-size:11px;opacity:.85;line-height:1.15}.stB small{font-size:10px;opacity:.65}.stC{display:flex;align-items:flex-end;gap:3px;height:110px;background:rgba(0,0,0,.25);border-radius:10px;padding:16px 6px 4px}.stC div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}.stC i{display:block;width:100%;min-height:2px;background:linear-gradient(#ffd23f,#e0861f);border-radius:3px 3px 0 0}.stC em{position:absolute;top:-14px;font-size:9px;font-style:normal}.stC span{font-size:8px;opacity:.6;margin-top:2px}.stR{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
 .bpBuy{white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:6px 8px;line-height:1.1}.bpBuy span{font-size:15px}.bpBuy small{font-size:14px;opacity:.95}
 .bpHead{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;text-align:center;font-weight:700;font-size:13px;margin-bottom:6px}
 .hprof small{font:600 11px Fredoka;color:#fff;background:#1a0d06cc;border:1px solid var(--line);border-radius:8px;padding:1px 6px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -540,7 +541,7 @@ function renderPass(){const v=$('vPass'),bp=CORE.bpInit(S,now()),L=CORE.bpLevel(
      <div class="note">La ruta premium trae unas 1.000 gemas, objetos épicos y legendarios, el marco Fuego, la arena Glaciar y a <b>Solín</b>, la criatura mítica de esta temporada.</div>`}</div>
    <div class="bpHead"><span></span><span>Gratis</span><span style="color:#ffe680">⭐ Premium</span></div>
    ${Array.from({length:CORE.BP_LV},(_,i)=>i+1).map(l=>`<div class="bpRow${l<=L?' ok':''}"><b>${l}</b>${cell(l,false)}${cell(l,true)}</div>`).join('')}`;
-  gt($('bpT'),`Temporada ${CORE.bpSeason(now())}`);}
+  gt($('bpT'),CORE.sznName(CORE.bpSeason(now())));}
 $('vPass').onclick=e=>{const c=e.target.closest('[data-cl]');
   if(c){if(c.dataset.busy)return;c.dataset.busy=1;G.act('bpClaim',[+c.dataset.cl,!!+c.dataset.pr]).then(r=>{const it=r.it!=null?G.item(r.it):null;if(it)reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'Premio del pase');else toast('🎁 '+r.t);renderPass();renderHome();})
     .catch(er=>toast(er.message)).finally(()=>{delete c.dataset.busy;});return;}
@@ -814,9 +815,10 @@ $('pinX').onclick=()=>{$('ovPin').hidden=true;};
 $('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){G.act('adm',['on']).then(()=>{$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}).catch(e=>toast(e.message));}else toast('PIN incorrecto');};
 function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
 let admSel=null;
-function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(prz.open){renderPrizes();return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
+function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(prz.open){renderPrizes();return;}if(sts.open){renderStats();return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
   <div class="card adm gold"><h3>🏆 Premios en TON</h3><p>Revisa los ganadores de la temporada y págales desde tu cartera con un toque.</p><button class="btn" style="width:100%" data-a="prizes">Abrir panel de premios</button></div>
+  <div class="card adm gold"><h3>📊 Estadísticas</h3><p>Jugadores nuevos y activos, cuántos vuelven, combates, compras e invitaciones.</p><button class="btn" style="width:100%" data-a="stats">Ver estadísticas</button></div>
   <div class="card adm"><h3>🔔 Avisos del bot</h3><p>Te manda un aviso de prueba a ti y te dice cuántos jugadores los tienen activados.</p><button class="btn alt" style="width:100%" data-a="notiTest">Enviar aviso de prueba</button></div>
   <div class="card adm"><h3>Recursos</h3><div class="grid2">
    <button class="btn" data-a="coins">💰 +10.000</button><button class="btn" data-a="gems">💎 +1.000</button>
@@ -850,6 +852,21 @@ function przList(){const d=prz.data,B=parseFloat(String(prz.bote).replace(',','.
   const tP=d.tours.length?20/d.tours.length:0;d.tours.forEach(t=>t.top.forEach((x,i)=>add('tour',t.id,`Torneo ${t.id} · ${i+1}.º`,x,tP*SHARE.top3[i]/100)));
   const bP=d.bosses.length?10/d.bosses.length:0;d.bosses.forEach(t=>t.top.forEach((x,i)=>add('boss',t.id,`Jefe ${t.id} · ${i+1}.º`,x,bP*SHARE.top3[i]/100)));
   return out;}
+const sts={open:0,data:null};
+function renderStats(){const v=$('vAdm'),d=sts.data,back='<button class="btn alt" style="width:100%;margin-top:8px" data-a="stBack">Volver al panel</button>';
+  if(!d){v.innerHTML='<div class="note" style="margin-top:40px">Cargando estadísticas…</div>';
+    if(!online){v.innerHTML='<div class="card"><p>Las estadísticas solo funcionan dentro de Telegram.</p>'+back+'</div>';return;}
+    srv('/api/adm/stats',{}).then(j=>{if(j.error)throw new Error(j.error);sts.data=j;renderStats();}).catch(e=>{v.innerHTML=`<div class="card"><p>${esc(e.message)}</p>${back}</div>`;});return;}
+  const n=x=>(x|0).toLocaleString('es'),pc=(a,b)=>b?Math.round(a/b*100)+' %':'—',mx=Math.max(1,...d.series.map(x=>x.nw));
+  const box=(t,val,sub)=>`<div class="stB"><b>${val}</b><span>${t}</span>${sub?`<small>${sub}</small>`:''}</div>`;
+  v.innerHTML=`<div class="card adm gold"><h3>📊 Estadísticas</h3><div class="note" style="text-align:left">${esc(CORE.sznName(CORE.bpSeason(now())))} · se actualiza al abrir</div>
+   <h4 class="stH">Jugadores</h4><div class="stG">${box('Hoy jugando',n(d.act1))}${box('Esta semana',n(d.act7))}${box('En total',n(d.tot))}${box('Nuevos hoy',n(d.new1))}${box('Nuevos (7 días)',n(d.new7))}${box('Vuelven otro día',pc(d.retB,d.retN),d.retN?`${n(d.retB)} de ${n(d.retN)}`:'aún sin datos')}</div>
+   <h4 class="stH">Nuevos jugadores por día (14 días)</h4><div class="stC">${d.series.map(x=>`<div title="${x.d}: ${x.nw}"><i style="height:${Math.round(x.nw/mx*100)}%"></i><em>${x.nw||''}</em><span>${x.d.slice(8)}</span></div>`).join('')}</div>
+   <h4 class="stH">Combates</h4><div class="stG">${box('Esta temporada',n(d.games))}${box('Victorias',pc(d.wins,d.games))}${box('Por jugador activo',d.act7?(d.games/d.act7).toFixed(1):'—','en la semana')}</div>
+   <h4 class="stH">Compras <small>(sin tus pruebas)</small></h4><div class="stG">${box('Hoy','⭐ '+n(d.buy1.s),n(d.buy1.n)+' compras')}${box('7 días','⭐ '+n(d.buy7.s),n(d.buy7.n)+' compras')}${box('En total','⭐ '+n(d.buyAll.s),n(d.buyAll.u)+' compradores')}</div>
+   <h4 class="stH">De dónde vienen</h4><div class="stG">${box('Por invitación (7 días)',n(d.refNew7))}${box('Desde tu canal u otros (7 días)',n(Math.max(0,d.new7-d.refNew7)))}${box('Invitados que ya juegan',n(d.refsOk),'de '+n(d.refs)+' invitados')}${box('Con avisos activos',n(d.noti))}</div>
+   <h4 class="stH">Top 5</h4>${d.top.map((x,i)=>`<div class="stR"><span>${i+1}. ${esc(x.name)}</span><b>🏆 ${n(x.tro)}</b></div>`).join('')||'<div class="note">Aún no hay jugadores</div>'}
+   <button class="btn" style="width:100%;margin-top:12px" data-a="stRe">🔄 Actualizar</button>${back}</div>`;}
 function renderPrizes(){const v=$('vAdm');const cur=CORE.bpId(now()),prev=CORE.bpId(now()-(new Date(now()).getUTCDate()+1)*864e5);if(!prz.szn)prz.szn=prev;
   if(!prz.data||prz.data.szn!==prz.szn){v.innerHTML='<div class="note" style="margin-top:40px">Cargando ganadores…</div>';
     if(!online){v.innerHTML='<div class="card"><p>El panel de premios solo funciona dentro de Telegram.</p><button class="btn alt" data-a="przBack">Volver</button></div>';return;}
@@ -880,12 +897,14 @@ async function przPay(){const L=przList(),key=x=>x.kind+'|'+x.ref+'|'+x.uid,chos
   prz.busy=0;renderPrizes();}
 const adm=(...a)=>G.act('adm',a).then(()=>{renderAdm();hud();}).catch(e=>toast(e.message));
 $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='stBack'){sts.open=0;renderAdm();return;}if(b.dataset.a==='stRe'){sts.data=null;renderStats();return;}
   if(b.dataset.a==='przBack'){prz.open=0;renderAdm();return;}if(b.dataset.a==='przS'){prz.szn=b.dataset.s;prz.data=null;renderPrizes();return;}if(b.dataset.a==='przPay'){przPay();return;}
   if(b.closest('#admS')){adm('stage',admSel,+b.dataset.s);return;}
   const a=b.dataset.a;if(!a)return;
   if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');renderAdm();return;}
   if(a==='goC'){show('vComb');return;}
   if(a==='prizes'){prz.open=1;renderPrizes();return;}
+  if(a==='stats'){sts.open=1;sts.data=null;renderStats();return;}
   if(a==='notiTest'){if(!online){toast('Solo funciona dentro de Telegram');return;}srv('/api/adm/notify',{}).then(j=>toast(j.ok?`Aviso enviado · ${j.on} jugadores con avisos · ${j.queue} en cola`:'No se pudo enviar: '+(j.err||j.error))).catch(e=>toast(e.message));return;}
   if(a==='bote'){if(!online){toast('Solo dentro de Telegram');return;}srv('/api/cfg',{k:'bote',v:$('admBote').value.trim()}).then(()=>{rkData=null;toast('Bote guardado: sale en el Ranking');}).catch(er=>toast(er.message));return;}
   if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
@@ -962,7 +981,7 @@ function tutEnd(skip,done){clearInterval(tut.poll);tut.on=0;tut.hidden=0;const o
   G.act('tutDone').then(g=>{if(g&&done)toast(`💎 +${g} gemas por completar el tutorial`);else if(g&&skip)toast(`Tutorial saltado. 💎 +${g} gemas de bienvenida`);hud();if(curV==='vHome')renderHome();}).catch(()=>{});}
 function tutStart(i){if(tut.on)return;tut.on=1;tut.hidden=0;tutGo(i||0);}
 function sznPopup(){const r=S&&S.sznRew;if(!r||r.seen)return;const L=LEAGUE[r.li];
-  setTimeout(()=>{reveal('ui/it1.webp',L.c,'¡Fin de temporada!',`Terminaste en Liga ${L.n}`,`Premios: ${r.t}${r.to<r.from?`\nTus copas bajan de ${r.from} a ${r.to}. ¡A por la nueva temporada!`:''}`);tryAct('sznSeen');},900);}
+  setTimeout(()=>{const beta=r.id==='2026-12';reveal('ui/it1.webp',L.c,beta?'¡Fin de la Beta!':'¡Fin de temporada!',`Terminaste en Liga ${L.n}`,`Premios: ${r.t}${r.to<r.from?`\nTus copas bajan de ${r.from} a ${r.to}.`:''}\n${beta?'¡Gracias por jugar la Beta! Empieza la Temporada 1, con premios en TON para los mejores.':'¡A por la nueva temporada!'}`);tryAct('sznSeen');},900);}
 // ---------- pantalla de carga ----------
 gt($('spLogo'),'CRIATURIX');
 const MSGS=['Despertando a las criaturas…','Encendiendo la arena…','Afilando garras…','Puliendo runas y esferas…','Preparando el combate…'];

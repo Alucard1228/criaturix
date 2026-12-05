@@ -77,7 +77,9 @@ var CORE = (function () {
   }
   const bpId = now => day(now).slice(0, 7);
   function bpEnd(now) { const d = new Date(now); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); }
-  function bpSeason(now) { const d = new Date(now); return Math.max(1, (d.getUTCFullYear() - 2026) * 12 + d.getUTCMonth() - 10); }
+  // diciembre de 2026 es la Beta (0); la Temporada 1 empieza en enero de 2027
+  function bpSeason(now) { const d = new Date(now); return Math.max(0, (d.getUTCFullYear() - 2027) * 12 + d.getUTCMonth() + 1); }
+  const sznName = n => n ? `Temporada ${n}` : 'Temporada Beta';
   function bpInit(S, now) { const id = bpId(now); if (!S.bp || S.bp.id !== id) S.bp = { id, xp: 0, prem: 0, f: [], p: [] }; return S.bp; }
   const bpLevel = bp => Math.min(BP_LV, Math.floor(bp.xp / BP_XP));
   function bpAdd(S, now, k) { const bp = bpInit(S, now); bp.xp = Math.min(BP_LV * BP_XP, bp.xp + (BP_PTS[k] || 0) * (k === 'task' && isVip(S, now) ? 2 : 1)); }
@@ -668,7 +670,7 @@ var CORE = (function () {
   return {
     LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();

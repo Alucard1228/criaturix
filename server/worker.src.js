@@ -361,6 +361,33 @@ export default {
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=?').bind(id).first();
       return json({ hp: b.hp, max: b.max, top: r.results, pos, n: n ? n.n : 0 });
     }
+    // estadísticas del juego para el dueño (sin contar sus propias compras de prueba)
+    if (path === '/api/adm/stats') {
+      if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
+      const now = Date.now(), D = 864e5, d0 = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate());
+      const one = async (q, ...b) => (await env.DB.prepare(q).bind(...b).first()) || {};
+      const [tot, act1, act7, new1, new7, ret, games, buy1, buy7, buyAll, ref, refNew7, noti] = await Promise.all([
+        one('SELECT COUNT(*) AS n FROM players'),
+        one('SELECT COUNT(*) AS n FROM players WHERE ts>=?', d0),
+        one('SELECT COUNT(*) AS n FROM players WHERE ts>=?', now - 7 * D),
+        one('SELECT COUNT(*) AS n FROM players WHERE born>=?', d0),
+        one('SELECT COUNT(*) AS n FROM players WHERE born>=?', now - 7 * D),
+        // de los que empezaron hace 1-15 días, cuántos volvieron a jugar al menos un día después
+        one('SELECT COUNT(*) AS n, SUM(CASE WHEN ts>=born+?' + ' THEN 1 ELSE 0 END) AS back FROM players WHERE born>0 AND born<? AND born>=?', D, now - D, now - 15 * D),
+        one('SELECT SUM(sg) AS g, SUM(sw) AS w FROM players'),
+        one('SELECT COUNT(*) AS n, COALESCE(SUM(stars),0) AS s FROM purchases WHERE ts>=? AND uid<>?', d0, OWNER),
+        one('SELECT COUNT(*) AS n, COALESCE(SUM(stars),0) AS s FROM purchases WHERE ts>=? AND uid<>?', now - 7 * D, OWNER),
+        one('SELECT COUNT(*) AS n, COALESCE(SUM(stars),0) AS s, COUNT(DISTINCT uid) AS u FROM purchases WHERE uid<>?', OWNER),
+        one('SELECT COUNT(*) AS n, SUM(ok) AS ok FROM refs'),
+        one('SELECT COUNT(*) AS n FROM refs r JOIN players p ON p.uid=r.invitee WHERE p.born>=?', now - 7 * D),
+        one('SELECT COUNT(*) AS n FROM players WHERE noti=1'),
+      ]);
+      const days = (await env.DB.prepare('SELECT CAST((born-?)/? AS INTEGER) AS d, COUNT(*) AS n FROM players WHERE born>=? GROUP BY d').bind(d0 - 13 * D, D, d0 - 13 * D).all()).results || [];
+      const top = (await env.DB.prepare('SELECT name, tro, sg FROM players ORDER BY tro DESC LIMIT 5').all()).results || [];
+      const series = Array.from({ length: 14 }, (_, i) => ({ d: CORE.day(d0 - (13 - i) * D), nw: (days.find(x => x.d === i) || {}).n || 0 }));
+      return json({ tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
+        games: games.g | 0, wins: games.w | 0, buy1, buy7, buyAll, refs: ref.n | 0, refsOk: ref.ok | 0, refNew7: refNew7.n | 0, noti: noti.n | 0, series, top });
+    }
     // prueba de avisos: te manda un aviso a ti y dice cuántos quedan en cola (solo el dueño)
     if (path === '/api/adm/notify') {
       if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
