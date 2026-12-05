@@ -284,7 +284,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
   <div class="res" id="res">
     <span title="Monedas"><i>💰</i><b id="rCoins">0</b></span>
     <span title="Gemas"><i>💎</i><b id="rGems">0</b></span>
-    <span title="Energía"><i>⚡</i><b id="rEn">5/5</b><small id="rEnT"></small></span>
+    <span title="Energía"><i>⚡</i><b id="rEn">10/10</b><small id="rEnT"></small></span>
     <span title="Trofeos"><i>🏆</i><b id="rTro">0</b></span>
   </div>
   <div class="topbar" id="topbar" hidden><button class="bk" id="back" aria-label="Volver al inicio"><i>‹</i>Inicio</button><span class="gt tt" id="tbT"></span><span class="tbr" id="tbR"></span></div>
@@ -596,7 +596,7 @@ const SHOP=[
  {k:'box',n:'Cofre de objetos',d:'Una runa, esfera o mascota de un elemento al azar.',p:50,img:()=>'sets/fire_orb3.webp',probs:'Común 60 % · Poco común 25 % · Raro 10 % · Épico 4 % · Legendario 1 %'},
  {k:'cry',n:'Cristal de evolución',d:'Necesario para llegar a forma final.',p:150,img:()=>'sets/ice_rune5.webp'},
  {k:'frag',n:'40 fragmentos',d:'Para evolucionar.',p:40,img:()=>'sets/light_orb2.webp'},
- {k:'en',n:'Recargar energía',d:'Llena tu energía de combate.',p:20,img:()=>'sets/elec_rune3.webp'}];
+ {k:'en',n:'Recargar energía',d:'Llena tu energía de combate.',p:CORE.PRICE.en,img:()=>'sets/elec_rune3.webp'}];
 const PACKS=CORE.PACKS;
 let shTab='of';
 const untilTomorrow=()=>fmt(864e5-now()%864e5);

@@ -30,9 +30,9 @@ var CORE = (function () {
   const ITEM = { rune: 'Runa', orb: 'Esfera', pet: 'Mascota' }, TYPES = ['rune', 'orb', 'pet'];
   const IBON = [.04, .08, .13, .19, .27], PBON = [.03, .06, .09, .13, .18], ANY_I = .02, ANY_P = .015;
   const CAP = [10, 20, 30, 40, 50];
-  const EN_MAX = 5, EN_MS = 2 * 3600e3;
+  const EN_MAX = 10, EN_MS = 2 * 3600e3;
   const LEAGUE = [{ n: 'Bronce', m: 0, c: '#c87a3a', i: '🥉' }, { n: 'Plata', m: 300, c: '#c8d0da', i: '🥈' }, { n: 'Oro', m: 800, c: '#ffd23f', i: '🥇' }, { n: 'Diamante', m: 1600, c: '#7fdcff', i: '💠' }, { n: 'Leyenda', m: 3000, c: '#c06bff', i: '👑' }];
-  const PRICE = { egg: 120, box: 50, cry: 150, frag: 40, en: 20 };
+  const PRICE = { egg: 120, box: 50, cry: 150, frag: 40, en: 30 };
   // productos que se pagan con Telegram Stars (s = Stars). Los de gemas dan el doble la primera vez.
   const PACKS = [
     { k: 'g1', s: 50, g: 100, t: '100 gemas' },
@@ -57,7 +57,7 @@ var CORE = (function () {
   const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }];
   const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }];
   // ---------- pase de batalla: uno por mes, 30 niveles ----------
-  const BP_LV = 30, BP_XP = 400, BP_LVL_GEMS = 50;
+  const BP_LV = 30, BP_XP = 450, BP_LVL_GEMS = 50;
   const BP_PTS = { win: 30, loss: 10, exp: 20, task: 150 };
   function bpReward(lv, prem) {
     if (!prem) {
