@@ -150,6 +150,39 @@ var CORE = (function () {
     S.coins += c; S.gems += g; S.ess = (S.ess || 0) + e; parts.unshift(`${c.toLocaleString('es')} monedas`); if (g) parts.push(`${g} gemas`); if (e) parts.push(`${e} esencias`);
     return `Jefe mundial: ${dead ? '¡derrotado entre todos!' : 'sobrevivió esta vez'} · quedaste ${rank}.º en daño · ${parts.join(' · ')}`;
   }
+  // ---------- logros: retos de largo plazo con premio por cada escalón ----------
+  function stInit(S) { if (!S.st) S.st = { win: S.wins || 0, fight: S.games || 0 }; return S.st; }
+  function stAdd(S, k, n) { const st = stInit(S); st[k] = (st[k] || 0) + (n || 1); }
+  const ACH = [
+    { k: 'win', i: '⚔️', t: 'Gana # combates', g: [10, 50, 200, 1000], r: [{ gems: 10 }, { gems: 25 }, { gems: 50 }, { gems: 120 }] },
+    { k: 'fight', i: '🎮', t: 'Juega # combates', g: [25, 100, 500], r: [{ coins: 500 }, { coins: 1500 }, { coins: 4000 }] },
+    { k: 'tmax', i: '🏆', t: 'Llega a # trofeos', g: [300, 800, 1600, 3000], r: [{ gems: 20 }, { gems: 50 }, { gems: 100, ess: 10 }, { gems: 200, ess: 20 }] },
+    { k: 'col', i: '📖', t: 'Ten # criaturas distintas', g: [6, 12, 17], r: [{ gems: 20 }, { gems: 50 }, { gems: 100 }] },
+    { k: 'myth', i: '✨', t: 'Ten # criaturas míticas', t1: 'Ten 1 criatura mítica', g: [1, 3, 6], r: [{ ess: 10 }, { ess: 20 }, { ess: 40 }] },
+    { k: 'evo', i: '🧬', t: 'Evoluciona criaturas # veces', g: [3, 10, 30], r: [{ frags: 50 }, { frags: 120 }, { frags: 300 }] },
+    { k: 'final', i: '👑', t: 'Ten # criaturas en forma final', t1: 'Ten 1 criatura en forma final', g: [1, 5, 12], r: [{ cry: 1 }, { cry: 2 }, { cry: 3 }] },
+    { k: 'lvl', i: '⬆️', t: 'Sube # niveles a tus criaturas', g: [50, 250, 1000], r: [{ coins: 1000 }, { coins: 3000 }, { coins: 8000 }] },
+    { k: 'expClaim', i: '🗺️', t: 'Completa # expediciones', g: [10, 50, 200], r: [{ gems: 10 }, { gems: 25 }, { gems: 60 }] },
+    { k: 'chest', i: '🎁', t: 'Abre # cofres diarios', g: [7, 30, 100], r: [{ gems: 15 }, { gems: 40 }, { gems: 100 }] },
+    { k: 'item', i: '💍', t: 'Mejora o vende # objetos', g: [10, 50, 150], r: [{ coins: 800 }, { coins: 2500 }, { coins: 6000 }] },
+    { k: 'tour', i: '🥇', t: 'Juega # torneos', t1: 'Juega 1 torneo', g: [1, 5, 20], r: [{ ess: 5 }, { ess: 10 }, { ess: 20 }] },
+    { k: 'boss', i: '🌋', t: 'Ataca # veces al jefe mundial', g: [3, 15, 50], r: [{ coins: 1000 }, { coins: 3000 }, { gems: 50 }] },
+    { k: 'ref', i: '🤝', t: 'Invita a # amigos que jueguen', t1: 'Invita a 1 amigo que juegue', g: [1, 3, 10], r: [{ gems: 30 }, { gems: 80 }, { gems: 250 }] }];
+  function achVal(S, k) {
+    const st = stInit(S);
+    if (k === 'tmax') { st.tmax = Math.max(st.tmax || 0, S.tro || 0); return st.tmax; }
+    if (k === 'col') return new Set(S.cr.filter(c => !LINES[c.l].myth).map(c => c.l)).size;
+    if (k === 'myth') return new Set(S.cr.filter(c => LINES[c.l].myth).map(c => c.l)).size;
+    if (k === 'final') return S.cr.filter(c => c.s === 2).length;
+    if (k === 'ref') return S.refN || 0;
+    return st[k] || 0;
+  }
+  const achDone = (S, a) => (S.ach && S.ach[a.k]) | 0;
+  const achReady = (S, a) => { const d = achDone(S, a); return d < a.g.length && achVal(S, a.k) >= a.g[d]; };
+  const achTxt = (a, g) => g === 1 && a.t1 ? a.t1 : a.t.replace('#', g.toLocaleString('es'));
+  const achCount = S => ACH.filter(a => achReady(S, a)).length;
+  const rewTxt = r => [r.gems && `${r.gems} gemas`, r.coins && `${r.coins} monedas`, r.frags && `${r.frags} fragmentos`, r.cry && `${r.cry} cristal${r.cry > 1 ? 'es' : ''}`, r.ess && `${r.ess} esencias míticas`].filter(Boolean).join(' · ');
+
   // ---------- evento de Navidad (15 de diciembre - 6 de enero, hora UTC) ----------
   const EV = { id: 'xmas26', n: 'Navidad mágica', from: Date.UTC(2026, 11, 15), to: Date.UTC(2027, 0, 7) };
   const EV_PTS = { win: 3, loss: 1, exp: 2, task: 5 }, EV_GIFT = 15;
@@ -307,7 +340,7 @@ var CORE = (function () {
       S.exp.daily = { day: d, tasks, chest: false };
     }
   }
-  function track(S, now, k, n) { dailyInit(S, now); S.exp.daily.tasks.forEach(t => { if (t.k === k && !t.done) { t.p = Math.min(t.n, t.p + (n || 1)); if (t.p >= t.n) t.done = true; } }); }
+  function track(S, now, k, n) { stAdd(S, k, n || 1); dailyInit(S, now); S.exp.daily.tasks.forEach(t => { if (t.k === k && !t.done) { t.p = Math.min(t.n, t.p + (n || 1)); if (t.p >= t.n) t.done = true; } }); }
   function adUse(S, now, k) { const d = day(now); if (!S.ads || S.ads.d !== d) S.ads = { d, en: 0, coins: 0, exp: 0 }; if (S.ads[k] >= ADS[k]) throw E('Has visto todos los anuncios de hoy. Vuelve mañana.'); S.ads[k]++; }
   const offerToday = now => OFFERS[Math.floor(seedR('o' + day(now))() * OFFERS.length)];
   function market(S, now) {
@@ -515,7 +548,7 @@ var CORE = (function () {
       S.team = [a.i, b1.i, b2.i]; return { l, g1, g2 };
     },
     levelUp(S, [id], ctx) { const c = cr(S, id); if (!c || !canLevel(S, c)) throw E('No se puede subir de nivel'); S.coins -= lvlCost(c); c.v++; track(S, ctx.now, 'lvl'); return true; },
-    evolve(S, [id]) { const c = cr(S, id); if (!c || !canEvolve(S, c)) throw E('No se puede evolucionar'); const q = evoReq(c); S.frags -= q.frags; S.coins -= q.coins; S.crystals -= q.crystals; c.s++; return true; },
+    evolve(S, [id]) { const c = cr(S, id); if (!c || !canEvolve(S, c)) throw E('No se puede evolucionar'); const q = evoReq(c); S.frags -= q.frags; S.coins -= q.coins; S.crystals -= q.crystals; c.s++; stAdd(S, 'evo'); return true; },
     equip(S, [cid, itemId]) {
       const c = cr(S, cid), it = item(S, itemId); if (!c || !it) throw E('No existe');
       if (it.e !== 'any' && it.e !== LINES[c.l].e) throw E('Ese objeto es de otro elemento');
@@ -584,10 +617,13 @@ var CORE = (function () {
     tJoin(S, _, ctx) {
       const T = tourInit(S, ctx.now); if (!T) throw E('El torneo es el sábado y el domingo'); if (T.run) throw E('Ya estás dentro: termina tus combates');
       if (T.runs >= 1) { if (S.gems < T_EXTRA) throw E('No tienes gemas suficientes'); S.gems -= T_EXTRA; }
-      T.runs++; T.run = { n: 0, w: 0 }; return true;
+      T.runs++; T.run = { n: 0, w: 0 }; stAdd(S, 'tour'); return true;
     },
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
     // cartera TON para recibir premios (dirección en formato 0:hex que da TON Connect); vacía = desconectar
+    achClaim(S, [k]) {
+      const a = ACH.find(x => x.k === k); if (!a) throw E('Ese logro no existe'); if (!achReady(S, a)) throw E('Aún no has completado este logro');
+      const d = achDone(S, a), r = a.r[d]; S.ach = S.ach || {}; S.ach[k] = d + 1; grantReward(S, r, () => 0); return rewTxt(r); },
     setLang(S, [l]) { if (l !== 'es' && l !== 'en') throw E('Idioma no válido'); S.lang = l; return true; },
     setNoti(S, [on]) { S.noti = on ? 1 : 0; return true; },
     setTz(S, [m]) { m = Math.round(Number(m)); if (!isFinite(m) || m < -840 || m > 840) throw E('Zona horaria no válida'); S.tz = m; return true; },
@@ -668,7 +704,7 @@ var CORE = (function () {
         const Bt = quit || !snap.cr.length ? null : simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], []);
         const bu = Bt && Bt.units.find(u => u.boss), dmg = bu ? bu.max - bu.hp : 0; S.fight = null;
         const B0 = S.boss && S.boss.id === F.boss ? S.boss : null; if (B0) { B0.dmg += dmg; B0.best = Math.max(B0.best || 0, dmg); }
-        const c = Math.min(600, Math.round(dmg / 8)); S.coins += c; S.games++; track(S, ctx.now, 'fight'); bpAdd(S, ctx.now, 'loss');
+        const c = Math.min(600, Math.round(dmg / 8)); S.coins += c; S.games++; track(S, ctx.now, 'fight'); stAdd(S, 'boss'); bpAdd(S, ctx.now, 'loss');
         return { win: false, boss: { dmg, id: F.boss }, out: [`Daño al jefe: ${dmg.toLocaleString('es')}`, `+${c} monedas`] };
       }
       const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
@@ -701,7 +737,7 @@ var CORE = (function () {
   // aplica una acción; si no es válida lanza un error y la partida no cambia
   function apply(S, name, args, ctx) {
     const f = A[name]; if (!f || !Object.prototype.hasOwnProperty.call(A, name)) throw E('Acción desconocida');
-    if (!S.exp) expInit(S);
+    if (!S.exp) expInit(S); stInit(S);
     if (ctx && ctx.now) { seasonRoll(S, ctx.now); const d = day(ctx.now); if (S.dl !== d) { S.dl = d; S.dn = (S.dn || 0) + 1; } }
     const snap = JSON.stringify(S);
     try { return f(S, Array.isArray(args) ? args : [], ctx); }
@@ -711,7 +747,7 @@ var CORE = (function () {
   return {
     LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
