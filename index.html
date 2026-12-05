@@ -716,7 +716,7 @@ $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.d
   if(b.id==='bMkR'){if(tryAct('mkRefresh')!==false){toast('Mercado renovado');renderShop();}return;}
   if(b.dataset.mk!=null){const r=tryAct('mkBuy',[+b.dataset.mk]);if(r!==false){if(typeof r==='number'){const it=G.item(r);toast(`${itemName(it)} ${RAR[it.r].toLowerCase()} comprado`);}else toast('¡Comprado!');renderShop();}return;}
   if(b.id==='bAdE'||b.id==='bAdC'){const k=b.id==='bAdE'?'en':'coins';if(!CORE.adsLeft(S,now(),k)){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}
-    adFake(()=>{G.act('ad',[k]).then(t=>{toast(t);renderShop();}).catch(e=>toast(e.message));});return;}
+    showAd(()=>{G.act('ad',[k]).then(t=>{toast(t);renderShop();}).catch(e=>toast(e.message));});return;}
   if(b.id==='shEv'){show('vEv');return;}
   if(b.dataset.pack!=null){buyPack(b);return;}
   const k=b.dataset.buy;if(!k)return;
@@ -731,6 +731,13 @@ function buyPack(b){const i=+b.dataset.pack;if(b.dataset.busy)return;
      .catch(e=>toast(e.message||'No se pudo conectar. Inténtalo otra vez.')).finally(()=>delete b.dataset.busy);return;}
   if(inTG){tg.showAlert?tg.showAlert('Los pagos con Stars se activan muy pronto.'):toast('Muy pronto');return;}
   const n=CORE.grantPack(S,i,Math.random);persist();hud();toast('(prueba) '+n);refreshView();}
+// Anuncios recompensados de AdsGram: el premio solo se da si el vídeo se ve entero. Sin BlockID, se usa el anuncio de prueba.
+const ADS_BLOCK='63770';let adCtl=null,adLoading=null;
+function adsLoad(){if(window.Adsgram)return Promise.resolve();if(adLoading)return adLoading;adLoading=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://sad.adsgram.ai/js/sad.min.js';s.onload=ok;s.onerror=()=>{adLoading=null;ko(new Error('No se pudo cargar el anuncio'));};document.head.appendChild(s);});return adLoading;}
+function showAd(done){if(!ADS_BLOCK||!online){adFake(done);return;}
+  adsLoad().then(()=>{if(!adCtl)adCtl=window.Adsgram.init({blockId:ADS_BLOCK});SFX.music(null);return adCtl.show();})
+    .then(r=>{SFX.music('menu');if(r&&r.done)done();else toast('Mira el anuncio entero para recibir el premio');})
+    .catch(r=>{SFX.music('menu');toast(r&&r.description&&/skip|close/i.test(r.description)?'Mira el anuncio entero para recibir el premio':'Ahora no hay anuncios disponibles. Prueba más tarde.');});}
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
   let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
 G.reveal=(...a)=>reveal(...a);
@@ -820,7 +827,7 @@ $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     if(!sendExp(expPick.z,expPick.h,ids,expPick.sp))return;$('ovExp').hidden=true;renderExp();toast(ids.length>1?`Sale un grupo de ${ids.length}`:'Sale de expedición');return;}
   if(b.dataset.claim!=null){claimExp(b.dataset.claim);return;}
   if(b.dataset.rush!=null){if(tryAct('expRush',[b.dataset.rush])!==false){renderExp();expTick();}return;}
-  if(b.dataset.ad!=null){const k=b.dataset.ad;if(!CORE.adsLeft(S,now(),'exp')){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}adFake(()=>{if(tryAct('expAd',[k])!==false){renderExp();expTick();}});return;}});
+  if(b.dataset.ad!=null){const k=b.dataset.ad;if(!CORE.adsLeft(S,now(),'exp')){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}showAd(()=>{if(tryAct('expAd',[k])!==false){renderExp();expTick();}});return;}});
 
 // ---------- misiones diarias: 3 retos al día ----------
 const dailyInit=()=>CORE.dailyInit(S,now());
