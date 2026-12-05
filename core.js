@@ -55,8 +55,8 @@ var CORE = (function () {
   const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }];
   const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }];
   // ---------- pase de batalla: uno por mes, 30 niveles ----------
-  const BP_LV = 30, BP_XP = 500, BP_LVL_GEMS = 50;
-  const BP_PTS = { win: 30, loss: 10, exp: 20, task: 100 };
+  const BP_LV = 30, BP_XP = 400, BP_LVL_GEMS = 50;
+  const BP_PTS = { win: 30, loss: 10, exp: 20, task: 150 };
   function bpReward(lv, prem) {
     if (!prem) {
       if (lv === 5) return { item: [0, 60, 40, 0, 0], t: 'Objeto poco común o raro' };
@@ -558,6 +558,8 @@ var CORE = (function () {
     },
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
     // cartera TON para recibir premios (dirección en formato 0:hex que da TON Connect); vacía = desconectar
+    setNoti(S, [on]) { S.noti = on ? 1 : 0; return true; },
+    setTz(S, [m]) { m = Math.round(Number(m)); if (!isFinite(m) || m < -840 || m > 840) throw E('Zona horaria no válida'); S.tz = m; return true; },
     setWallet(S, [a]) { a = String(a || ''); if (a && !/^-?[01]:[0-9a-fA-F]{64}$/.test(a)) throw E('Dirección de cartera no válida'); S.wal = a.toLowerCase(); return true; },
     // tutorial: paso actual y premio único al terminarlo
     tutStep(S, [n]) { n = n | 0; if (n < 0 || n > 50) throw E('Paso no válido'); if (S.tut !== 99) S.tut = n; return true; },

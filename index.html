@@ -476,6 +476,8 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
    <div class="card"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
+   <div class="card"><div class="row"><div style="font-size:30px;line-height:1">🔔</div><div style="flex:1"><h3>Avisos del bot</h3><p>El bot te escribe cuando tu energía está llena, empieza el torneo, aparece el jefe mundial o acaba la temporada. Nunca de noche.</p></div></div>
+     <button class="btn ${S.noti===0?'':'alt'}" style="width:100%" id="pfNoti">${S.noti===0?'🔔 Activar avisos':'🔕 Desactivar avisos'}</button></div>
    <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
      <p>Amigos que ya juegan: <b>${S.refN||0}</b>${S.refAll?` de ${S.refAll} invitados`:''}</p><div class="bar"><i style="width:${Math.min(100,(S.refN||0)/CORE.REF_BIG*100)}%"></i></div>
      <button class="btn" style="width:100%;margin-top:8px" id="pfInv">📨 Invitar amigos</button><div class="prob" style="word-break:break-all">${refLink()}</div></div>
@@ -499,6 +501,7 @@ const shortW=a=>{const f=friendly(a);return f.length>16?f.slice(0,6)+'…'+f.sli
 const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}`;
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
   if(b.id==='pfWal'){tonConnect().then(u=>{if(S.wal&&u.connected)u.disconnect();else if(S.wal){tryAct('setWallet',['']);renderProf();}else u.openModal();}).catch(er=>toast(er.message));return;}
+  if(b.id==='pfNoti'){if(tryAct('setNoti',[S.noti===0?1:0])!==false){toast(S.noti===0?'Avisos desactivados':'Avisos activados');renderProf();}return;}
   if(b.id==='pfTut'){tutStart(0);return;}
   if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'guia.html';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfInv'){const url=refLink(),txt='¡Juega conmigo a Criaturix! Colecciona criaturas y lucha en las ligas. Entra con mi enlace y los dos ganamos gemas 💎';
@@ -814,6 +817,7 @@ let admSel=null;
 function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(prz.open){renderPrizes();return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
   <div class="card adm gold"><h3>🏆 Premios en TON</h3><p>Revisa los ganadores de la temporada y págales desde tu cartera con un toque.</p><button class="btn" style="width:100%" data-a="prizes">Abrir panel de premios</button></div>
+  <div class="card adm"><h3>🔔 Avisos del bot</h3><p>Te manda un aviso de prueba a ti y te dice cuántos jugadores los tienen activados.</p><button class="btn alt" style="width:100%" data-a="notiTest">Enviar aviso de prueba</button></div>
   <div class="card adm"><h3>Recursos</h3><div class="grid2">
    <button class="btn" data-a="coins">💰 +10.000</button><button class="btn" data-a="gems">💎 +1.000</button>
    <button class="btn" data-a="frags">🧩 +200 fragm.</button><button class="btn" data-a="cry">🔮 +10 cristales</button>
@@ -882,6 +886,7 @@ $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(a==='team'){const t=S.team.filter(i=>i!==admSel);t.unshift(admSel);G.setTeam(t.slice(0,3));toast('En tu equipo');renderAdm();return;}
   if(a==='goC'){show('vComb');return;}
   if(a==='prizes'){prz.open=1;renderPrizes();return;}
+  if(a==='notiTest'){if(!online){toast('Solo funciona dentro de Telegram');return;}srv('/api/adm/notify',{}).then(j=>toast(j.ok?`Aviso enviado · ${j.on} jugadores con avisos · ${j.queue} en cola`:'No se pudo enviar: '+(j.err||j.error))).catch(e=>toast(e.message));return;}
   if(a==='bote'){if(!online){toast('Solo dentro de Telegram');return;}srv('/api/cfg',{k:'bote',v:$('admBote').value.trim()}).then(()=>{rkData=null;toast('Bote guardado: sale en el Ranking');}).catch(er=>toast(er.message));return;}
   if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
   if(a==='reset'){const go=()=>{G.act('adm',['reset']).then(()=>{if(!online)store.set(S);setTimeout(()=>location.reload(),300);}).catch(e=>toast(e.message));};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
@@ -908,7 +913,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
 G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
-function start(){expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);}
+function start(){{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);}
 // aviso de los premios de fin de temporada
 // ---------- tutorial guiado ----------
 const TUT=[

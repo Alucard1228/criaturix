@@ -57,8 +57,8 @@ var CORE = (function () {
   const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }];
   const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }];
   // ---------- pase de batalla: uno por mes, 30 niveles ----------
-  const BP_LV = 30, BP_XP = 500, BP_LVL_GEMS = 50;
-  const BP_PTS = { win: 30, loss: 10, exp: 20, task: 100 };
+  const BP_LV = 30, BP_XP = 400, BP_LVL_GEMS = 50;
+  const BP_PTS = { win: 30, loss: 10, exp: 20, task: 150 };
   function bpReward(lv, prem) {
     if (!prem) {
       if (lv === 5) return { item: [0, 60, 40, 0, 0], t: 'Objeto poco común o raro' };
@@ -560,6 +560,8 @@ var CORE = (function () {
     },
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
     // cartera TON para recibir premios (dirección en formato 0:hex que da TON Connect); vacía = desconectar
+    setNoti(S, [on]) { S.noti = on ? 1 : 0; return true; },
+    setTz(S, [m]) { m = Math.round(Number(m)); if (!isFinite(m) || m < -840 || m > 840) throw E('Zona horaria no válida'); S.tz = m; return true; },
     setWallet(S, [a]) { a = String(a || ''); if (a && !/^-?[01]:[0-9a-fA-F]{64}$/.test(a)) throw E('Dirección de cartera no válida'); S.wal = a.toLowerCase(); return true; },
     // tutorial: paso actual y premio único al terminarlo
     tutStep(S, [n]) { n = n | 0; if (n < 0 || n > 50) throw E('Paso no válido'); if (S.tut !== 99) S.tut = n; return true; },
@@ -722,6 +724,8 @@ async function init(env) {
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
   for (const c of ['av', 'fr', 'sg', 'sw', 'born']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
   try { await env.DB.prepare('ALTER TABLE players ADD COLUMN wal TEXT DEFAULT \'\'').run(); } catch (e) {}
+  for (const c of ['enf INTEGER DEFAULT 0', 'enfs INTEGER DEFAULT 0', 'noti INTEGER DEFAULT 1', 'tz INTEGER']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c}`).run(); } catch (e) {} }
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, text TEXT, ts INTEGER)').run();
   ready = true;
 }
 
@@ -823,8 +827,10 @@ async function saveState(env, user, S, v, now) {
   }
   const P = S.prof || {};
   if (S.tour && S.tour.best != null) await env.DB.prepare('INSERT INTO tour (id, uid, name, best, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET best=MAX(best, excluded.best), name=excluded.name, av=excluded.av, fr=excluded.fr, ts=excluded.ts').bind(S.tour.id, user.id, name, S.tour.best, P.av | 0, P.fr | 0, now).run();
-  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born')
-    .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now).run();
+  // enf: cuándo se llena la energía (0 = ya está llena) para el aviso del bot
+  const enf = S.en >= CORE.EN_MAX ? 0 : (S.enTs || now) + (CORE.EN_MAX - S.en) * CORE.EN_MS;
+  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz')
+    .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0).run();
   return true;
 }
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
@@ -912,8 +918,46 @@ async function monthSnapshot(env) {
   await init(env); const now = Date.now(), szn = CORE.bpId(now - 864e5);
   await env.DB.prepare('INSERT OR IGNORE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT ?, uid, name, tro, sg, sw, wal, born FROM players ORDER BY tro DESC LIMIT 200').bind(szn).run();
 }
+// ---------- avisos del bot (cada 5 minutos) ----------
+// Solo a jugadores con los avisos activados, y solo entre las 9:00 y las 22:59 de su hora local.
+const PLAY_KB = { inline_keyboard: [[{ text: '🎮 Jugar', web_app: { url: GAME_URL } }]] };
+const NOTE_OFF = '\n\n<i>Puedes desactivar estos avisos en tu Perfil.</i>';
+const LOCAL_OK = `(CAST((? + COALESCE(p.tz, 0) * 60000) / 3600000 AS INTEGER) % 24) BETWEEN 9 AND 22`;
+async function notify(env) {
+  await init(env); const now = Date.now(), d = new Date(now), active = now - 14 * 864e5;
+  // anuncios generales: se preparan una sola vez y salen poco a poco según la hora de cada jugador
+  const once = async (k, text) => {
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO cfg (k, v) VALUES (?, ?)').bind('n_' + k, String(now)).run();
+    if (r.meta.changes) await env.DB.prepare('INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE noti=1 AND ts>?').bind(text, now, active).run();
+  };
+  const w = d.getUTCDay(), today = CORE.day(now), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  if (w === 5) await once('boss' + today, `🌋 <b>¡El ${CORE.BOSS_NAME} ha despertado!</b>\nHoy es el jefe mundial: todos atacamos al mismo jefe. Tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.`);
+  if (w === 6) await once('tour' + today, `🏆 <b>¡Empieza el torneo del fin de semana!</b>\nSábado y domingo: ${CORE.T_FIGHTS} combates para hacer tu mejor marca. Los mejores ganan premio.`);
+  if (d.getUTCDate() === last) await once('szn' + today, '⏳ <b>La temporada termina hoy.</b>\nÚltima oportunidad para subir de liga y completar el pase de batalla antes del reinicio.');
+  await env.DB.prepare('DELETE FROM outbox WHERE ts<?').bind(now - 20 * 3600e3).run();
+  const sent = [], blocked = [], done = [];
+  const send = async (uid, text) => {
+    try {
+      const r = await tg(env, 'sendMessage', { chat_id: uid, text: text + NOTE_OFF, parse_mode: 'HTML', reply_markup: PLAY_KB });
+      if (r.ok) return true; if (r.error_code === 403 || r.error_code === 400) blocked.push(uid);
+    } catch (e) {}
+    return false;
+  };
+  // energía llena: jugadores activos en los últimos 3 días
+  const en = (await env.DB.prepare(`SELECT p.uid FROM players p WHERE p.noti=1 AND p.enf>0 AND p.enf<=? AND p.enf>? AND p.enf>COALESCE(p.enfs,0) AND p.ts>? AND ${LOCAL_OK} LIMIT 15`)
+    .bind(now, now - 18 * 3600e3, now - 3 * 864e5, now).all()).results || [];
+  for (const r of en) { await send(r.uid, `⚡ <b>¡Tu energía está llena!</b>\nTus criaturas están listas para combatir.`); sent.push(r.uid); }
+  const ob = (await env.DB.prepare(`SELECT o.id, o.uid, o.text FROM outbox o JOIN players p ON p.uid=o.uid WHERE p.noti=1 AND ${LOCAL_OK} ORDER BY o.id LIMIT 30`).bind(now).all()).results || [];
+  for (const r of ob) { await send(r.uid, r.text); done.push(r.id); }
+  const q = [], ids = a => a.map(Number).join(',');
+  if (sent.length) q.push(env.DB.prepare(`UPDATE players SET enfs=enf WHERE uid IN (${ids(sent)})`));
+  if (done.length) q.push(env.DB.prepare(`DELETE FROM outbox WHERE id IN (${ids(done)})`));
+  if (blocked.length) q.push(env.DB.prepare(`UPDATE players SET noti=0 WHERE uid IN (${ids(blocked)})`), env.DB.prepare(`DELETE FROM outbox WHERE uid IN (${ids(blocked)})`));
+  if (q.length) await env.DB.batch(q);
+  return { en: sent.length, out: done.length, blocked: blocked.length };
+}
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(monthSnapshot(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === '0 0 1 * *' ? monthSnapshot(env) : notify(env)); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -994,6 +1038,13 @@ export default {
       let pos = null; if (me) { const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>?').bind(id, me.dmg).first(); pos = c.n + 1; }
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=?').bind(id).first();
       return json({ hp: b.hp, max: b.max, top: r.results, pos, n: n ? n.n : 0 });
+    }
+    // prueba de avisos: te manda un aviso a ti y dice cuántos quedan en cola (solo el dueño)
+    if (path === '/api/adm/notify') {
+      if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
+      const r = await tg(env, 'sendMessage', { chat_id: uid, text: '🔔 <b>Prueba de avisos</b>\nAsí verán los jugadores los avisos del bot.' + NOTE_OFF, parse_mode: 'HTML', reply_markup: PLAY_KB });
+      const q = await env.DB.prepare('SELECT COUNT(*) AS n FROM outbox').first(), on = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE noti=1').first();
+      return json({ ok: !!r.ok, err: r.ok ? '' : r.description, queue: q ? q.n : 0, on: on ? on.n : 0 });
     }
     // ---------- premios en TON (solo el dueño) ----------
     if (path === '/api/adm/prizes') {

@@ -32,7 +32,7 @@ jobs:
           database_name = "criaturix"
           database_id = "$DB_ID"
           [triggers]
-          crons = ["0 0 1 * *"]
+          crons = ["0 0 1 * *", "*/5 * * * *"]
           [observability]
           enabled = true
           EOF
