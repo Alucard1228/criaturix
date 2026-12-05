@@ -212,7 +212,7 @@ var CORE = (function () {
   const refUid = code => { const n = parseInt(String(code || ''), 36); return n > 13 && (n - 13) % 7 === 0 ? (n - 13) / 7 : 0; };
   const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
-  const ADS = { en: 5, coins: 10, exp: 6 };
+  const ADS = { en: 5, coins: 10, exp: 6 }, AD_EN = 2;
   const ZONES = { fire: 'Volcán Rugiente', water: 'Cueva Marina', plant: 'Bosque Susurrante', elec: 'Torre de la Tormenta', earth: 'Minas de Cristal', ice: 'Picos Helados', light: 'Templo del Alba', shadow: 'Ruinas Sombrías' };
   const DURS = [2, 4, 6], SMB = [1, 1.25, 1.5], MAST_MAX = 10;
   const TASKS = [{ k: 'win', n: 3, t: 'Gana 3 combates' }, { k: 'fight', n: 5, t: 'Juega 5 combates' }, { k: 'expSend', n: 2, t: 'Manda 2 expediciones' }, { k: 'expClaim', n: 2, t: 'Recoge 2 expediciones' }, { k: 'lvl', n: 3, t: 'Sube 3 niveles a tus criaturas' }, { k: 'chest', n: 1, t: 'Abre el cofre diario' }, { k: 'win', n: 5, t: 'Gana 5 combates' }, { k: 'item', n: 1, t: 'Evoluciona o vende un objeto' }];
@@ -572,7 +572,7 @@ var CORE = (function () {
       return { it: it.i, c, g, f: 2 + S.streak };
     },
     ad(S, [k], ctx) {
-      if (k === 'en') { adUse(S, ctx.now, 'en'); energy(S, ctx.now); S.en = Math.min(EN_MAX, S.en + 1); return '+1 energía'; }
+      if (k === 'en') { adUse(S, ctx.now, 'en'); energy(S, ctx.now); S.en = Math.min(EN_MAX, S.en + AD_EN); return `+${AD_EN} energía`; }
       if (k === 'coins') { adUse(S, ctx.now, 'coins'); S.coins += 30; return '+30 monedas'; }
       throw E('Anuncio no válido');
     },
@@ -745,7 +745,7 @@ var CORE = (function () {
   }
 
   return {
-    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A

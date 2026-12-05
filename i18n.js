@@ -43,6 +43,9 @@
     if (re) k = k.replace(re, function (x) { nm.push(x); return '@'; });
     var r = EN[k];
     if (r != null) { var i = 0, j = 0; return r.replace(/#/g, function () { return fmtNum(nums[i++] || ''); }).replace(/@/g, function () { return nm[j++] || ''; }); }
+    // sin los emojis o símbolos del principio y del final
+    var pm = /^([^A-Za-zÁÉÍÓÚáéíóúñÑ¿¡#@]+)?([\s\S]*?)([^A-Za-zÁÉÍÓÚáéíóúñÑ#@.!?)»]+)?$/.exec(k);
+    if (pm && (pm[1] || pm[3]) && EN[pm[2]] != null) { var i2 = 0, j2 = 0; return ((pm[1] || '') + EN[pm[2]] + (pm[3] || '')).replace(/#/g, function () { return fmtNum(nums[i2++] || ''); }).replace(/@/g, function () { return nm[j2++] || ''; }); }
     for (var q = 0; q < RX.length; q++) { var x = RX[q]; if (x[0].test(core)) return core.replace(x[0], typeof x[1] === 'function' ? x[1] : x[1]).replace(/\{t:([^}]*)\}/g, function (_, a) { var y = look(a); return y == null ? a : y; }); }
     I.miss[k] = (I.miss[k] || 0) + 1; return null;
   }

@@ -680,8 +680,8 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
      <button class="btn blue" style="width:100%" data-pack="${mi}">⭐ ${PACKS[mi].s} Stars</button></div>`:''})()}
     ${stOk&&st>=0?`<div class="card deal"><span class="x2" style="transform:rotate(-4deg)">Solo una vez</span><div class="row"><img src="sets/fire_pet5.webp" alt=""><div style="flex:1"><h3>Pack de inicio</h3><p>300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico de tu elemento.</p></div></div>
      <button class="btn blue" style="width:100%" data-pack="${st}">⭐ ${PACKS[st].s} Stars</button></div>`:''}
-    <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+1 de energía o +30 monedas. Hoy te quedan ${CORE.adsLeft(S,now(),'en')} de energía y ${CORE.adsLeft(S,now(),'coins')} de monedas.</p></div></div>
-     <div class="grid2"><button class="btn alt" id="bAdE">⚡ +1 energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>`;}
+    <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+${CORE.AD_EN} de energía o +30 monedas. Hoy te quedan ${CORE.adsLeft(S,now(),'en')} de energía y ${CORE.adsLeft(S,now(),'coins')} de monedas.</p></div></div>
+     <div class="grid2"><button class="btn alt" id="bAdE">⚡ +${CORE.AD_EN} energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>`;}
   else if(shTab==='ge'){
     body=`<div class="card"><h3>Gemas con Telegram Stars</h3><p>La primera compra de cada pack trae el <b>doble de gemas</b>.</p>
      <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth||p.pass||p.vip?'':packBtn(i)).join('')}</div>
@@ -738,6 +738,21 @@ function showAd(done){if(!ADS_BLOCK||!online){adFake(done);return;}
   adsLoad().then(()=>{if(!adCtl)adCtl=window.Adsgram.init({blockId:ADS_BLOCK});SFX.music(null);return adCtl.show();})
     .then(r=>{SFX.music('menu');if(r&&r.done)done();else toast('Mira el anuncio entero para recibir el premio');})
     .catch(r=>{SFX.music('menu');toast(r&&r.description&&/skip|close/i.test(r.description)?'Mira el anuncio entero para recibir el premio':'Ahora no hay anuncios disponibles. Prueba más tarde.');});}
+// ventana «Sin energía»: anuncio, gemas o esperar
+function noEnergy(after){const o=$('ovReveal'),n=now();CORE.energy(S,n);const left=CORE.adsLeft(S,n,'en'),next=Math.max(0,(S.enTs||n)+CORE.EN_MS-n),pr=CORE.PRICE.en;
+  o.hidden=false;o.style.setProperty('--g','#ffd23f');SFX.play('error');
+  o.innerHTML=`<div style="font-size:64px;line-height:1">⚡</div><span class="gt" id="neT" style="font-size:28px"></span>
+   <div class="note" style="max-width:320px;font-size:14px">Recuperas 1 de energía cada 2 horas. La próxima llega en ${fmt(next)}.</div>
+   <div style="display:flex;flex-direction:column;gap:8px;width:min(320px,90%);margin-top:10px">
+    ${left?`<button class="btn" id="neAd">📺 Ver un anuncio: +${CORE.AD_EN} ⚡</button><div class="note" style="margin-top:-4px">Te quedan ${left} anuncios de energía hoy</div>`:'<div class="note">Ya has visto todos los anuncios de energía de hoy.</div>'}
+    <button class="btn blue" id="neGem">💎 Llenar energía (${pr} gemas)</button>
+    <button class="btn alt" id="neNo">Esperar</button></div>`;
+  gt($('neT'),'Sin energía');
+  const done=()=>{o.hidden=true;hud();renderHome();if(after)after();};
+  $('neNo').onclick=()=>{o.hidden=true;};
+  if(left)$('neAd').onclick=()=>{o.hidden=true;showAd(()=>{G.act('ad',['en']).then(t=>{toast('⚡ '+t);SFX.play('reward');done();}).catch(e=>toast(e.message));});};
+  $('neGem').onclick=()=>{if(S.gems<pr){toast('No tienes gemas suficientes');return;}G.act('buy',['en']).then(()=>{toast('⚡ ¡Energía llena!');SFX.play('reward');done();}).catch(e=>toast(e.message));};}
+G.noEnergy=after=>noEnergy(after);
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
   let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
 G.reveal=(...a)=>reveal(...a);
