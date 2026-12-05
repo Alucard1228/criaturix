@@ -80,6 +80,13 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .htour small{font:600 11px Fredoka;color:#fff;background:#1a0d06cc;border:1px solid var(--line);border-radius:8px;padding:1px 6px}
 .htour .dot{position:absolute;top:0;right:2px}
 .hboss{top:150px}.hboss img{width:58px;height:44px}
+.hev{left:10px;right:auto;top:104px}.hev img{width:56px;height:42px;object-fit:cover;border-radius:10px;border:2px solid #fff8}
+.snowL{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}.snowL i{position:absolute;top:-20px;color:#fff;opacity:.85;font-style:normal;animation:snowF linear infinite;text-shadow:0 0 4px #9cf}
+@keyframes snowF{to{transform:translateY(110vh) translateX(30px) rotate(200deg)}}
+.evHero{position:relative;border-radius:16px;overflow:hidden;margin-bottom:10px}.evHero img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}.evHero div{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;background:linear-gradient(transparent,#000c);text-align:center}.evHero h3{margin:0;font-size:24px}.evHero p{margin:2px 0 0;font-size:13px}
+.evCp{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:700}.evCp img{width:30px;height:30px}
+.evG{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.evI{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff;font:inherit}.evI .pv{height:64px;display:flex;align-items:center;justify-content:center}.evI .pv img{max-height:60px;max-width:100%;border-radius:8px}.evI b{font-size:13px;line-height:1.15}.evI em{font-style:normal;font-size:14px;color:#bfe8ff;font-weight:700}.evI small{font-size:11px;opacity:.7}.evI[disabled]{opacity:.5}
+
 .bossHero{position:relative;border-radius:16px;overflow:hidden;border:3px solid #1a0d06;box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #1a0d06;margin-bottom:10px;background:radial-gradient(#5a1a08,#1a0806);text-align:center;padding:10px}
 .bossHero img{width:88%;max-height:220px;object-fit:contain;filter:drop-shadow(0 0 20px #ff6a2a88)}
 .bhp{height:22px;border-radius:11px;background:#1a0806;border:2px solid #000;overflow:hidden;position:relative;margin-top:6px}.bhp i{display:block;height:100%;background:linear-gradient(#ff7a3a,#c02a0a)}.bhp span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:13px;text-shadow:0 1px 2px #000}
@@ -296,6 +303,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
         <button class="hpass" id="hPass" aria-label="Pase de temporada"></button>
         <button class="htour" id="hTour" aria-label="Torneo"></button>
         <button class="htour hboss" id="hBoss" aria-label="Jefe mundial"></button>
+        <button class="htour hev" id="hEv" aria-label="Evento de Navidad" hidden></button>
         <div class="hplate"><span class="gt" id="hT"></span><small id="hP"></small></div>
         <div class="trio" id="trio"></div>
         <div class="hbtns"><button class="btn" id="hFight"><img class="bi" src="ui/ico3.webp" alt="">¡A combatir!</button><button class="btn alt" id="hTeam"><img class="bi" src="ui/ico2.webp" alt="">Equipo</button></div>
@@ -312,6 +320,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <div class="view page" id="vPass"></div>
     <div class="view page" id="vTour"></div>
     <div class="view page" id="vBoss"></div>
+    <div class="view page" id="vEv"></div>
   </div>
   <nav id="nav" style="--n:6">
     <button class="on" data-v="vHome"><b><img src="ui/ico1.webp" alt=""></b>Inicio</button>
@@ -450,17 +459,17 @@ function avatarHTML(av,fr,D){const f=FRM[fr]||FRM[0],k=Math.min(D*.37/f[4],D*1.3
 const myProf=()=>S.prof||{av:0,fr:0};
 let curV='vHome';
 // lo que se ve arriba a la derecha en cada modo
-const TBR={vBoss:['coins'],vTour:['gems'],vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
+const TBR={vEv:['gems'],vBoss:['coins'],vTour:['gems'],vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
 function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
   el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${S.coins.toLocaleString('es')}</span>`:x==='gems'?`<span>💎 ${S.gems.toLocaleString('es')}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');}
-const VNAME={vBoss:'Jefe mundial',vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
+const VNAME={vEv:'Navidad',vBoss:'Jefe mundial',vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
 function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
-  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();
+  if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();if(v==='vEv')renderEv();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -469,11 +478,11 @@ $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}c
 
 // ---------- perfil ----------
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
-  const fNeed=f=>f.vip?'Club VIP':f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
+  const fNeed=f=>f.ev?'🎄 Evento':f.pio?'Beta':f.vip?'Club VIP':f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
      <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<button class="btn alt" id="pfTut" style="min-height:34px;font-size:13px;padding:0 12px;margin:6px 6px 0 0">🎓 Tutorial</button><button class="btn alt" id="pfGuide" style="min-height:34px;font-size:13px;padding:0 12px;margin-top:6px">📖 Guía, premios y hoja de ruta</button><p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
-   <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>💎 ${a.g}</em>`}</button>`;}).join('')}</div></div>
-   <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
+   <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':'💎 '+a.g}</em>`}</button>`;}).join('')}</div></div>
+   <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);if(!ok&&(f.pio||f.ev&&!CORE.evOn(now(),S)))return'';return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
    <div class="card"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
@@ -482,7 +491,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
      <p>Amigos que ya juegan: <b>${S.refN||0}</b>${S.refAll?` de ${S.refAll} invitados`:''}</p><div class="bar"><i style="width:${Math.min(100,(S.refN||0)/CORE.REF_BIG*100)}%"></i></div>
      <button class="btn" style="width:100%;margin-top:8px" id="pfInv">📨 Invitar amigos</button><div class="prob" style="word-break:break-all">${refLink()}</div></div>
-   <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}</em>`}</button>`;}).join('')}</div>
+   <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}</em>`}</button>`;}).join('')}</div>
    <div class="note">Tu arena se ve en todos tus combates.</div></div>`;
   gt($('pfN'),S.name||'Tú');}
 const ask=(m,fn)=>{if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)fn();});else if(confirm(m))fn();};
@@ -509,10 +518,12 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
     if(inTG&&tg.openTelegramLink)tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`);else{try{navigator.clipboard.writeText(url);toast('Enlace copiado');}catch(x){toast(url);}}return;}
   if(b.dataset.av!=null){const i=+b.dataset.av,a=CORE.AVATARS[i];
     if(CORE.avOk(S,i)){if(tryAct('setProf',[i,P.fr])!==false){renderProf();renderHome();}return;}
+    if(a.ev){toast('Consíguelo con copos en el evento de Navidad');show('vEv');return;}
     if(S.gems<a.g){toast('No tienes gemas suficientes');return;}
     ask(`¿Comprar el avatar «${a.n}» por ${a.g} gemas?`,()=>{if(tryAct('buyAv',[i])!==false){toast('¡Avatar nuevo!');renderProf();renderHome();}});return;}
   if(b.dataset.fr!=null){const i=+b.dataset.fr,f=CORE.FRAMES[i];
     if(CORE.frOk(S,i)){if(tryAct('setProf',[P.av,i])!==false){renderProf();renderHome();}return;}
+    if(f.ev){toast('Consíguelo con copos en el evento de Navidad');show('vEv');return;}
     if(f.vip){toast('Hazte del Club VIP en la Tienda (Ofertas)');return;}
     if(f.soon){toast(f.soon+': muy pronto');return;}
     if(f.lg){toast(`Llega a la liga ${LEAGUE[f.lg].n} para conseguirlo`);return;}
@@ -520,6 +531,7 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
     ask(`¿Comprar el marco «${f.n}» por ${f.g} gemas?`,()=>{if(tryAct('buyFr',[i])!==false){toast('¡Marco nuevo!');renderProf();renderHome();}});return;}
   if(b.dataset.ar!=null){const i=+b.dataset.ar,a=CORE.ARENAS[i];
     if(CORE.arOk(S,i)){if(tryAct('setArena',[i])!==false){toast(`Arena: ${a.n}`);renderProf();}return;}
+    if(a.ev){toast('Consíguela con copos en el evento de Navidad');show('vEv');return;}
     if(S.gems<a.g){toast(a.lg?`Llega a la liga ${LEAGUE[a.lg].n} o consigue ${a.g} gemas`:'No tienes gemas suficientes');return;}
     ask(`¿Comprar la arena «${a.n}» por ${a.g} gemas?`,()=>{if(tryAct('buyAr',[i])!==false){toast('¡Arena nueva!');renderProf();}});}};
 $('hProf').onclick=()=>show('vProf');
@@ -574,6 +586,32 @@ $('hTour').onclick=()=>{trData=null;show('vTour');};
 
 // ---------- jefe mundial (viernes) ----------
 let bsData=null,bsReq=0;
+// ---------- evento de Navidad ----------
+const SNOW='<img src="ui/r_snow.webp" alt="copos" onerror="this.replaceWith(\'❄️\')">';
+function evHome(){const on=CORE.evOn(now(),S),b=$('hEv');b.hidden=!on;
+  if(on){const ev=CORE.evInit(S,now());b.innerHTML=`<img src="bg/xmas1.webp" alt=""><small>🎄 Navidad</small>${ev.gd!==today()?'<span class="dot"></span>':''}`;}
+  let L=$('home').querySelector('.snowL');if(on&&!L){L=document.createElement('div');L.className='snowL';L.innerHTML=Array.from({length:22},()=>`<i style="left:${Math.random()*100}%;font-size:${8+Math.random()*12}px;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*12}s">❄</i>`).join('');$('home').appendChild(L);}
+  if(!on&&L)L.remove();}
+function renderEv(){const v=$('vEv'),E=CORE.EV,on=CORE.evOn(now(),S),ev=CORE.evInit(S,now()),P=myProf(),gOk=ev.gd!==today(),g=CORE.evGiftOf(now()),pi=PACKS.findIndex(p=>p.k==='xmas'),pb=(S.bought||{}).xmas;
+  const pv=it=>it.av!=null?avatarHTML(it.av,P.fr,58):it.fr!=null?avatarHTML(P.av,it.fr,58):it.ar!=null?`<img src="bg/${CORE.ARENAS[it.ar].k}.webp" alt="">`:it.gems?'<img src="ui/r_gem.webp" alt="">':it.ess?'<img src="ui/it5.webp" alt="">':it.cry?'<img src="ui/r_cry.webp" alt="">':'<span style="font-size:42px">🥚</span>';
+  const own=it=>(it.av!=null&&CORE.avOk(S,it.av))||(it.fr!=null&&CORE.frOk(S,it.fr))||(it.ar!=null&&CORE.arOk(S,it.ar));
+  const end=on?`Termina en ${fmt(E.to-now())}`:now()<E.from?`Empieza en ${fmt(E.from-now())}`:'El evento ha terminado';
+  v.innerHTML=`<div class="evHero"><img src="bg/xmas1.webp" alt=""><div><h3 class="gt" id="evT"></h3><p>${end}</p></div></div>
+   <div class="card"><div class="evCp">${SNOW}<span>${ev.cp.toLocaleString('es')}</span></div><div class="note">Tus copos de nieve</div>${S.adm?'<button class="btn alt" style="width:100%;margin-top:6px" data-e="cp">+500 copos (prueba)</button>':''}</div>
+   ${on?`<div class="card deal"><h3>🎁 Regalo de hoy</h3><p>${esc(g.t)}</p><button class="btn" style="width:100%" data-e="gift" ${gOk?'':'disabled'}>${gOk?'Abrir regalo':'Ya lo has abierto · vuelve mañana'}</button><div class="prob">Cada día hay un regalo distinto. El 25 de diciembre, el 1 y el 6 de enero, ¡regalos especiales!</div></div>`:''}
+   <div class="card"><h3>Cómo ganar copos</h3><div class="szn"><span>⚔️ Victoria: ${CORE.EV_PTS.win} · derrota: ${CORE.EV_PTS.loss}</span><span>🗺️ Recoger una expedición: ${CORE.EV_PTS.exp}</span><span>✅ Misión diaria: ${CORE.EV_PTS.task}</span><span>🎁 Regalo diario: 15 o más</span></div></div>
+   <div class="card"><h3>Tienda del evento</h3><div class="evG">${CORE.EV_SHOP.map(it=>{const n=ev.got[it.k]|0,mine=own(it),sold=mine||n>=it.max;
+     return`<button class="evI" data-e="buy" data-k="${it.k}" ${sold?'disabled':''}><div class="pv">${pv(it)}</div><b>${esc(it.n)}</b>${sold?`<small>${mine?'Ya es tuyo':'Agotado'}</small>`:`<em>❄️ ${it.c}</em><small>${it.max>1?`Quedan ${it.max-n} de ${it.max}`:'Exclusivo del evento'}</small>`}</button>`;}).join('')}</div>
+     <div class="prob">Los copos solo sirven en este evento. La tienda sigue abierta hasta el 9 de enero.</div></div>
+   ${on&&pi>=0&&!pb?`<div class="card deal"><h3>🎄 Pack de Navidad</h3><p>${PACKS[pi].g} gemas · ${PACKS[pi].cp} copos de nieve · marco «Navidad»</p><button class="btn blue" style="width:100%" data-pack="${pi}">⭐ ${PACKS[pi].s}</button><div class="prob">Solo una vez y solo durante el evento.</div></div>`:''}`;
+  gt($('evT'),E.n);}
+$('vEv').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.pack!=null){buyPack(b);return;}
+  if(b.dataset.e==='cp'){adm('evcp');setTimeout(renderEv,400);return;}
+  if(b.dataset.e==='gift'){b.disabled=true;G.act('evGift').then(t=>{reveal('bg/xmas1.webp','#7fdcff','¡Regalo abierto!',t,'');hud();renderEv();renderHome();}).catch(x=>{toast(x.message);renderEv();});return;}
+  if(b.dataset.e==='buy'){const it=CORE.EV_SHOP.find(x=>x.k===b.dataset.k),ev=CORE.evInit(S,now());if(ev.cp<it.c){toast('No tienes copos suficientes');return;}
+    ask(`¿Cambiar ${it.c} copos por «${it.n}»?`,()=>{G.act('evBuy',[it.k]).then(t=>{toast('¡Conseguido! '+t);hud();renderEv();}).catch(x=>toast(x.message));});}};
+$('hEv').onclick=()=>show('vEv');
 function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S);
   const info=`<div class="card"><h3>Premios</h3><div class="szn"><span>💰 Cada ataque: monedas según el daño</span><span>🎁 Si entre todos lo derrotáis: 100 💎 y un objeto épico para cada participante</span><span>🏆 1.º en daño: 300 💎 · 30 esencias</span><span>🥈 2.º a 10.º: 150 💎 · 15 esencias</span><span>🥉 11.º a 100.º: 50 💎 · 5 esencias</span></div>
     <div class="prob">Cada viernes tienes ${CORE.BOSS_ATT} ataques de ${CORE.BOSS_ROUNDS} rondas. El jefe no se puede aturdir ni congelar. Cuanto más fuerte tu equipo, más daño haces. Los premios llegan solos al terminar el día.</div></div>`;
@@ -614,6 +652,7 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
     ${(()=>{const vi=PACKS.findIndex(p=>p.vip),on=CORE.isVip(S,now()),got=S.vipDay===today();
       return vi<0?'':`<div class="card deal"><div class="row"><img src="ui/it7.webp" alt=""><div style="flex:1"><h3>Club VIP</h3><p>${on?`Eres VIP hasta el <b>${new Date(S.vip).toLocaleDateString('es')}</b>. Se renueva solo cada mes.`:`${CORE.VIP_GEMS} gemas cada día (600 al mes), un hueco más de expedición, doble de puntos del pase en las misiones diarias y el marco VIP.`}</p></div></div>
        ${on?`<button class="btn" style="width:100%" id="bVip" ${got?'disabled':''}>${got?'Mañana más gemas':`¡Recoger ${CORE.VIP_GEMS} gemas!`}</button>`:`<button class="btn blue" style="width:100%" data-pack="${vi}">⭐ ${PACKS[vi].s} Stars al mes</button><div class="prob">Se cobra cada mes en Stars. Puedes cancelarlo cuando quieras desde los ajustes de Telegram.</div>`}</div>`;})()}
+    ${CORE.evOn(now(),S)?`<div class="card deal"><div class="row"><img src="bg/xmas1.webp" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:10px"><div style="flex:1"><h3>🎄 Navidad mágica</h3><p>Regalo diario, copos de nieve y tienda del evento.</p></div></div><button class="btn" style="width:100%" id="shEv">Ir al evento</button></div>`:''}
     ${(()=>{const mi=PACKS.findIndex(p=>p.myth),left=CORE.MYTHS.filter(l=>!S.cr.some(c=>c.l===l));return mi>=0&&left.length?`<div class="card deal"><div class="row"><img src="${imgOf(left[0],2)}" alt=""><div style="flex:1"><h3>Pack mítico</h3><p>Una criatura mítica al azar que aún no tengas (con su definitiva única) y 300 gemas.</p></div></div>
      <button class="btn blue" style="width:100%" data-pack="${mi}">⭐ ${PACKS[mi].s} Stars</button></div>`:''})()}
     ${stOk&&st>=0?`<div class="card deal"><span class="x2" style="transform:rotate(-4deg)">Solo una vez</span><div class="row"><img src="sets/fire_pet5.webp" alt=""><div style="flex:1"><h3>Pack de inicio</h3><p>300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico de tu elemento.</p></div></div>
@@ -655,6 +694,7 @@ $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.d
   if(b.dataset.mk!=null){const r=tryAct('mkBuy',[+b.dataset.mk]);if(r!==false){if(typeof r==='number'){const it=G.item(r);toast(`${itemName(it)} ${RAR[it.r].toLowerCase()} comprado`);}else toast('¡Comprado!');renderShop();}return;}
   if(b.id==='bAdE'||b.id==='bAdC'){const k=b.id==='bAdE'?'en':'coins';if(!CORE.adsLeft(S,now(),k)){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}
     adFake(()=>{G.act('ad',[k]).then(t=>{toast(t);renderShop();}).catch(e=>toast(e.message));});return;}
+  if(b.id==='shEv'){show('vEv');return;}
   if(b.dataset.pack!=null){buyPack(b);return;}
   const k=b.dataset.buy;if(!k)return;
   busy(G.act('buy',[k])).then(r=>{
@@ -827,6 +867,7 @@ function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return
    <label class="tg">Combates sin gastar energía <input type="checkbox" id="admFree" ${S.freeEn?'checked':''}></label>
    <label class="tg">Torneo abierto para pruebas (solo para ti) <input type="checkbox" id="admTour" ${S.tourTest?'checked':''}></label>
    <label class="tg">Jefe mundial para pruebas (solo para ti) <input type="checkbox" id="admBoss" ${S.bossTest?'checked':''}></label>
+   <label class="tg">Evento de Navidad para pruebas (solo para ti) <input type="checkbox" id="admEv" ${S.evTest?'checked':''}></label>
    <div class="row" style="gap:6px;margin-top:6px"><input id="admBote" placeholder="Bote de la temporada, p. ej. 50 TON" style="flex:1;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#1a0d06;color:#fff;padding:0 10px"><button class="btn alt" data-a="bote" style="min-height:40px">Guardar</button></div></div>
   <div class="card adm"><h3>Criaturas y objetos</h3><div class="grid2">
    <button class="btn" data-a="all">Todas las criaturas</button><button class="btn" data-a="max">Forma final Nv 50</button>
@@ -916,7 +957,8 @@ $('vAdm').addEventListener('change',e=>{if(e.target.dataset.k){prz.sel[e.target.
   if(e.target.id==='admR')adm('level',admSel,+e.target.value);
   if(e.target.id==='admFree')adm('free',e.target.checked);
   if(e.target.id==='admTour')adm('tour',e.target.checked);
-  if(e.target.id==='admBoss')adm('boss',e.target.checked);});
+  if(e.target.id==='admBoss')adm('boss',e.target.checked);
+  if(e.target.id==='admEv')adm('ev',e.target.checked);});
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 // ---------- inicio: el equipo de 3 en pose ----------
@@ -924,7 +966,8 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
   gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
   {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${CORE.isVip(S,now())?'👑 ':''}${esc(S.name||'Tú')}</small>`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
    const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;
-   const bid=CORE.bossId(now(),S),BB=S.boss&&S.boss.id===bid?S.boss:null;$('hBoss').innerHTML=`<img src="ui/boss1.webp" alt=""><small>${bid?'¡Jefe!':'Jefe'}</small>${bid&&(!BB||BB.att<CORE.BOSS_ATT)?'<span class="dot"></span>':''}`;}
+   const bid=CORE.bossId(now(),S),BB=S.boss&&S.boss.id===bid?S.boss:null;$('hBoss').innerHTML=`<img src="ui/boss1.webp" alt=""><small>${bid?'¡Jefe!':'Jefe'}</small>${bid&&(!BB||BB.att<CORE.BOSS_ATT)?'<span class="dot"></span>':''}`;
+   evHome();}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgOf(c.l,c.s)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');

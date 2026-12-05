@@ -41,7 +41,8 @@ var CORE = (function () {
     { k: 'myth', s: 300, g: 300, myth: 1, t: 'Pack mítico' },
     { k: 'pass', s: 300, g: 0, pass: 1, t: 'Pase premium' },
     { k: 'pass10', s: 600, g: 0, pass: 1, lv: 10, t: 'Pase premium + 10 niveles' },
-    { k: 'vip', s: 150, g: 0, vip: 1, sub: 1, t: 'Club VIP (1 mes)' }];
+    { k: 'vip', s: 150, g: 0, vip: 1, sub: 1, t: 'Club VIP (1 mes)' },
+    { k: 'xmas', s: 250, g: 600, cp: 150, fr: 8, once: 1, ev: 1, t: 'Pack de Navidad' }];
   // oferta del día (con gemas): una distinta cada día, igual para todos
   const OFFERS = [
     { k: 'evo', t: 'Pack de evolución', d: '80 fragmentos y 1 cristal de evolución', p: 150, was: 230, give: { frags: 80, cry: 1 } },
@@ -51,9 +52,9 @@ var CORE = (function () {
     { k: 'cry2', t: 'Doble cristal', d: '2 cristales de evolución', p: 220, was: 300, give: { cry: 2 } }];
   // mercado con monedas: 6 cosas al día, distintas para cada jugador
   // perfil: avatares y marcos
-  const AVATARS = [{ n: 'Explorador' }, { n: 'Llama' }, { n: 'Marea' }, { n: 'Flor' }, { n: 'Chispa', g: 80 }, { n: 'Montaraz', g: 80 }, { n: 'Sombra', g: 80 }, { n: 'Caballera', g: 80 }];
-  const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }];
-  const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }];
+  const AVATARS = [{ n: 'Explorador' }, { n: 'Llama' }, { n: 'Marea' }, { n: 'Flor' }, { n: 'Chispa', g: 80 }, { n: 'Montaraz', g: 80 }, { n: 'Sombra', g: 80 }, { n: 'Caballera', g: 80 }, { n: 'Navideño', ev: 1 }];
+  const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }, { n: 'Navidad', ev: 1 }, { n: 'Pionero', pio: 1 }];
+  const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }, { k: 'arena_xmas', n: 'Aldea nevada', ev: 1 }];
   // ---------- pase de batalla: uno por mes, 30 niveles ----------
   const BP_LV = 30, BP_XP = 450, BP_LVL_GEMS = 50;
   const BP_PTS = { win: 30, loss: 10, exp: 20, task: 150 };
@@ -82,7 +83,7 @@ var CORE = (function () {
   const sznName = n => n ? `Temporada ${n}` : 'Temporada Beta';
   function bpInit(S, now) { const id = bpId(now); if (!S.bp || S.bp.id !== id) S.bp = { id, xp: 0, prem: 0, f: [], p: [] }; return S.bp; }
   const bpLevel = bp => Math.min(BP_LV, Math.floor(bp.xp / BP_XP));
-  function bpAdd(S, now, k) { const bp = bpInit(S, now); bp.xp = Math.min(BP_LV * BP_XP, bp.xp + (BP_PTS[k] || 0) * (k === 'task' && isVip(S, now) ? 2 : 1)); }
+  function bpAdd(S, now, k) { evAdd(S, now, k); const bp = bpInit(S, now); bp.xp = Math.min(BP_LV * BP_XP, bp.xp + (BP_PTS[k] || 0) * (k === 'task' && isVip(S, now) ? 2 : 1)); }
   function grantReward(S, r, rnd) {
     if (r.coins) S.coins += r.coins; if (r.gems) S.gems += r.gems; if (r.frags) S.frags += r.frags; if (r.cry) S.crystals += r.cry; if (r.ess) S.ess = (S.ess || 0) + r.ess;
     if (r.en) { S.en = Math.max(S.en, EN_MAX); }
@@ -109,6 +110,7 @@ var CORE = (function () {
     S.coins += R.coins; S.gems += R.gems; parts.push(`${R.coins.toLocaleString('es')} monedas`, `${R.gems} gemas`);
     if (R.ess) { S.ess = (S.ess || 0) + R.ess; parts.push(`${R.ess} esencias míticas`); }
     if (R.item) { const r = seedR('szn' + S.szn + (S.salt || '')), it = addItem(S, TYPES[Math.floor(r() * 3)], ELS[Math.floor(r() * ELS.length)], 3); parts.push('un objeto épico'); }
+    if (S.szn === '2026-12') { const pi = FRAMES.findIndex(f => f.pio); if (!own(S).fr.includes(pi)) own(S).fr.push(pi); S.gems += 200; parts.push('marco «Pionero» y 200 gemas por jugar la Beta'); }
     const before = S.tro; if (R.reset != null && S.tro > R.reset) S.tro = R.reset;
     S.sznRew = { id: S.szn, li, t: parts.join(' · '), from: before, to: S.tro, sg: S.sg || 0, sw: S.sw || 0 }; S.sg = 0; S.sw = 0; S.szn = id; S.bestDiv = divKey(S); return true;
   }
@@ -146,6 +148,28 @@ var CORE = (function () {
     S.coins += c; S.gems += g; S.ess = (S.ess || 0) + e; parts.unshift(`${c.toLocaleString('es')} monedas`); if (g) parts.push(`${g} gemas`); if (e) parts.push(`${e} esencias`);
     return `Jefe mundial: ${dead ? '¡derrotado entre todos!' : 'sobrevivió esta vez'} · quedaste ${rank}.º en daño · ${parts.join(' · ')}`;
   }
+  // ---------- evento de Navidad (15 de diciembre - 6 de enero, hora UTC) ----------
+  const EV = { id: 'xmas26', n: 'Navidad mágica', from: Date.UTC(2026, 11, 15), to: Date.UTC(2027, 0, 7) };
+  const EV_PTS = { win: 3, loss: 1, exp: 2, task: 5 }, EV_GIFT = 15;
+  // regalo diario: cada día uno distinto; el 25 de diciembre y el 1 de enero, regalo grande
+  function evGiftOf(now) {
+    const d = day(now); if (d.endsWith('-12-25')) return { cp: 40, gems: 100, ess: 10, t: '¡Regalo de Navidad! 40 copos · 100 gemas · 10 esencias' };
+    if (d.endsWith('-01-01')) return { cp: 40, gems: 60, cry: 1, t: '¡Feliz año! 40 copos · 60 gemas · 1 cristal' };
+    if (d.endsWith('-01-06')) return { cp: 30, gems: 50, ess: 10, t: '¡Reyes! 30 copos · 50 gemas · 10 esencias' };
+    const R = [{ coins: 400, t: '400 monedas' }, { frags: 20, t: '20 fragmentos' }, { gems: 15, t: '15 gemas' }, { ess: 4, t: '4 esencias míticas' }, { en: 1, t: 'Energía llena' }, { coins: 600, t: '600 monedas' }, { gems: 25, t: '25 gemas' }];
+    const r = R[((Math.floor((now - EV.from) / 864e5) % R.length) + R.length) % R.length]; return { cp: EV_GIFT, ...r, t: `${EV_GIFT} copos · ${r.t}` };
+  }
+  const EV_SHOP = [
+    { k: 'av', n: 'Avatar «Navideño»', c: 200, av: 8, max: 1 },
+    { k: 'fr', n: 'Marco «Navidad»', c: 250, fr: 8, max: 1 },
+    { k: 'ar', n: 'Arena «Aldea nevada»', c: 400, ar: 5, max: 1 },
+    { k: 'gems', n: '50 gemas', c: 60, gems: 50, max: 5 },
+    { k: 'ess', n: '10 esencias míticas', c: 70, ess: 10, max: 5 },
+    { k: 'cry', n: '1 cristal de evolución', c: 80, cry: 1, max: 3 },
+    { k: 'egg', n: 'Huevo de criatura nueva', c: 120, egg: 1, max: 2 }];
+  const evOn = (now, S) => (now >= EV.from && now < EV.to) || !!(S && S.adm && S.evTest);
+  function evInit(S, now) { if (!S.ev || S.ev.id !== EV.id) S.ev = { id: EV.id, cp: 0, gd: '', got: {} }; return S.ev; }
+  function evAdd(S, now, k) { if (!evOn(now, S) || !EV_PTS[k]) return; evInit(S, now).cp += EV_PTS[k]; }
   // ---------- Club VIP y amigos ----------
   const VIP_GEMS = 20, REF_GEMS = 100, REF_DAYS = 3, REF_BIG = 5;
   const isVip = (S, now) => (S.vip || 0) > now;
@@ -295,9 +319,9 @@ var CORE = (function () {
     return out;
   }
   const own = S => (S.own = S.own || { av: [], fr: [] });
-  const avOk = (S, i) => !!AVATARS[i] && (!AVATARS[i].g || own(S).av.includes(i));
-  const frOk = (S, i, now) => { const f = FRAMES[i]; if (f && f.vip) return isVip(S, now || Date.now()); if (!f || f.soon) return false; if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
-  const arOk = (S, i) => { const a = ARENAS[i]; if (!a) return false; if (!a.g) return true; return (own(S).ar || []).includes(i) || (!!a.lg && ((S.maxLg || 0) >= a.lg || league(S) >= a.lg)); };
+  const avOk = (S, i) => !!AVATARS[i] && ((!AVATARS[i].g && !AVATARS[i].ev) || own(S).av.includes(i));
+  const frOk = (S, i, now) => { const f = FRAMES[i]; if (f && f.vip) return isVip(S, now || Date.now()); if (!f || f.soon) return false; if (f.ev || f.pio) return own(S).fr.includes(i); if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
+  const arOk = (S, i) => { const a = ARENAS[i]; if (!a) return false; if (a.ev) return (own(S).ar || []).includes(i); if (!a.g) return true; return (own(S).ar || []).includes(i) || (!!a.lg && ((S.maxLg || 0) >= a.lg || league(S) >= a.lg)); };
   const mkGot = (S, now) => (S.mk && S.mk.d === day(now)) ? S.mk.got : [];
   // da el contenido de un pack pagado con Stars (lo llama el servidor al confirmarse el pago)
   function grantPack(S, i, rnd) {
@@ -307,6 +331,8 @@ var CORE = (function () {
     if (p.vip) { S.vip = Math.max(Date.now(), S.vip || 0) + 30 * 864e5; parts.push('Club VIP activo 30 días más'); }
     if (p.pass) { const bp = bpInit(S, Date.now()); bp.prem = 1; if (p.lv) bp.xp = Math.min(BP_LV * BP_XP, bp.xp + p.lv * BP_XP); parts.push('Ruta premium activada' + (p.lv ? ` y +${p.lv} niveles` : '')); }
     if (p.myth) { const free = MYTHS.filter(l => !S.cr.some(c => c.l === l)); if (free.length) { const l = pick(free, rnd); addCreature(S, l, 0, 1); parts.push(`¡${LINES[l].n[0]}, criatura mítica!`); } else { S.ess = (S.ess || 0) + 100; parts.push('+100 esencias míticas'); } }
+    if (p.cp) { evInit(S, Date.now()).cp += p.cp; parts.push(`+${p.cp} copos de nieve`); }
+    if (p.fr != null && !own(S).fr.includes(p.fr)) { own(S).fr.push(p.fr); parts.push(`marco «${FRAMES[p.fr].n}»`); }
     if (p.frags) { S.frags += p.frags; parts.push(`+${p.frags} fragmentos`); }
     if (p.cry) { S.crystals += p.cry; parts.push(`+${p.cry} cristal`); }
     if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
@@ -473,7 +499,7 @@ var CORE = (function () {
 
   // ---------- acciones (lo único que puede cambiar la partida) ----------
   // RANDOM: necesitan el azar del servidor. El resto el juego las aplica al momento y el servidor las repite.
-  const RANDOM = { starter: 1, daily: 1, buy: 1, offer: 1, bpClaim: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
+  const RANDOM = { evGift: 1, evBuy: 1, starter: 1, daily: 1, buy: 1, offer: 1, bpClaim: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
   const A = {
     starter(S, [l], ctx) {
       if (S.cr.length) throw E('Ya tienes criaturas'); if (![0, 3, 6].includes(l)) throw E('Criatura no válida');
@@ -566,6 +592,17 @@ var CORE = (function () {
     // tutorial: paso actual y premio único al terminarlo
     tutStep(S, [n]) { n = n | 0; if (n < 0 || n > 50) throw E('Paso no válido'); if (S.tut !== 99) S.tut = n; return true; },
     tutDone(S) { if (S.tutPaid) { S.tut = 99; return 0; } S.tutPaid = 1; S.tut = 99; S.gems += 100; return 100; },
+    evGift(S, _, ctx) {
+      if (!evOn(ctx.now, S)) throw E('El evento no está activo'); const ev = evInit(S, ctx.now), d = day(ctx.now); if (ev.gd === d) throw E('Ya has abierto el regalo de hoy. ¡Vuelve mañana!');
+      ev.gd = d; const r = evGiftOf(ctx.now); ev.cp += r.cp; grantReward(S, { ...r, cp: 0 }, ctx.rnd); return r.t; },
+    evBuy(S, [k], ctx) {
+      if (!evOn(ctx.now, S) && ctx.now >= EV.to + 3 * 864e5) throw E('La tienda del evento está cerrada');
+      const ev = evInit(S, ctx.now), it = EV_SHOP.find(x => x.k === k); if (!it) throw E('Ese artículo no existe');
+      const n = ev.got[k] || 0; if (n >= it.max) throw E(it.max === 1 ? 'Ya es tuyo' : 'Ya has comprado todos los de este evento');
+      if (it.av != null && own(S).av.includes(it.av) || it.fr != null && own(S).fr.includes(it.fr) || it.ar != null && (own(S).ar || []).includes(it.ar)) throw E('Ya es tuyo');
+      if (ev.cp < it.c) throw E('No tienes copos suficientes'); ev.cp -= it.c; ev.got[k] = n + 1;
+      const o = own(S); if (it.av != null) o.av.push(it.av); if (it.fr != null) o.fr.push(it.fr); if (it.ar != null) { o.ar = o.ar || []; o.ar.push(it.ar); }
+      grantReward(S, { gems: it.gems, ess: it.ess, cry: it.cry, egg: it.egg }, ctx.rnd); return it.n; },
     vipDaily(S, _, ctx) { if (!isVip(S, ctx.now)) throw E('Solo para el Club VIP'); const d = day(ctx.now); if (S.vipDay === d) throw E('Ya has recogido las gemas de hoy'); S.vipDay = d; S.gems += VIP_GEMS; return VIP_GEMS; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
@@ -645,6 +682,7 @@ var CORE = (function () {
       if (a === 'free') S.freeEn = !!x;
       if (a === 'tour') S.tourTest = !!x;
       if (a === 'boss') S.bossTest = !!x;
+      if (a === 'ev') S.evTest = !!x; if (a === 'evcp') evInit(S, now).cp += 500;
       if (a === 'coins') S.coins += 10000; if (a === 'gems') S.gems += 1000; if (a === 'frags') S.frags += 200; if (a === 'cry') S.crystals += 10; if (a === 'en') { S.en = EN_MAX; S.enTs = now; } if (a === 'tro') S.tro += 500;
       if (a === 'expnow') expAct(S).forEach(e => { e.start = now - e.h * 3600e3; });
       if (a === 'all') { const have = new Set(S.cr.map(c => c.l)); LINES.forEach((_, l) => { if (!have.has(l)) addCreature(S, l, 0, 1); }); }
@@ -670,7 +708,7 @@ var CORE = (function () {
   return {
     LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();

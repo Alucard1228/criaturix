@@ -255,6 +255,9 @@ async function notify(env) {
   const w = d.getUTCDay(), today = CORE.day(now), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   if (w === 5) await once('boss' + today, `🌋 <b>¡El ${CORE.BOSS_NAME} ha despertado!</b>\nHoy es el jefe mundial: todos atacamos al mismo jefe. Tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.`);
   if (w === 6) await once('tour' + today, `🏆 <b>¡Empieza el torneo del fin de semana!</b>\nSábado y domingo: ${CORE.T_FIGHTS} combates para hacer tu mejor marca. Los mejores ganan premio.`);
+  if (today === CORE.day(CORE.EV.from)) await once('ev-start', '🎄 <b>¡Empieza la Navidad mágica en Criaturix!</b>\nHasta el 6 de enero: abre un regalo cada día, gana copos de nieve combatiendo y cámbialos por el avatar, el marco y la arena de Navidad.');
+  if (today.endsWith('-12-25') && now < CORE.EV.to) await once('ev-25' + today, '🎁 <b>¡Feliz Navidad!</b>\nHoy el regalo diario es especial: 40 copos, 100 gemas y 10 esencias. ¡Entra a abrirlo!');
+  if (today === CORE.day(CORE.EV.to - 864e5)) await once('ev-end', '⏳ <b>Hoy es el último día de la Navidad mágica</b>\nAbre tu último regalo. Tienes hasta el 9 de enero para gastar tus copos de nieve en la tienda del evento.');
   if (d.getUTCDate() === last) await once('szn' + today, '⏳ <b>La temporada termina hoy.</b>\nÚltima oportunidad para subir de liga y completar el pase de batalla antes del reinicio.');
   await env.DB.prepare('DELETE FROM outbox WHERE ts<?').bind(now - 20 * 3600e3).run();
   const sent = [], blocked = [], done = [];
@@ -438,8 +441,9 @@ export default {
     if (path === '/api/invoice') {
       const i = Number(body.pack), pk = PACKS[i];
       if (!pk) return json({ error: 'pack no existe' }, 400);
-      if (pk.once || pk.pass || pk.myth || pk.vip) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
+      if (pk.once || pk.pass || pk.myth || pk.vip || pk.ev) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
         if (pk.once && S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400);
+        if (pk.ev && !CORE.evOn(Date.now(), S)) return json({ error: 'Este pack solo está disponible durante el evento' }, 400);
         if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
         if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400);
         if (pk.vip && CORE.isVip(S, Date.now() + 2 * 864e5)) return json({ error: 'Ya eres del Club VIP: se renueva solo cada mes' }, 400); }
