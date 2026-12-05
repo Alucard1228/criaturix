@@ -107,6 +107,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .bpC.pr{background:linear-gradient(#3a2a10,#2a1a08);border-color:#8a6a20}
 .bpC.can{border-color:var(--gold);box-shadow:0 0 10px #ffc94a77;color:#fff;cursor:pointer}
 .bpC.got{opacity:.45}.bpC .ic{font-size:20px;line-height:1}.bpC img{width:30px;height:30px;object-fit:contain}
+.bpBuy{white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:6px 8px;line-height:1.1}.bpBuy span{font-size:15px}.bpBuy small{font-size:14px;opacity:.95}
 .bpHead{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;text-align:center;font-weight:700;font-size:13px;margin-bottom:6px}
 .hprof small{font:600 11px Fredoka;color:#fff;background:#1a0d06cc;border:1px solid var(--line);border-radius:8px;padding:1px 6px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk li{grid-template-columns:30px 40px 1fr auto!important}
@@ -532,7 +533,7 @@ function renderPass(){const v=$('vPass'),bp=CORE.bpInit(S,now()),L=CORE.bpLevel(
    <div class="card"><div class="bpLv"><b>${L}</b><div style="flex:1"><h3 style="margin:0">Nivel ${L} de ${CORE.BP_LV}</h3>${max?'<div class="note" style="text-align:left">¡Pase completado!</div>':`<div class="bar"><i style="width:${into/CORE.BP_XP*100}%"></i></div><div class="note" style="text-align:left">${into}/${CORE.BP_XP} puntos para el nivel ${L+1}</div>`}</div>
      ${max?'':`<button class="btn alt" id="bpLvl" style="min-height:40px;font-size:13px;padding:0 10px" ${S.gems<CORE.BP_LVL_GEMS?'disabled':''}>+1 nivel<br>💎 ${CORE.BP_LVL_GEMS}</button>`}</div>
      <div class="prob">Puntos: victoria ${CORE.BP_PTS.win} · derrota ${CORE.BP_PTS.loss} · expedición ${CORE.BP_PTS.exp} · misión diaria ${CORE.BP_PTS.task}.</div>
-     ${bp.prem?'<div class="note" style="color:#ffe680">⭐ Tienes la ruta premium de este mes</div>':`<div class="grid2" style="margin-top:8px"><button class="btn blue" data-pack="${pi}">⭐ ${PACKS[pi].s} Premium</button><button class="btn blue" data-pack="${pi10}">⭐ ${PACKS[pi10].s} Premium +10 niveles</button></div>
+     ${bp.prem?'<div class="note" style="color:#ffe680">⭐ Tienes la ruta premium de este mes</div>':`<div class="grid2" style="margin-top:8px"><button class="btn blue bpBuy" data-pack="${pi}"><span>Premium</span><small>⭐ ${PACKS[pi].s}</small></button><button class="btn blue bpBuy" data-pack="${pi10}"><span>Premium +10 niveles</span><small>⭐ ${PACKS[pi10].s}</small></button></div>
      <div class="note">La ruta premium trae unas 1.000 gemas, objetos épicos y legendarios, el marco Fuego, la arena Glaciar y a <b>Solín</b>, la criatura mítica de esta temporada.</div>`}</div>
    <div class="bpHead"><span></span><span>Gratis</span><span style="color:#ffe680">⭐ Premium</span></div>
    ${Array.from({length:CORE.BP_LV},(_,i)=>i+1).map(l=>`<div class="bpRow${l<=L?' ok':''}"><b>${l}</b>${cell(l,false)}${cell(l,true)}</div>`).join('')}`;
