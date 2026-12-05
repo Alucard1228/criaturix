@@ -133,7 +133,7 @@ Object.keys(L).forEach(function (l) {
   D['Liga ' + l] = L[l] + ' League'; D['Terminaste en Liga ' + l] = 'You finished in ' + L[l] + ' League'; D['Llega a la liga ' + l + ' para conseguirlo'] = 'Reach ' + L[l] + ' league to get it'; D['Llega a la liga ' + l + ' o consigue # gemas'] = 'Reach ' + L[l] + ' league or get # gems'; D['# · o Liga ' + l] = '# · or ' + L[l] + ' League'; D['# trofeos para ' + l] = '# trophies to ' + L[l];
   ['III', 'II', 'I'].forEach(function (d) { D[l + ' ' + d] = L[l] + ' ' + d; D['🥉 ' + l + ' ' + d + ' ·'] = '🥉 ' + L[l] + ' ' + d + ' ·'; D['¡Subes a ' + l + ' ' + d + '! +# monedas · +# gemas'] = 'You reach ' + L[l] + ' ' + d + '! +# coins · +# gems'; });
 });
-D['a @'] = '@'; D['# fragmentos (#)'] = '# fragments (#)';
+D['a @'] = '@'; D['🎵 Sonido'] = '🎵 Sound'; D['🎵 Música: sí'] = '🎵 Music: on'; D['🔇 Música: no'] = '🔇 Music: off'; D['🔊 Efectos: sí'] = '🔊 Effects: on'; D['🔈 Efectos: no'] = '🔈 Effects: off'; D['# fragmentos (#)'] = '# fragments (#)';
 // gritos de técnica en combate: «¡Llamarada!» → «Flare!»
 Object.keys(D).slice().forEach(function (k) { var v = D[k]; if (/^[A-ZÁÉÍÓÚ][a-záéíóúñ]+( [a-zA-Záéíóúñ]+){0,3}$/.test(k) && /^[A-Z]/.test(v) && v.length < 30 && !D['¡' + k + '!']) D['¡' + k + '!'] = v + '!'; });
 window.I18N_EN = D;

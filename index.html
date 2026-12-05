@@ -8,6 +8,7 @@
 <script src="core.js"></script>
 <script src="i18n_en.js"></script>
 <script src="i18n.js"></script>
+<script src="sfx.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Luckiest+Guy&display=swap">
 <style>
 /* Criaturix · app principal: recursos arriba, pantallas en medio, menú abajo */
@@ -386,7 +387,7 @@ function act(a,args){
   if(!CORE.RANDOM[a]){try{return Promise.resolve(actNow(a,args));}catch(e){return Promise.reject(e);}}
   if(!online){try{const r=CORE.apply(S,a,args||[],ctxL());persist();changed();return Promise.resolve(r);}catch(e){return Promise.reject(e);}}
   return new Promise((res,rej)=>{Q.push({a,args:args||[],res,rej});clearTimeout(flushT);flush();});}
-function tryAct(a,args){try{return actNow(a,args);}catch(e){toast(e.message);return false;}}
+function tryAct(a,args){try{return actNow(a,args);}catch(e){SFX.play('error');toast(e.message);return false;}}
 async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(flushT);const batch=Q.slice();
   try{const j=await srv('/api/act',{acts:batch.map(x=>({a:x.a,args:x.args}))});failN=0;
     Q=Q.slice(batch.length);off=j.now-Date.now();S=j.S;
@@ -415,10 +416,10 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  power(c){return CORE.power(S,c)},
  lvlCost:CORE.lvlCost,
  canLevel(c){return CORE.canLevel(S,c)},
- levelUp(id){return tryAct('levelUp',[id])!==false;},
+ levelUp(id){const ok=tryAct('levelUp',[id])!==false;if(ok)SFX.play('level');return ok;},
  evoReq:CORE.evoReq,
  canEvolve(c){return CORE.canEvolve(S,c)},
- evolve(id){return tryAct('evolve',[id])!==false;},
+ evolve(id){const ok=tryAct('evolve',[id])!==false;if(ok)SFX.play('evolve');return ok;},
  equip(cid,itemId){tryAct('equip',[cid,itemId]);},
  unequip(cid,t){tryAct('unequip',[cid,t]);},
  energy(){return CORE.energy(S,now())},
@@ -468,7 +469,7 @@ const VNAME={vEv:'Navidad',vBoss:'Jefe mundial',vTour:'Torneo',vPass:'Pase',vPro
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
 function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
-function show(v){chrome(v);document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+function show(v){chrome(v);SFX.music(v==='vComb'?'battle':'menu');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
   if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();if(v==='vEv')renderEv();
@@ -489,6 +490,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="card"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
    <div class="card" data-notr><h3>🌐 Idioma · Language</h3><div class="grid2"><button class="btn ${I18N.lang==='es'?'':'alt'}" id="pfLes">🇪🇸 Español</button><button class="btn ${I18N.lang==='en'?'':'alt'}" id="pfLen">🇬🇧 English</button></div></div>
+   <div class="card"><h3>🎵 Sonido</h3><div class="grid2"><button class="btn ${SFX.mus?'':'alt'}" id="pfMus">${SFX.mus?'🎵 Música: sí':'🔇 Música: no'}</button><button class="btn ${SFX.sfx?'':'alt'}" id="pfSfx">${SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no'}</button></div></div>
    <div class="card"><div class="row"><div style="font-size:30px;line-height:1">🔔</div><div style="flex:1"><h3>Avisos del bot</h3><p>El bot te escribe cuando tu energía está llena, empieza el torneo, aparece el jefe mundial o acaba la temporada. Nunca de noche.</p></div></div>
      <button class="btn ${S.noti===0?'':'alt'}" style="width:100%" id="pfNoti">${S.noti===0?'🔔 Activar avisos':'🔕 Desactivar avisos'}</button></div>
    <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
@@ -515,6 +517,7 @@ const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
   if(b.id==='pfWal'){tonConnect().then(u=>{if(S.wal&&u.connected)u.disconnect();else if(S.wal){tryAct('setWallet',['']);renderProf();}else u.openModal();}).catch(er=>toast(er.message));return;}
   if(b.id==='pfLes'||b.id==='pfLen'){const l=b.id==='pfLen'?'en':'es';if(l===I18N.lang)return;try{actNow('setLang',[l]);}catch(x){}setTimeout(()=>I18N.set(l),600);return;}
+  if(b.id==='pfMus'){SFX.setMus(!SFX.mus);renderProf();return;}if(b.id==='pfSfx'){SFX.setSfx(!SFX.sfx);renderProf();return;}
   if(b.id==='pfNoti'){if(tryAct('setNoti',[S.noti===0?1:0])!==false){toast(S.noti===0?'Avisos desactivados':'Avisos activados');renderProf();}return;}
   if(b.id==='pfTut'){tutStart(0);return;}
   if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+(I18N.lang==='en'?'guide.html':'guia.html');if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
@@ -715,7 +718,7 @@ function buyPack(b){const i=+b.dataset.pack;if(b.dataset.busy)return;
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
   let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
 G.reveal=(...a)=>reveal(...a);
-function reveal(src,col,what,rar,sub,extra){const o=$('ovReveal');o.hidden=false;o.style.setProperty('--g',col);G.haptic('heavy');
+function reveal(src,col,what,rar,sub,extra){const o=$('ovReveal');o.hidden=false;SFX.play('reward');o.style.setProperty('--g',col);G.haptic('heavy');
   o.innerHTML=`<img src="${src}" alt=""><div class="rar" style="color:${col}">${esc(rar)}</div><span class="gt" id="rvW" style="font-size:28px"></span><div class="note" style="white-space:pre-line;font-size:14px;max-width:320px">${esc(sub||'')}</div><div class="grid2" style="width:min(320px,90%)">${extra?`<button class="btn alt" id="rvEx">${esc(extra.label)}</button>`:''}<button class="btn" id="rvOk" ${extra?'':'style="grid-column:1/-1"'}>¡Genial!</button></div>`;
   gt($('rvW'),what);$('rvOk').onclick=()=>{o.hidden=true;if(G.tutPending){G.tutPending=0;setTimeout(()=>tutStart(0),400);}};if(extra)$('rvEx').onclick=()=>{o.hidden=true;extra.fn();};}
 
@@ -1050,6 +1053,7 @@ function loadGame(){
 loadGame();
 }
 </script>
+<script>document.addEventListener('click',e=>{const b=e.target.closest('button,a.btn,.starter');if(b&&!b.disabled)SFX.play('tap');},true);</script>
 <script src="ricons.js"></script>
 </body>
 </html>

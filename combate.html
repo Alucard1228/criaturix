@@ -401,7 +401,7 @@ function cinema(a,j){
     o.animate([{opacity:0},{opacity:1}],{duration:200});
     v.playbackRate=Math.min(speed,4);const p=v.play();if(p&&p.catch)p.catch(()=>fin(false));draw();
   });}
-async function cineHit(a,ts){const k=a.k,col=COL[k];shakeScr(12);flash(col);ts.forEach((T,i)=>{burst(k,T.x,T.y,30,90);setTimeout(()=>burst(k,T.x,T.y,16,60,true),120);});await wait(350);}
+async function cineHit(a,ts){const k=a.k,col=COL[k];SFX.play('boom');shakeScr(12);flash(col);ts.forEach((T,i)=>{burst(k,T.x,T.y,30,90);setTimeout(()=>burst(k,T.x,T.y,16,60,true),120);});await wait(350);}
 async function cutin(a,j){
   const s=CORE.skill(a,j),c=document.createElement('div'),me=a.side==='me',col=COL[a.k];c.className='cin';
   c.innerHTML=`<div class="dim"></div><div class="lb t"></div><div class="lb b"></div><div class="band" style="--c:${col}"><div class="lines"></div></div>
@@ -541,15 +541,15 @@ let HQ=[],HL=[];
 function hit(a,t,p){const h=HQ.shift()||{d:0,crit:false,m:1,abs:0,hp:t.dhp};if(h.mir){pop(h.mir,'¡Ilusión!','','Devuelve el golpe');}if(h.t)t=h.t;
   t.dhp=h.hp;bar(t);t.el.classList.remove('shake');void t.el.offsetWidth;t.el.classList.add('shake');
   t.el.querySelector('.body img').animate([{filter:'brightness(3) saturate(0)'},{filter:'drop-shadow(0 5px 3px #0007)'}],{duration:350/speed});
-  pop(t,'-'+h.d,h.crit?'crit red':'red',h.crit?'¡Crítico!':h.abs?'Escudo −'+h.abs:h.m>1?'¡Súper eficaz!':h.m<1?'Poco eficaz':'');
+  SFX.play(h.crit?'crit':'hit');pop(t,'-'+h.d,h.crit?'crit red':'red',h.crit?'¡Crítico!':h.abs?'Escudo −'+h.abs:h.m>1?'¡Súper eficaz!':h.m<1?'Poco eficaz':'');
   return h;}
-async function koCheck(t){if(t.dhp<=0&&!t.el.classList.contains('ko')){const im=t.el.querySelector('.body');await im.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7,.3)',filter:'brightness(4)'}],{duration:450/speed}).finished;t.el.style.width=rel(t.el).width+'px';t.el.classList.add('ko');const g=document.createElement('div');g.className='ghost in';g.innerHTML=`<img src="ghost/${t.k}.webp" alt="Fantasma" style="width:100%;display:block">`;t.el.appendChild(g);bar(t);log(`<b>${esc(who(t))}</b> ha sido derrotado.`,'k');await wait(350);}}
+async function koCheck(t){if(t.dhp<=0&&!t.el.classList.contains('ko')){SFX.play('ko');const im=t.el.querySelector('.body');await im.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7,.3)',filter:'brightness(4)'}],{duration:450/speed}).finished;t.el.style.width=rel(t.el).width+'px';t.el.classList.add('ko');const g=document.createElement('div');g.className='ghost in';g.innerHTML=`<img src="ghost/${t.k}.webp" alt="Fantasma" style="width:100%;display:block">`;t.el.appendChild(g);bar(t);log(`<b>${esc(who(t))}</b> ha sido derrotado.`,'k');await wait(350);}}
 async function use(a,j,t,R){
   const s=CORE.skill(a,j),foes=units.filter(u=>u.side!==a.side&&u.dhp>0),allies=units.filter(u=>u.side===a.side&&u.dhp>0);
   HQ=R.hits.slice();HL=R.heals.slice();
   a.el.classList.add('act');
   if(j===1){banner('¡'+s.n+'!');await wait(450);}
-  let cin=false;if(j>=2){cin=await cinema(a,j);if(!cin)await cutin(a,j);}
+  if(j>=1)SFX.play(a.k);let cin=false;if(j>=2){SFX.play('ult');cin=await cinema(a,j);if(!cin)await cutin(a,j);SFX.play(a.k);}
   const fxs=()=>R.fx.forEach(f=>{if(f.t.dhp>0)pop(f.t,f.f==='stun'?(f.frz?'¡Congelado!':'¡Aturdido!'):f.f==='slow'?'¡Lento!':'¡Maldito!','',null);bar(f.t);});
   if(s.t==='one'){if(j===0){await melee(a,t,s.p);}else{await oneFx(a,j,t);hit(a,t,s.p);}
     bar(t);fxs();
@@ -557,7 +557,7 @@ async function use(a,j,t,R){
     await wait(420);await koCheck(t);}
   else if(s.t==='all'){if(cin)await cineHit(a,foes.map(ctr));else await ultFx(a,j,foes,allies);foes.forEach(f=>{hit(a,f,s.p);bar(f);});fxs();
     if(s.drain){await wait(500);heal(a);}
-    R.shields.forEach(x=>bar(x.u));
+    if(R.shields.length)SFX.play('shield');R.shields.forEach(x=>bar(x.u));
     if(s.heal||s.my==='revive'){await wait(300);while(HL.length)heal(HL[0].u);}
     for(const m of R.my){const u=m.u,c=ctr(u);
       if(m.k==='revive'){u.el.classList.remove('ko');u.el.style.width='';const g=u.el.querySelector('.ghost');if(g)g.remove();const im=u.el.querySelector('.body');im.style.opacity='';im.getAnimations().forEach(x=>x.cancel());
@@ -577,7 +577,7 @@ async function use(a,j,t,R){
   a.el.classList.remove('act');
 }
 // muestra la siguiente curación calculada por el motor
-function heal(u){const h=HL.length&&HL[0].u===u?HL.shift():null;if(!h)return;u.dhp=h.hp;bar(u);const c=ctr(u);burst('heal',c.x,c.y+20,12,50,true);burst('plant',c.x,c.y+20,5,40,true);pop(u,'+'+h.v,'green','Curación');}
+function heal(u){const h=HL.length&&HL[0].u===u?HL.shift():null;if(!h)return;SFX.play('heal');u.dhp=h.hp;bar(u);const c=ctr(u);burst('heal',c.x,c.y+20,12,50,true);burst('plant',c.x,c.y+20,5,40,true);pop(u,'+'+h.v,'green','Curación');}
 let acts_res=null;
 let pendingChoice=null;
 function choose(a){return new Promise((res,rej)=>{
@@ -629,13 +629,14 @@ function end(win,quitted){
     $('again').textContent='Otra batalla';
     if(r.tr){r.out=[`Torneo: combate ${r.tr.n} de ${G.CORE_T||10} · ${r.tr.w} victorias`,...r.out.filter(t=>!/^Torneo:/.test(t))];if(r.tr.done){r.out.unshift('¡Entrada terminada!');G.tourMode=false;}}show(r.win,r.out);}).catch(e=>{show(false,[e.message]);})
    .finally(()=>{G.navLock(false);$('again').disabled=false;B=null;foe=null;});
-  function show(w,out){gt($('resTxt'),w?'¡Victoria!':'Derrota');$('resTxt').className='gt res'+(w?'':' red');
+  function show(w,out){SFX.play(w?'win':'lose');gt($('resTxt'),w?'¡Victoria!':'Derrota');$('resTxt').className='gt res'+(w?'':' red');
     $('rew').innerHTML=(out||[]).map(t=>`<span>${esc(t)}</span>`).join('');
     if(w){const r={width:scr.clientWidth,height:scr.clientHeight};for(let i=0;i<4;i++)setTimeout(()=>burst('spark',r.width*(.2+Math.random()*.6),r.height*(.25+Math.random()*.2),20,90),i*250);}}
 }
 $('pause').onclick=()=>{if(!running)return;paused=true;document.getAnimations().forEach(a=>{try{a.pause()}catch(e){}});gt($('psT'),'Pausa');
-  $('pBx').innerHTML='<button class="big" id="pRes">▶ Continuar</button><button class="big alt" id="pCine">🎬 Cinemáticas: '+(cineOn?'Sí':'No')+'</button><button class="big alt" id="pQuit">🚪 Abandonar combate</button>';$('ovPause').hidden=false;};
+  $('pBx').innerHTML='<button class="big" id="pRes">▶ Continuar</button><button class="big alt" id="pMus">'+(SFX.mus?'🎵 Música: sí':'🔇 Música: no')+'</button><button class="big alt" id="pSfx">'+(SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no')+'</button><button class="big alt" id="pCine">🎬 Cinemáticas: '+(cineOn?'Sí':'No')+'</button><button class="big alt" id="pQuit">🚪 Abandonar combate</button>';$('ovPause').hidden=false;};
 $('ovPause').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='pMus'){SFX.setMus(!SFX.mus);b.textContent=SFX.mus?'🎵 Música: sí':'🔇 Música: no';return;}if(b.id==='pSfx'){SFX.setSfx(!SFX.sfx);b.textContent=SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no';return;}
   if(b.id==='pCine'){cineOn=!cineOn;try{localStorage.setItem('cine',cineOn?'1':'0');}catch(e){}b.textContent='🎬 Cinemáticas: '+(cineOn?'Sí':'No');return;}
   if(b.id==='pRes'||b.id==='pNo'){$('ovPause').hidden=true;document.getAnimations().forEach(a=>{try{a.play()}catch(e){}});paused=false;return;}
   if(b.id==='pQuit'){gt($('psT'),'¿Abandonar?');$('pBx').innerHTML='<div class="pwarn">Si sales ahora, el combate cuenta como <b>derrota</b>: perderás trofeos y la energía gastada.</div><button class="big alt" id="pYes" style="color:#ff9a8a">Sí, abandonar</button><button class="big" id="pNo">Seguir luchando</button>';return;}
@@ -660,6 +661,7 @@ window.onShow();
 }
 </script>
 <script src="i18n.js"></script>
+<script src="sfx.js"></script>
 <script src="ricons.js"></script>
 </body>
 </html>
