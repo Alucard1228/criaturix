@@ -6,6 +6,8 @@
 <title>Combate</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Luckiest+Guy&display=swap">
 <style>
+.skn .dm{display:block;font-style:normal;font-size:12px;font-weight:800;color:#ffd9a0;margin-top:1px;text-shadow:0 1px 2px #000}
+.pred{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);font:900 18px system-ui;color:#fff;background:#000a;border:2px solid #ffd23f;border-radius:10px;padding:1px 7px;white-space:nowrap;z-index:5;pointer-events:none;animation:predB 1s ease-in-out infinite}.pred.up{border-color:#5aff6a;color:#b8ffb8}.pred.dn{border-color:#ff7a5a;color:#ffc0b0}@keyframes predB{50%{transform:translate(-50%,-112%)}}
 /* VOICE: combate de criaturas vibrante y claro, de juego de móvil
    IDEA: la arena del juego tal cual se verá en el móvil, con la barra de poderes abajo como en un RPG por turnos
    PICTURE: dos equipos de tres frente a frente en el coliseo; tú eliges poder y objetivo
@@ -592,10 +594,12 @@ function choose(a){return new Promise((res,rej)=>{
   $('who').innerHTML=`Turno de <b>${esc(a.name)}</b>`;$('lvl').textContent='Nivel '+a.lvl;
   $('sks').innerHTML=[0,1,2,3].map(j=>CORE.skill(a,j)).map((s,j)=>{const lock=!unlocked(a,j),cd=a.cd[j];
     return `<button class="sk" data-j="${j}" style="--c:${CD[a.k]};--c2:${C2[a.k]}" aria-label="${esc(s.n)}: ${esc(s.d)}" ${lock||cd?'disabled':''}><img src="skills/${a.k}${j+1}.webp" alt="">${lock?`<span class="lk">${LOCK}${j===3?'Forma final':'Nivel '+UNLOCK}</span>`:cd?`<span class="cd" style="--a:${Math.round(cd/s.cd*360)}deg">${cd}</span>`:''}</button>`}).join('');
-  $('skn').innerHTML=[0,1,2,3].map(j=>CORE.skill(a,j)).map((s,j)=>`<span>${s.my?'✦ ':''}${esc(s.n)}<small>${KIND[j]}</small></span>`).join('');
+  const fl=foes(),al=units.filter(u=>u.side===a.side&&u.hp>0),avg=f=>Math.round(f.reduce((m,u)=>m+CORE.est(a,u,1),0)/Math.max(1,f.length));
+  const dmgTxt=s=>s.t==='one'||s.t==='all'?(s.p?`⚔ ≈${Math.max(1,Math.round(avg(fl)*s.p))}${s.t==='all'?' c/u':''}`:''):s.t==='healAll'?`💚 +${Math.round(al.reduce((m,u)=>m+u.max*s.p,0)/Math.max(1,al.length))}`:s.t==='shieldAll'||s.t==='self'?`🛡 ${Math.round(a.max*s.p)}`:'';
+  $('skn').innerHTML=[0,1,2,3].map(j=>CORE.skill(a,j)).map((s,j)=>`<span>${s.my?'✦ ':''}${esc(s.n)}<small>${KIND[j]}</small>${unlocked(a,j)?`<em class="dm">${dmgTxt(s)}</em>`:''}</span>`).join('');
   acts.classList.remove('off');$('tip').textContent='Elige un poder';
   let sel=null;
-  const clearT=()=>units.forEach(u=>{u.el.classList.remove('tgt');u.el.onclick=null;u.el.removeAttribute('tabindex');u.el.onkeydown=null;});
+  const clearT=()=>units.forEach(u=>{u.el.querySelectorAll('.pred').forEach(x=>x.remove());u.el.classList.remove('tgt');u.el.onclick=null;u.el.removeAttribute('tabindex');u.el.onkeydown=null;});
   const done=(j,t)=>{clearT();acts.classList.add('off');acts_res=null;pendingChoice=null;res({j,t});};
   pendingChoice=()=>{clearT();acts.classList.add('off');acts_res=null;pendingChoice=null;rej('quit');};
   acts_res=()=>{const b=B.ai(a);done(b.j,b.t);};
@@ -603,7 +607,7 @@ function choose(a){return new Promise((res,rej)=>{
     $('sks').querySelectorAll('.sk').forEach(x=>x.classList.toggle('on',x===b));clearT();$('tip').textContent=s.d;
     if(s.t!=='one'){done(j,null);return;}
     sel=j;$('tip').textContent=s.d+' Toca al rival.';
-    foes().forEach(u=>{u.el.classList.add('tgt');u.el.tabIndex=0;u.el.onclick=()=>done(sel,u);u.el.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();done(sel,u);}};});};
+    foes().forEach(u=>{const pd=document.createElement('span');pd.className='pred';const m=CORE.mult(a,u);pd.textContent=`−${Math.max(1,Math.round(CORE.est(a,u,s.p)))}${m>1?' ▲':m<1?' ▼':''}`;if(m>1)pd.classList.add('up');if(m<1)pd.classList.add('dn');u.el.appendChild(pd);u.el.classList.add('tgt');u.el.tabIndex=0;u.el.onclick=()=>done(sel,u);u.el.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();done(sel,u);}};});};
 });}
 let B=null,CH=[];
 async function battle(){try{await battle0();}catch(e){if(e!=='quit')console.error(e);}}

@@ -86,6 +86,9 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .hboss{top:150px}.hboss img{width:58px;height:44px}
 .hev{left:10px;right:auto;top:104px}.hev img{width:56px;height:42px;object-fit:cover;border-radius:10px;border:2px solid #fff8}
 .bpBar{height:10px;border-radius:5px;background:#0006;overflow:hidden;margin:6px 0 2px}.bpBar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#e0861f);border-radius:5px}
+.pfBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.pfBtns .btn{min-height:40px;font-size:13px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:5px;position:relative;white-space:nowrap}.pfBtns .btn span{overflow:hidden;text-overflow:ellipsis}.pfBtns .dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 0 2px #1a0d06}
+img.icx{height:1.5em;width:auto;vertical-align:-.35em;filter:drop-shadow(0 1px 2px #0009)}
+.ar img.ri,.pc2 em img.ri{width:auto!important;height:1.15em!important;aspect-ratio:auto!important;object-fit:contain!important;border-radius:0!important;filter:drop-shadow(0 1px 1px #0008)!important}
 .achI{font-size:30px;width:44px;text-align:center}.achS{display:flex;gap:4px;margin:4px 0}.achS i{width:18px;height:6px;border-radius:3px;background:#fff3}.achS i.on{background:#ffd23f}.achC h3{font-size:15px;margin:0}
 .snowL{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}.snowL i{position:absolute;top:-20px;color:#fff;opacity:.85;font-style:normal;animation:snowF linear infinite;text-shadow:0 0 4px #9cf}
 @keyframes snowF{to{transform:translateY(110vh) translateX(30px) rotate(200deg)}}
@@ -513,15 +516,16 @@ $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}c
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   const fNeed=f=>f.ev?'🎄 Evento':f.pio?'Beta':f.vip?'Club VIP':f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
-     <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<button class="btn ${CORE.achCount(S)?'':'alt'}" id="pfAch" style="min-height:34px;font-size:13px;padding:0 12px;margin:6px 6px 0 0">🏅 Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}${CORE.achCount(S)?' 🔴':''}</button><button class="btn alt" id="pfTut" style="min-height:34px;font-size:13px;padding:0 12px;margin:6px 6px 0 0">🎓 Tutorial</button><button class="btn alt" id="pfGuide" style="min-height:34px;font-size:13px;padding:0 12px;margin-top:6px">📖 Guía, premios y hoja de ruta</button><p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div></div>
+     <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div>
+     <div class="pfBtns"><button class="btn ${CORE.achCount(S)?'':'alt'}" id="pfAch">${ic('ach','🏅')}<span>Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}</span>${CORE.achCount(S)?'<i class="dot"></i>':''}</button><button class="btn alt" id="pfTut">${ic('tut','🎓')}<span>Tutorial</span></button><button class="btn alt" id="pfGuide">${ic('guide','📖')}<span>Guía</span></button></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':'💎 '+a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);if(!ok&&(f.pio||f.ev&&!CORE.evOn(now(),S)))return'';return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
    <div class="card"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
-   <div class="card" data-notr><h3>🌐 Idioma · Language</h3><div class="grid2"><button class="btn ${I18N.lang==='es'?'':'alt'}" id="pfLes">🇪🇸 Español</button><button class="btn ${I18N.lang==='en'?'':'alt'}" id="pfLen">🇬🇧 English</button></div></div>
-   <div class="card"><h3>🎵 Sonido</h3><div class="grid2"><button class="btn ${SFX.mus?'':'alt'}" id="pfMus">${SFX.mus?'🎵 Música: sí':'🔇 Música: no'}</button><button class="btn ${SFX.sfx?'':'alt'}" id="pfSfx">${SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no'}</button></div></div>
-   <div class="card"><div class="row"><div style="font-size:30px;line-height:1">🔔</div><div style="flex:1"><h3>Avisos del bot</h3><p>El bot te escribe cuando tu energía está llena, empieza el torneo, aparece el jefe mundial o acaba la temporada. Nunca de noche.</p></div></div>
+   <div class="card" data-notr><h3>${ic('lang','🌐')} Idioma · Language</h3><div class="grid2"><button class="btn ${I18N.lang==='es'?'':'alt'}" id="pfLes">🇪🇸 Español</button><button class="btn ${I18N.lang==='en'?'':'alt'}" id="pfLen">🇬🇧 English</button></div></div>
+   <div class="card"><h3>${ic('music','🎵')} Sonido</h3><div class="grid2"><button class="btn ${SFX.mus?'':'alt'}" id="pfMus">${SFX.mus?'🎵 Música: sí':'🔇 Música: no'}</button><button class="btn ${SFX.sfx?'':'alt'}" id="pfSfx">${SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no'}</button></div></div>
+   <div class="card"><div class="row"><div style="font-size:30px;line-height:1">${ic('bell','🔔',44)}</div><div style="flex:1"><h3>Avisos del bot</h3><p>El bot te escribe cuando tu energía está llena, empieza el torneo, aparece el jefe mundial o acaba la temporada. Nunca de noche.</p></div></div>
      <button class="btn ${S.noti===0?'':'alt'}" style="width:100%" id="pfNoti">${S.noti===0?'🔔 Activar avisos':'🔕 Desactivar avisos'}</button></div>
    <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
      <p>Amigos que ya juegan: <b>${S.refN||0}</b>${S.refAll?` de ${S.refAll} invitados`:''}</p><div class="bar"><i style="width:${Math.min(100,(S.refN||0)/CORE.REF_BIG*100)}%"></i></div>
@@ -624,6 +628,9 @@ $('hTour').onclick=()=>{trData=null;show('vTour');};
 
 // ---------- jefe mundial (viernes) ----------
 let bsData=null,bsReq=0;
+// iconos dibujados del perfil (si aún no existen, se usa el emoji)
+const ICONS_READY=false;
+const ic=(n,e,sz)=>ICONS_READY?`<img class="icx" src="ui/i_${n}.webp" alt="" style="${sz?`height:${sz}px`:''}">`:e;
 // ---------- logros ----------
 function renderAch(){const v=$('vAch'),A=CORE.ACH,tot=A.reduce((n,a)=>n+a.g.length,0),got=A.reduce((n,a)=>n+CORE.achDone(S,a),0);
   const list=A.map(a=>({a,d:CORE.achDone(S,a),val:CORE.achVal(S,a.k),r:CORE.achReady(S,a)})).sort((x,y)=>(y.r-x.r)||((x.d>=x.a.g.length)-(y.d>=y.a.g.length)));
