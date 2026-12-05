@@ -104,7 +104,7 @@ async function onUpdate(u, env) {
   }
   const t = (m.text || '').split('@')[0];
   const play = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', web_app: { url: GAME_URL } }], [{ text: '📖 Guía del juego', url: GUIDE_URL }]] };
-  const hello = async extra => { const r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/poster.jpg', caption: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
+  const hello = async extra => { const r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/banner.jpg', caption: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
   if (t.split(' ')[0] === '/start' && /^ref_/.test(t.split(' ')[1] || '')) { await addRef(env, m.from.id, t.split(' ')[1].slice(4), Date.now());
     await hello('\n\n🤝 <b>¡Un amigo te ha invitado!</b> Juega 3 días y los dos ganaréis 100 gemas.'); return; }
   if (t.split(' ')[0] === '/start') {
