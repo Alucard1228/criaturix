@@ -302,8 +302,8 @@ function newFoe(again){if(G.bossMode){++foeReq;$('go').disabled=false;foe=CORE.b
 // unidades para mostrar antes de empezar (sin azar: el combate real se crea al pulsar ¡A luchar!)
 function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
-function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc(LINES[m.l].n[m.s])} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
-  $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc(LINES[m.l].n[m.s])} · ${m.v}</span></div>`).join('');
+function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
+  $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></div>`).join('');
   const e=G.energy();$('go').innerHTML=e>0?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'⚡ Sin energía · ver opciones';}
 function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
@@ -329,7 +329,7 @@ function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=C
     if(u.boss&&window.PVid){const bd=e.querySelector('.body'),im=bd.querySelector('img'),cv=document.createElement('canvas');cv.width=432;cv.height=666;cv.className='bv';bd.appendChild(cv);
       bossPV=PVid(cv,{onShow:()=>{im.style.opacity=0;cv.style.opacity=1;},onFail:()=>{im.style.opacity=1;cv.remove();}});
       if(bossPV){u.pv=bossPV;bossPV.preload('cine/boss_atk');bossPV.play('cine/boss_idle',true);}else cv.remove();}});
-  $('tr').innerHTML=esc(foe.name)+`<small>${foe.boss?'Jefe mundial':`🏆 ${foe.tro|0}`}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent='🏆 '+G.S.tro;$('vsFoe').textContent=foe.boss?`JEFE MUNDIAL · ${CORE.BOSS_ROUNDS} rondas para hacer todo el daño posible`:`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
+  $('tr').innerHTML=esc(foe.name)+`<small>${foe.boss?'Jefe mundial':`${foe.tn?'🛡️ '+esc(foe.tn)+' · ':''}🏆 ${foe.tro|0}`}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent=(G.S.teamName?'🛡️ '+G.S.teamName+' · ':'')+'🏆 '+G.S.tro;$('vsFoe').textContent=foe.boss?`JEFE MUNDIAL · ${CORE.BOSS_ROUNDS} rondas para hacer todo el daño posible`:`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
   $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');fit();
 }
 function bar(u){if(u.boss){const lb=u.el.querySelector('.hp b');if(lb)lb.innerHTML=`<img class="eic" src="icons/fire.webp" alt="">${esc(u.name)} · daño ${(u.max-u.dhp).toLocaleString('es')}`;}

@@ -150,6 +150,11 @@ var CORE = (function () {
     S.coins += c; S.gems += g; S.ess = (S.ess || 0) + e; parts.unshift(`${c.toLocaleString('es')} monedas`); if (g) parts.push(`${g} gemas`); if (e) parts.push(`${e} esencias`);
     return `Jefe mundial: ${dead ? '¡derrotado entre todos!' : 'sobrevivió esta vez'} · quedaste ${rank}.º en daño · ${parts.join(' · ')}`;
   }
+  // ---------- nombres puestos por el jugador (equipo y criaturas) ----------
+  const BAD = /(puta|puto|mierda|cabr[oó]n|pendej|maric|polla|co[ñn]o|verga|culer|zorra|joder|hitler|nazi|fuck|shit|bitch|dick|cunt|nigg|fag|porn|sex)/i;
+  function cleanName(x, max) { return String(x || '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
+  function checkName(x, max) { const n = cleanName(x, max + 1); if (n.length > max) throw E(`Máximo ${max} caracteres`); if (n && n.length < 2) throw E('Mínimo 2 caracteres'); if (BAD.test(n.replace(/[^a-zñáéíóú]/gi, ''))) throw E('Ese nombre no está permitido'); return n; }
+
   // ---------- logros: retos de largo plazo con premio por cada escalón ----------
   function stInit(S) { if (!S.st) S.st = { win: S.wins || 0, fight: S.games || 0 }; return S.st; }
   function stAdd(S, k, n) { const st = stInit(S); st[k] = (st[k] || 0) + (n || 1); }
@@ -385,7 +390,7 @@ var CORE = (function () {
   const teamPow = (S, cs) => cs.reduce((m, c) => m + power(S, c), 0);
   // Rival: un jugador real de tu liga (lo busca el servidor y llega en ctx.opp) o, si no hay, un bot igualado a tu equipo
   function genFoe(S, rnd, opp) {
-    if (opp && opp.team && opp.team.length) return { name: String(opp.name || 'Jugador').slice(0, 24), tro: opp.tro | 0, real: 1, team: opp.team, items: opp.items || [] };
+    if (opp && opp.team && opp.team.length) return { name: String(opp.name || 'Jugador').slice(0, 24), tn: opp.tn ? cleanName(opp.tn, 20) : undefined, tro: opp.tro | 0, real: 1, team: opp.team.map(c => ({ ...c, nick: c.nick ? cleanName(c.nick, 14) : undefined })), items: opp.items || [] };
     const my = fightTeam(S), n = Math.max(1, Math.min(3, my.length));
     const gear = my.some(c => c.eq && (c.eq.rune || c.eq.orb || c.eq.pet)) ? 1 : 0; // el bot no lleva objetos: lo compensa con un nivel
     const idx = NORMAL.slice(); for (let i = idx.length - 1; i > 0; i--) { const j = rint(i + 1, rnd);[idx[i], idx[j]] = [idx[j], idx[i]]; }
@@ -399,12 +404,12 @@ var CORE = (function () {
     return { name: pick(FOES, rnd), tro: Math.max(0, S.tro + rint(61, rnd) - 30), team, items: [] };
   }
   // copia del equipo de un jugador para usarlo como rival
-  function teamSnap(S) { const cs = fightTeam(S).slice(0, 3), items = []; cs.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) items.push(JSON.parse(JSON.stringify(it))); })); return { team: cs.map(c => ({ l: c.l, s: c.s, v: c.v, eq: JSON.parse(JSON.stringify(c.eq || {})) })), items }; }
+  function teamSnap(S) { const cs = fightTeam(S).slice(0, 3), items = []; cs.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) items.push(JSON.parse(JSON.stringify(it))); })); return { team: cs.map(c => ({ l: c.l, s: c.s, v: c.v, nick: c.nick || undefined, eq: JSON.parse(JSON.stringify(c.eq || {})) })), items, tn: S.teamName || undefined }; }
   // Motor de combate: mismo resultado en el juego y en el servidor con la misma semilla y las mismas decisiones
   function Battle(S, myCs, foeTeam, seed, foeItems) {
     const rnd = mulberry(seed), B = this; B.rnd = rnd; B.round = 1; B.order = null; B.oi = 0; B.done = false; B.win = null;
     const FS = { items: foeItems || [] }, mk = (c, side, i) => { if (c.boss) { const b = c.boss; return { k: b.k, l: -1, boss: true, dotRef: b.ref, myth: false, s: 2, side, i, name: b.n, lvl: b.lv, hp: b.hp, max: b.hp, atk: b.atk, def: b.def, spd: b.spd, cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; }
-      const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!L.myth, s: c.s, side, i, name: L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
+      const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!L.myth, s: c.s, side, i, name: c.nick || L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
     B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
     B.maxR = (foeTeam[0] && foeTeam[0].boss && foeTeam[0].boss.rounds) || MAX_ROUNDS;
   }
@@ -624,6 +629,8 @@ var CORE = (function () {
     achClaim(S, [k]) {
       const a = ACH.find(x => x.k === k); if (!a) throw E('Ese logro no existe'); if (!achReady(S, a)) throw E('Aún no has completado este logro');
       const d = achDone(S, a), r = a.r[d]; S.ach = S.ach || {}; S.ach[k] = d + 1; grantReward(S, r, () => 0); return rewTxt(r); },
+    setTeamName(S, [n]) { S.teamName = checkName(n, 20) || undefined; return true; },
+    setNick(S, [id, n]) { const c = cr(S, id); if (!c) throw E('Criatura no válida'); c.nick = checkName(n, 14) || undefined; return true; },
     setLang(S, [l]) { if (l !== 'es' && l !== 'en') throw E('Idioma no válido'); S.lang = l; return true; },
     setNoti(S, [on]) { S.noti = on ? 1 : 0; return true; },
     setTz(S, [m]) { m = Math.round(Number(m)); if (!isFinite(m) || m < -840 || m > 840) throw E('Zona horaria no válida'); S.tz = m; return true; },
@@ -745,9 +752,9 @@ var CORE = (function () {
   }
 
   return {
-    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, NORMAL, MYTHS, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();

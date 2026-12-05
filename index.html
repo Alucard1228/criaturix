@@ -86,6 +86,8 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .hboss{top:150px}.hboss img{width:58px;height:44px}
 .hev{left:10px;right:auto;top:104px}.hev img{width:56px;height:42px;object-fit:cover;border-radius:10px;border:2px solid #fff8}
 .bpBar{height:10px;border-radius:5px;background:#0006;overflow:hidden;margin:6px 0 2px}.bpBar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#e0861f);border-radius:5px}
+.pfTeam{background:#0004;border:1px dashed #ffd23f88;color:#ffe9a8;border-radius:10px;padding:3px 8px;font:600 13px inherit;margin:2px 0 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.atI{width:min(300px,86%);margin-top:12px;padding:12px 14px;border-radius:12px;border:2px solid #ffd23f;background:#1a0d06;color:#fff;font:600 18px system-ui;text-align:center}
 .pfBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.pfBtns .btn{min-height:40px;font-size:13px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:5px;position:relative;white-space:nowrap}.pfBtns .btn span{overflow:hidden;text-overflow:ellipsis}.pfBtns .dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 0 2px #1a0d06}
 img.icx{height:1.5em;width:auto;vertical-align:-.35em;filter:drop-shadow(0 1px 2px #0009)}
 .ar img.ri,.pc2 em img.ri{width:auto!important;height:1.15em!important;aspect-ratio:auto!important;object-fit:contain!important;border-radius:0!important;filter:drop-shadow(0 1px 1px #0008)!important}
@@ -516,20 +518,21 @@ $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}c
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   const fNeed=f=>f.ev?'🎄 Evento':f.pio?'Beta':f.vip?'Club VIP':f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
+     <button class="pfTeam" id="pfTeam">🛡️ ${S.teamName?esc(S.teamName):'Ponle nombre a tu equipo'} ✏️</button>
      <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div>
      <div class="pfBtns"><button class="btn ${CORE.achCount(S)?'':'alt'}" id="pfAch">${ic('ach','🏅')}<span>Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}</span>${CORE.achCount(S)?'<i class="dot"></i>':''}</button><button class="btn alt" id="pfTut">${ic('tut','🎓')}<span>Tutorial</span></button><button class="btn alt" id="pfGuide">${ic('guide','📖')}<span>Guía</span></button></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':'💎 '+a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);if(!ok&&(f.pio||f.ev&&!CORE.evOn(now(),S)))return'';return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
-   <div class="card"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
+   <div class="card"><div class="row"><img src="ui/i_wallet.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
    <div class="card" data-notr><h3>${ic('lang','🌐')} Idioma · Language</h3><div class="grid2"><button class="btn ${I18N.lang==='es'?'':'alt'}" id="pfLes">🇪🇸 Español</button><button class="btn ${I18N.lang==='en'?'':'alt'}" id="pfLen">🇬🇧 English</button></div></div>
    <div class="card"><h3>${ic('music','🎵')} Sonido</h3><div class="grid2"><button class="btn ${SFX.mus?'':'alt'}" id="pfMus">${SFX.mus?'🎵 Música: sí':'🔇 Música: no'}</button><button class="btn ${SFX.sfx?'':'alt'}" id="pfSfx">${SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no'}</button></div></div>
    <div class="card"><div class="row"><div style="font-size:30px;line-height:1">${ic('bell','🔔',44)}</div><div style="flex:1"><h3>Avisos del bot</h3><p>El bot te escribe cuando tu energía está llena, empieza el torneo, aparece el jefe mundial o acaba la temporada. Nunca de noche.</p></div></div>
      <button class="btn ${S.noti===0?'':'alt'}" style="width:100%" id="pfNoti">${S.noti===0?'🔔 Activar avisos':'🔕 Desactivar avisos'}</button></div>
-   <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
+   <div class="card deal"><h3>${ic('invite','📨')} Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
      <p>Amigos que ya juegan: <b>${S.refN||0}</b>${S.refAll?` de ${S.refAll} invitados`:''}</p><div class="bar"><i style="width:${Math.min(100,(S.refN||0)/CORE.REF_BIG*100)}%"></i></div>
-     <button class="btn" style="width:100%;margin-top:8px" id="pfInv">📨 Invitar amigos</button><div class="prob" style="word-break:break-all">${refLink()}</div></div>
+     <button class="btn" style="width:100%;margin-top:8px" id="pfInv">${ic('invite','📨')} Invitar amigos</button><div class="prob" style="word-break:break-all">${refLink()}</div></div>
    <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}</em>`}</button>`;}).join('')}</div>
    <div class="note">Tu arena se ve en todos tus combates.</div></div>`;
   gt($('pfN'),S.name||'Tú');}
@@ -553,6 +556,7 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
   if(b.id==='pfLes'||b.id==='pfLen'){const l=b.id==='pfLen'?'en':'es';if(l===I18N.lang)return;try{actNow('setLang',[l]);}catch(x){}setTimeout(()=>I18N.set(l),600);return;}
   if(b.id==='pfMus'){SFX.setMus(!SFX.mus);renderProf();return;}if(b.id==='pfSfx'){SFX.setSfx(!SFX.sfx);renderProf();return;}
   if(b.id==='pfNoti'){if(tryAct('setNoti',[S.noti===0?1:0])!==false){toast(S.noti===0?'Avisos desactivados':'Avisos activados');renderProf();}return;}
+  if(b.id==='pfTeam'){askText('Nombre de tu equipo',S.teamName||'',20,'p. ej. Los Dragones',n=>{if(tryAct('setTeamName',[n])!==false){toast(n?'Equipo: '+n:'Nombre quitado');renderProf();}});return;}
   if(b.id==='pfAch'){show('vAch');return;}
   if(b.id==='pfTut'){tutStart(0);return;}
   if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+(I18N.lang==='en'?'guide.html':'guia.html');if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
@@ -628,8 +632,16 @@ $('hTour').onclick=()=>{trData=null;show('vTour');};
 
 // ---------- jefe mundial (viernes) ----------
 let bsData=null,bsReq=0;
+// ventana para escribir un nombre (equipo o criatura)
+function askText(title,val,max,ph,cb){const o=$('ovReveal');o.hidden=false;o.style.setProperty('--g','#ffd23f');
+  o.innerHTML=`<span class="gt" id="atT" style="font-size:26px"></span><input id="atI" class="atI" maxlength="${max}" placeholder="${esc(ph||'')}" value="${esc(val||'')}" autocomplete="off"><div class="note" id="atN">Máximo ${max} caracteres</div>
+   <div style="display:flex;flex-direction:column;gap:8px;width:min(320px,90%);margin-top:8px"><button class="btn" id="atOk">Guardar</button>${val?'<button class="btn alt" id="atDel">Quitar nombre</button>':''}<button class="btn alt" id="atNo">Cancelar</button></div>`;
+  gt($('atT'),title);const i=$('atI');setTimeout(()=>{i.focus();i.select();},50);
+  const ok=()=>{const n=i.value.trim();o.hidden=true;cb(n);};
+  $('atOk').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok();};$('atNo').onclick=()=>{o.hidden=true;};if(val)$('atDel').onclick=()=>{o.hidden=true;cb('');};}
+G.rename=(id,after)=>{const c=S.cr.find(x=>x.i===id);if(!c)return;askText('Nombre de tu criatura',c.nick||'',14,LINES[c.l].n[c.s],n=>{if(tryAct('setNick',[id,n])!==false){toast(n?'Ahora se llama '+n:'Vuelve a su nombre original');renderHome();if(after)after();}});};
 // iconos dibujados del perfil (si aún no existen, se usa el emoji)
-const ICONS_READY=false;
+const ICONS_READY=true;
 const ic=(n,e,sz)=>ICONS_READY?`<img class="icx" src="ui/i_${n}.webp" alt="" style="${sz?`height:${sz}px`:''}">`:e;
 // ---------- logros ----------
 function renderAch(){const v=$('vAch'),A=CORE.ACH,tot=A.reduce((n,a)=>n+a.g.length,0),got=A.reduce((n,a)=>n+CORE.achDone(S,a),0);
@@ -850,7 +862,7 @@ function openZone(z,keep){zSel=z;const sh=$('zSheet');if(!sh)return;const a=actI
     <small>Maestría Nv ${m.lv}/${MAST_MAX} · +${(m.lv-1)*5} % de premio</small><div class="bar" style="height:8px"><i style="width:${m.lv>=MAST_MAX?100:Math.round(m.xp/mastNeed(m.lv)*100)}%"></i></div></div><button class="zx" id="zX" aria-label="Cerrar">✕</button></div>
     <p class="zp">Las criaturas de <img class="eic" src="icons/${z}.webp" alt="">${EL[z]} traen un 30 % más. Grupo de 1 a 3: cuantas más, más premio.</p>`;
   const run=x=>{const cs=G.mem(x).map(id=>G.cr(id)).filter(Boolean),left=expLeft(x),done=left<=0,g=groupGain(x.z,x.h,cs,(x.met?1.5:1)*(x.sp?2.5:1));
-    return`<div class="act"><div class="grp">${cs.map(c=>`<img src="${imgOf(c.l,c.s)}" alt="">`).join('')}</div><div style="flex:1"><b>${cs.map(c=>esc(LINES[c.l].n[c.s])).join(', ')}</b>
+    return`<div class="act"><div class="grp">${cs.map(c=>`<img src="${imgOf(c.l,c.s)}" alt="">`).join('')}</div><div style="flex:1"><b>${cs.map(c=>esc((c.nick||LINES[c.l].n[c.s]))).join(', ')}</b>
      <div class="bar"><i style="width:${100-left/(x.h*3600e3)*100}%"></i></div><div class="tm">${done?(cs.length>1?'¡Han vuelto!':'¡Ha vuelto!'):'Vuelve en '+fmt(left)}</div>
      <small class="note" style="text-align:left;display:block">💰 ${g.coins} · 🧩 ${g.frags}${x.met?' · ✅ requisito cumplido (+50 %)':''}${x.sp?' · ✨ dorada':''}</small></div></div>
      ${done?`<button class="btn" style="width:100%;margin-top:10px" data-claim="${x.sp?'sp':x.z}">¡Recoger recompensas!</button>`:`<div class="grid2" style="margin-top:10px"><button class="btn alt" data-ad="${x.sp?'sp':x.z}">📺 −30 min</button><button class="btn blue" data-rush="${x.sp?'sp':x.z}">💎 ${rushCost(x)} · Ya</button></div>`}`;};
@@ -865,7 +877,7 @@ function openZone(z,keep){zSel=z;const sh=$('zSheet');if(!sh)return;const a=actI
   sh.innerHTML=head+body;sh.hidden=false;}
 function drawExpPick(){const z=expPick.z,sel=expPick.sel,sp=expPick.sp,q=sp?{k:'pow',p:spReq(),txt:`Poder del grupo de ${spReq().toLocaleString('es')} o más`}:zoneReq(z);
   const list=[...S.cr].sort((a,b2)=>S.team.includes(a.i)-S.team.includes(b2.i)||(LINES[b2.l].e===z)-(LINES[a.l].e===z)||G.power(b2)-G.power(a));
-  $('exList').innerHTML=list.map(c=>{const busy=G.busy(c.i),on=sel.includes(c.i),inT=S.team.includes(c.i);return`<button class="pc${busy?' off':''}${on?' on':''}" data-c="${c.i}" ${busy?'disabled':''} style="--c:${COL[LINES[c.l].e]}">${on?'<span class="ck">✓</span>':''}<img src="${imgOf(c.l,c.s)}" alt=""><b><img class="eic" src="icons/${LINES[c.l].e}.webp" alt="">${esc(LINES[c.l].n[c.s])}</b><small>${busy?'Ya está fuera':inT?'⚔️ En tu equipo':`Poder ${G.power(c)}`}</small></button>`}).join('');
+  $('exList').innerHTML=list.map(c=>{const busy=G.busy(c.i),on=sel.includes(c.i),inT=S.team.includes(c.i);return`<button class="pc${busy?' off':''}${on?' on':''}" data-c="${c.i}" ${busy?'disabled':''} style="--c:${COL[LINES[c.l].e]}">${on?'<span class="ck">✓</span>':''}<img src="${imgOf(c.l,c.s)}" alt=""><b><img class="eic" src="icons/${LINES[c.l].e}.webp" alt="">${esc((c.nick||LINES[c.l].n[c.s]))}</b><small>${busy?'Ya está fuera':inT?'⚔️ En tu equipo':`Poder ${G.power(c)}`}</small></button>`}).join('');
   const cs=sel.map(id=>G.cr(id)),met=reqMet(q,cs),pw=cs.reduce((m,c)=>m+G.power(c),0),g=groupGain(z,expPick.h,cs,(met?1.5:1)*(sp?2.5:1));
   $('exS').innerHTML=(q?`🎯 ${q.txt}: <b class="${met?'ok':'no'}">${met?'cumplido':'aún no'}</b>${q.k==='pow'?` (${pw.toLocaleString('es')})`:''}<br>`:'')+(sel.length?`${sel.length}/3 elegidas · traerán <b>💰 ${g.coins} · 🧩 ${g.frags}</b>`:'Elige de 1 a 3 criaturas. Las de tu equipo de combate no podrán pelear mientras estén fuera.');
   $('exGo').disabled=!sel.length||(sp&&!met);$('exGo').textContent=sp&&!met&&sel.length?'Falta poder':sel.length?`Enviar (${sel.length})`:'Enviar';}
@@ -874,11 +886,11 @@ function expTick(){if(!S||!S.exp)return;dailyInit();const ready=expAct().some(x=
 setInterval(expTick,20e3);
 function sendExp(z,h,ids,sp){if(tryAct('expSend',[z,h,ids,!!sp])===false)return false;G.haptic('medium');return true;}
 function claimExp(key){G.act('expClaim',[key]).then(o=>{const cs=o.cids.map(id=>G.cr(id)).filter(Boolean),c=cs[0]||{l:0,s:0},g=o.g;
-  const st=STORIES[o.z][o.story%STORIES[o.z].length].replace('{n}',LINES[c.l].n[c.s]),sub=`${st}\n+${g.coins} monedas · +${g.frags} fragmentos${o.cry?' · +1 cristal':''}${o.gems?` · +${o.gems} gemas`:''}${o.mu?` · ⭐ Maestría Nv ${o.ml}`:''}`;
+  const st=STORIES[o.z][o.story%STORIES[o.z].length].replace('{n}',(c.nick||LINES[c.l].n[c.s])),sub=`${st}\n+${g.coins} monedas · +${g.frags} fragmentos${o.cry?' · +1 cristal':''}${o.gems?` · +${o.gems} gemas`:''}${o.mu?` · ⭐ Maestría Nv ${o.ml}`:''}`;
   const again=o.sp?null:{label:'🔁 Enviar de nuevo',fn:()=>{if(actIn(o.z)||expAct().filter(y=>!y.sp).length>=expSlots()){toast('No hay hueco libre');return;}const ids=o.cids.filter(id=>G.cr(id)&&!G.busy(id));if(!ids.length){toast('Ese grupo ya no está disponible');return;}if(sendExp(o.z,o.h,ids,false)){renderExp();toast('¡De nuevo en marcha!');}}};
   const it=o.it!=null?G.item(o.it):null;renderExp();expTick();
   if(it)reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),sub,again);
-  else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],cs.length>1?'¡Tu grupo ha vuelto!':`¡${LINES[c.l].n[c.s]} ha vuelto!`,ZONES[o.z],sub,again);}).catch(e=>toast(e.message));}
+  else reveal(imgOf(c.l,c.s),COL[LINES[c.l].e],cs.length>1?'¡Tu grupo ha vuelto!':`¡${(c.nick||LINES[c.l].n[c.s])} ha vuelto!`,ZONES[o.z],sub,again);}).catch(e=>toast(e.message));}
 $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab){expTab=b.dataset.tab;zSel=null;renderExp();return;}
   if(b.dataset.z){openZone(b.dataset.z);return;}
@@ -969,7 +981,7 @@ function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return
    <button class="btn" data-a="items">Todos los objetos</button><button class="btn alt" data-a="cria">Todas a Cría Nv 1</button></div>
    <p style="margin:8px 0 0">"Forma final Nv 50" desbloquea la definitiva y la técnica secreta de todas.</p></div>
   <div class="card adm"><h3>Editar una criatura</h3>
-   <select class="sel" id="admC">${S.cr.map(x=>`<option value="${x.i}" ${x.i===admSel?'selected':''}>${esc(LINES[x.l].n[x.s])} (${EL[LINES[x.l].e]}) · Nv ${x.v}</option>`).join('')}</select>
+   <select class="sel" id="admC">${S.cr.map(x=>`<option value="${x.i}" ${x.i===admSel?'selected':''}>${esc((x.nick||LINES[x.l].n[x.s]))} (${EL[LINES[x.l].e]}) · Nv ${x.v}</option>`).join('')}</select>
    ${c?`<div class="seg" id="admS">${STAGE.map((n,i)=>`<button data-s="${i}" class="${c.s===i?'on':''}">${n}</button>`).join('')}</div>
    <div class="tg">Nivel <b id="admLv">${c.v}</b></div><input class="rng" type="range" id="admR" min="1" max="50" value="${c.v}">
    <div class="grid2" style="margin-top:8px"><button class="btn" data-a="team">Poner en mi equipo</button><button class="btn alt" data-a="goC">Ir a combate</button></div>`:''}</div>

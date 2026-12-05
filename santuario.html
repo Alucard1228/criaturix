@@ -156,7 +156,7 @@ button:disabled{opacity:.5;cursor:default}
 <body>
 <div class="screen" id="scr">
   <div class="hud">
-    <div class="plate"><h1 class="gt" id="nm"></h1><small id="sub"></small><br><button class="team" id="teamB"></button></div>
+    <div class="plate"><h1 class="gt" id="nm"></h1><small id="sub"></small><br><button class="team" id="teamB"></button><button class="team" id="renB" aria-label="Cambiar nombre" style="margin-left:6px">✏️</button></div>
     <div class="plate pw"><span class="gt" id="pow" style="font-size:28px;padding-top:3px"></span><small>Poder</small></div>
   </div>
   <button class="mini colbtn" id="colB">📖 Colección</button>
@@ -214,9 +214,9 @@ const S=()=>G.S;
 function sortIds(){const t=S().team;order=[...t.filter(i=>G.cr(i)),...S().cr.filter(c=>!t.includes(c.i)).sort((a,b)=>G.power(b)-G.power(a)).map(c=>c.i)];if(idx>=order.length)idx=0;}
 const cur=()=>G.cr(order[idx]);
 function render(){const c=cur();if(!c)return;const L=G.LINES[c.l],k=L.e;
-  gt($('nm'),L.n[c.s]);$('sub').innerHTML=`<img class="eic" src="icons/${k}.webp" alt="">${G.EL[k]} · ${G.STAGE[c.s]} · Nv ${c.v}${G.busy(c.i)?' · 🗺️ De expedición':''}`;gt($('pow'),G.power(c).toLocaleString('es'));
+  gt($('nm'),c.nick||L.n[c.s]);$('sub').innerHTML=`<img class="eic" src="icons/${k}.webp" alt="">${G.EL[k]} · ${G.STAGE[c.s]} · Nv ${c.v}${G.busy(c.i)?' · 🗺️ De expedición':''}`;gt($('pow'),G.power(c).toLocaleString('es'));
   const inT=S().team.includes(c.i);$('teamB').className='team'+(inT?' on':'');$('teamB').textContent=inT?'★ En tu equipo':'☆ Añadir al equipo';
-  $('cimg').src=G.imgOf(c.l,c.s);$('cimg').style.height=SC[c.s]*100+'%';$('cimg').alt=L.n[c.s];
+  $('cimg').src=G.imgOf(c.l,c.s);$('cimg').style.height=SC[c.s]*100+'%';$('cimg').alt=c.nick||L.n[c.s];
   const s=G.stats(c);$('stats').innerHTML=[['Vida',s.hp],['Ataque',s.atk],['Defensa',s.def],['Velocidad',s.spd]].map(([n,v])=>`<span>${v}<small>${n}</small></span>`).join('');
   const max=c.v>=G.LMAX[c.s];$('lvB').disabled=max||S().coins<G.lvlCost(c);$('lvB').innerHTML=max?`Nivel máximo<small>${c.s<2?'¡Evoluciona!':'Nivel 50'}</small>`:`Subir a Nv ${c.v+1}<small>💰 ${G.lvlCost(c)}</small>`;
   const q=G.evoReq(c);$('evB').disabled=!q||!G.canEvolve(c);$('evB').innerHTML=q?`¡Evolucionar!<small>a ${esc(L.n[c.s+1])}</small>`:'Forma final<small>Técnica secreta desbloqueada</small>';
@@ -242,6 +242,7 @@ $('teamB').onclick=()=>{const c=cur(),t=[...S().team];if(G.busy(c.i)){G.toast('E
   if(i>=0){if(t.length<=1){G.toast('Necesitas al menos una criatura en el equipo');return;}t.splice(i,1);}
   else{if(t.length>=3){G.toast('Tu equipo ya tiene 3. Quita una primero.');return;}t.push(c.i);}G.setTeam(t);render();};
 $('lvB').onclick=()=>{const c=cur();if(G.levelUp(c.i)){const p=center();burst(12,p.x,p.y+p.h*.3,p.h*.4,'spark',.9);G.haptic('medium');render();}};
+$('renB').onclick=()=>{const c=cur();if(c)G.rename(c.i,()=>render());};
 $('evB').onclick=()=>{const c=cur();if(busy||!G.canEvolve(c))return;busy=true;const old=G.LINES[c.l].n[c.s];const crea=$('crea');crea.classList.add('charge');
   const pil=document.createElement('div');pil.className='pillar';scr.appendChild(pil);const c0=center();let tk=0;const iv=setInterval(()=>{burst(3,c0.x,c0.y+c0.h*.3,c0.h*.35,'spark',.8);if(++tk>12)clearInterval(iv)},100);
   setTimeout(()=>{crea.classList.remove('charge');G.evolve(c.i);render();G.haptic('heavy');const fl=document.createElement('div');fl.className='flash';scr.appendChild(fl);crea.classList.add('reborn');
@@ -252,7 +253,7 @@ $('evB').onclick=()=>{const c=cur();if(busy||!G.canEvolve(c))return;busy=true;co
 // objetos: todos los que tienes, con filtros por elemento, rareza y tipo
 let fEl='mine',fRa=-1,fTy='all',sel=null;
 const canUse=(x,c)=>x.e==='any'||x.e===G.LINES[c.l].e;
-function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+G.LINES[c.l].n[c.s]);
+function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+(c.nick||G.LINES[c.l].n[c.s]));
   $('slots').innerHTML=['rune','orb','pet'].map(t=>{const it=G.item(eq[t]);return`<button class="slot${it?' has':''}" data-t="${t}" style="--rc:${it?G.RCOL[it.r]:'#4a3020'}">${it?`<img src="${G.itemImg(it)}" alt="">`:`<span class="em">＋</span>`}${G.ITEM[t]}${it?`<span style="color:${G.RCOL[it.r]}">${G.rarName(it)}</span>`:'<span>Vacío</span>'}</button>`}).join('');
   const els=[['mine','Para '+G.EL[k]],['all','Todos'],['any','Universales'],...Object.keys(G.EL).map(e=>[e,G.EL[e]])];
   $('fEl').innerHTML=els.map(([v,n])=>`<button data-f="el" data-v="${v}" class="${fEl===v?'on':''}">${G.EL[v]?`<img class="eic" src="icons/${v}.webp" alt="">`:''}${n}</button>`).join('');
@@ -261,17 +262,17 @@ function drawItems(){const c=cur(),k=el(),eq=c.eq||{};gt($('shT'),'Objetos de '+
   const list=S().items.filter(x=>(fEl==='all'||(fEl==='mine'?canUse(x,c):x.e===fEl))&&(fRa<0||(x.e!=='any'&&x.r===fRa)||(fRa===0&&x.e==='any'))&&(fTy==='all'||x.t===fTy))
     .sort((a,b)=>canUse(b,c)-canUse(a,c)||(a.e==='any')-(b.e==='any')||b.r-a.r||a.t.localeCompare(b.t));
   $('shN').textContent=`${list.length} de ${S().items.length} objetos`;
-  $('inv').innerHTML=list.length?list.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i),ok=canUse(x,c);return`<button class="it${own&&own.i===c.i?' on':''}${x.e==='any'?' any':''}${ok?'':' no'}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.itemName(x)}"><img src="${G.itemImg(x)}" alt="">${x.e!=='any'?`<img class="el" src="icons/${x.e}.webp" alt="">`:''}${x.e!=='any'?`<span class="lv">Nv ${x.lv||1}</span>`:''}${own&&own.i!==c.i?`<small>en ${esc(G.LINES[own.l].n[own.s])}</small>`:''}</button>`}).join('')
+  $('inv').innerHTML=list.length?list.map(x=>{const own=S().cr.find(o=>o.eq&&o.eq[x.t]===x.i),ok=canUse(x,c);return`<button class="it${own&&own.i===c.i?' on':''}${x.e==='any'?' any':''}${ok?'':' no'}" data-i="${x.i}" style="--rc:${G.RCOL[x.r]}" aria-label="${G.itemName(x)}"><img src="${G.itemImg(x)}" alt="">${x.e!=='any'?`<img class="el" src="icons/${x.e}.webp" alt="">`:''}${x.e!=='any'?`<span class="lv">Nv ${x.lv||1}</span>`:''}${own&&own.i!==c.i?`<small>en ${esc((own.nick||G.LINES[own.l].n[own.s]))}</small>`:''}</button>`}).join('')
     :`<div class="empty">No tienes objetos con estos filtros.<br>Consíguelos en combates, expediciones y la Tienda.</div>`;}
 function showInfo(id){const c=cur(),x=G.item(id);if(!x)return;sel=id;const ok=canUse(x,c),on=c.eq&&c.eq[x.t]===id,own=S().cr.find(o=>o.eq&&o.eq[x.t]===id);
   const box=$('info');box.style.setProperty('--rc',G.RCOL[x.r]);$('iImg').src=G.itemImg(x);$('iName').textContent=G.itemName(x);$('iRar').textContent=G.rarName(x);
   const pct=G.itemBonus(x),eff={rune:'ataque',orb:'vida y defensa',pet:'velocidad'}[x.t];
   $('iEff').textContent=`+${Math.round(pct*1000)/10} % de ${eff}`;
-  $('iCr').innerHTML=`<img src="${G.imgOf(c.l,c.s)}" alt="">${esc(G.LINES[c.l].n[c.s])} · Nv ${c.v}`;
+  $('iCr').innerHTML=`<img src="${G.imgOf(c.l,c.s)}" alt="">${esc((c.nick||G.LINES[c.l].n[c.s]))} · Nv ${c.v}`;
   const now=G.stats(c),aft=ok?G.stats({...c,eq:{...(c.eq||{}),[x.t]:id}}):now;
   $('iTab').innerHTML=[['Vida','hp'],['Ataque','atk'],['Defensa','def'],['Velocidad','spd']].map(([n,k2])=>{const d=aft[k2]-now[k2];return`<tr><td>${n}</td><td>${now[k2]}</td><td class="${d>0?'up':d<0?'dn':''}">${aft[k2]}${d?` (${d>0?'+':''}${d})`:''}</td></tr>`}).join('')
     +(()=>{const p0=G.power(c),p1=ok?G.power({...c,eq:{...(c.eq||{}),[x.t]:id}}):p0,d=p1-p0;return`<tr><td>Poder</td><td>${p0}</td><td class="${d>0?'up':d<0?'dn':''}">${p1}${d?` (${d>0?'+':''}${d})`:''}</td></tr>`})();
-  $('iWarn').textContent=!ok?`Solo lo pueden llevar criaturas de ${G.EL[x.e]}.`:own&&own.i!==c.i?`Ahora lo lleva ${G.LINES[own.l].n[own.s]}: si lo equipas, se lo quitas.`:'';
+  $('iWarn').textContent=!ok?`Solo lo pueden llevar criaturas de ${G.EL[x.e]}.`:own&&own.i!==c.i?`Ahora lo lleva ${(own.nick||G.LINES[own.l].n[own.s])}: si lo equipas, se lo quitas.`:'';
   const pe=$('pEv'),q=G.itemEvo(x),ico={rune:'🪨',orb:'🔮',pet:'🐾'}[x.t];
   if(x.e!=='any'){const lv=x.lv||1,cap=G.CAP[x.r],need=G.itNeed(x),full=lv>=cap;pe.hidden=false;
     pe.innerHTML=`<div class="row2"><span>${ico} Nivel ${lv}/${cap}${x.r<4?` <small style="color:var(--mut)">(máx. 50)</small>`:''}</span><span>${full?(x.r<4?'¡Lista para evolucionar!':'¡Nivel máximo!'):`${x.xp||0}/${need} exp`}</span></div><div class="xb"><i style="width:${full?100:Math.round((x.xp||0)/need*100)}%"></i></div>`+
