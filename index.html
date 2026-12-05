@@ -92,6 +92,31 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .evCp{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:700}.evCp img{width:30px;height:30px}
 .evG{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.evI{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff;font:inherit}.evI .pv{height:64px;display:flex;align-items:center;justify-content:center}.evI .pv img{max-height:60px;max-width:100%;border-radius:8px}.evI b{font-size:13px;line-height:1.15}.evI em{font-style:normal;font-size:14px;color:#bfe8ff;font-weight:700}.evI small{font-size:11px;opacity:.7}.evI[disabled]{opacity:.5}
 
+.bsHero{position:relative;border-radius:18px;overflow:hidden;border:3px solid #1a0d06;box-shadow:inset 0 0 0 2px #ff8a3a,0 5px 0 #1a0d06,0 0 30px #ff4a0a55;margin-bottom:10px;text-align:center;padding:30px 12px 12px;isolation:isolate}
+.bsBg{position:absolute;inset:0;z-index:-2;background:linear-gradient(#0008,#000c),url(bg/arena_volcano.webp) center 30%/cover}
+.bsHero:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 45% at 50% 42%,#ff6a1a55,transparent 70%)}
+.bsTag{position:absolute;top:8px;left:50%;transform:translateX(-50%);font:800 11px system-ui;letter-spacing:2px;color:#fff;background:linear-gradient(#e0301a,#8a1408);border:2px solid #ffb35a;border-radius:20px;padding:3px 12px;box-shadow:0 0 12px #ff4a0a}
+.bsImg img{width:92%;max-height:240px;object-fit:contain;filter:drop-shadow(0 0 22px #ff5a1aaa);animation:bsFloat 3.2s ease-in-out infinite}
+@keyframes bsFloat{50%{transform:translateY(-8px) scale(1.02)}}
+.bsHero h3{font-size:28px;margin:2px 0 8px}
+.bsHp{position:relative;height:26px;border-radius:13px;background:#1a0503;border:2px solid #000;box-shadow:0 0 0 2px #ff8a3a66,inset 0 3px 6px #000;overflow:hidden}
+.bsHp i{display:block;height:100%;background:linear-gradient(#ff9a3a,#e0301a 55%,#8a1408);box-shadow:0 0 12px #ff4a0a;transition:width .6s}
+.bsHp i:after{content:"";display:block;height:100%;background:repeating-linear-gradient(90deg,transparent 0 22px,#0004 22px 24px)}
+.bsHp span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 13px system-ui;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000}
+.bsMeta{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:#ffd9b0}
+.emb{position:absolute;inset:0;z-index:-1;pointer-events:none}.emb i{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#ffb04a;box-shadow:0 0 8px 2px #ff6a1a;animation:bsEmb linear infinite}
+@keyframes bsEmb{0%{transform:translateY(0);opacity:0}10%{opacity:1}100%{transform:translateY(-420px) translateX(20px);opacity:0}}
+.bsHero.sleep .bsImg img{filter:brightness(.35) saturate(.4) drop-shadow(0 0 14px #ff5a1a55);animation-duration:5s}
+.bsHero.dead .bsImg img{filter:grayscale(1) brightness(.6);animation:none}
+.zz{position:absolute;top:70px;right:22%;font-size:30px;animation:bsZ 2.5s ease-in-out infinite}@keyframes bsZ{50%{transform:translate(6px,-10px);opacity:.5}}
+.bsSub{margin:0 0 10px;color:#ffd9b0;font-size:14px}
+.bsCd{display:flex;gap:8px;justify-content:center}.bsCd div{min-width:70px;background:#0009;border:2px solid #ff8a3a88;border-radius:12px;padding:6px 4px}.bsCd b{display:block;font-size:26px;color:#ffd23f}.bsCd span{font-size:11px;color:#ffd9b0}
+.bsStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.bsStats div{background:linear-gradient(#3a1a0c,#1a0c06);border:2px solid #6a3a1a;border-radius:12px;text-align:center;padding:6px 2px}.bsStats b{display:block;font-size:18px;color:#ffd23f}.bsStats span{font-size:11px;color:#e8cfa8}
+.bsGo{width:100%;min-height:58px;font-size:20px;margin-bottom:10px;background:linear-gradient(#ffb03a,#e0501a);border-color:#7a1a08;box-shadow:0 5px 0 #7a1a08,0 0 20px #ff5a1a88;animation:bsPulse 1.6s ease-in-out infinite}.bsGo[disabled]{animation:none;filter:grayscale(.8);box-shadow:0 5px 0 #3a2a1a}
+@keyframes bsPulse{50%{box-shadow:0 5px 0 #7a1a08,0 0 34px #ff7a1aee}}
+.bsRow{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #ffffff12}.bsRow>b{width:26px;text-align:center;font-size:16px}.bsRow .nm{flex:1;min-width:0}.bsRow .nm span{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bsRow .nm i{display:block;height:5px;border-radius:3px;background:#0006;margin-top:3px}.bsRow .nm u{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff9a3a,#e0301a)}.bsRow em{font-style:normal;font-size:13px;color:#ffb08a}
+.bsRw{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bsRw div{background:#0003;border:1px solid #ffffff18;border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.bsRw img{width:34px;height:34px;object-fit:contain}.bsRw em{font-style:normal;font-size:28px;line-height:1.1}.bsRw b{font-size:13px}.bsRw span{font-size:12px;opacity:.85}.bsRw .g1{grid-column:1/-1;background:linear-gradient(#5a4210,#2a1e08);border-color:#ffd23f88}
+.bsHow{margin-top:8px;font-size:13px;opacity:.9}.bsHow summary{cursor:pointer;color:#ffd23f}
 .bossHero{position:relative;border-radius:16px;overflow:hidden;border:3px solid #1a0d06;box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #1a0d06;margin-bottom:10px;background:radial-gradient(#5a1a08,#1a0806);text-align:center;padding:10px}
 .bossHero img{width:88%;max-height:220px;object-fit:contain;filter:drop-shadow(0 0 20px #ff6a2a88)}
 .bhp{height:22px;border-radius:11px;background:#1a0806;border:2px solid #000;overflow:hidden;position:relative;margin-top:6px}.bhp i{display:block;height:100%;background:linear-gradient(#ff7a3a,#c02a0a)}.bhp span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:13px;text-shadow:0 1px 2px #000}
@@ -635,17 +660,30 @@ $('vEv').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return
   if(b.dataset.e==='buy'){const it=CORE.EV_SHOP.find(x=>x.k===b.dataset.k),ev=CORE.evInit(S,now());if(ev.cp<it.c){toast('No tienes copos suficientes');return;}
     ask(`¿Cambiar ${it.c} copos por «${it.n}»?`,()=>{G.act('evBuy',[it.k]).then(t=>{toast('¡Conseguido! '+t);hud();renderEv();}).catch(x=>toast(x.message));});}};
 $('hEv').onclick=()=>show('vEv');
-function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S);
-  const info=`<div class="card"><h3>Premios</h3><div class="szn"><span>💰 Cada ataque: monedas según el daño</span><span>🎁 Si entre todos lo derrotáis: 100 💎 y un objeto épico para cada participante</span><span>🏆 1.º en daño: 300 💎 · 30 esencias</span><span>🥈 2.º a 10.º: 150 💎 · 15 esencias</span><span>🥉 11.º a 100.º: 50 💎 · 5 esencias</span></div>
-    <div class="prob">Cada viernes tienes ${CORE.BOSS_ATT} ataques de ${CORE.BOSS_ROUNDS} rondas. El jefe no se puede aturdir ni congelar. Cuanto más fuerte tu equipo, más daño haces. Los premios llegan solos al terminar el día.</div></div>`;
-  if(!id){v.innerHTML=`<div class="bossHero"><img src="ui/boss1.webp" alt=""><h3>${CORE.BOSS_NAME}</h3><p>Aparece el viernes. Faltan <b>${fmt(CORE.bossNext(now())-now())}</b>.</p></div>`+info;return;}
-  const Bm=(S.boss&&S.boss.id===id)?S.boss:{att:0,dmg:0},left=CORE.BOSS_ATT-Bm.att,d=bsData&&bsData.id===id?bsData:null;
-  const hp=d?`<div class="bhp"><i style="width:${d.hp/d.max*100}%"></i><span>${d.hp.toLocaleString('es')} / ${d.max.toLocaleString('es')}</span></div>${d.hp<=0?'<p style="color:#7fe07f"><b>¡Derrotado entre todos!</b></p>':''}`:'';
-  v.innerHTML=`<div class="bossHero"><img src="ui/boss1.webp" alt=""><h3 class="gt" id="bsT"></h3>${hp}<div class="tm">⏳ Termina en ${fmt(864e5-now()%864e5)}</div></div>
-   <div class="card"><p>Tu daño de hoy: <b>${Bm.dmg.toLocaleString('es')}</b>${d&&d.pos?` · puesto ${d.pos}`:''}</p>
-     <button class="btn" style="width:100%" id="bsGo" ${left>0?'':'disabled'}><img class="bi" src="ui/ico3.webp" alt="">${left>0?`¡Atacar! (${left} ${left===1?'ataque':'ataques'})`:'Ya no te quedan ataques hoy'}</button></div>
-   <div class="card"><h3>Más daño</h3>${!online?'<div class="note">Se ve dentro de Telegram.</div>':!d?'<div class="note">Cargando…</div>':!d.top.length?'<div class="note">Nadie ha atacado todavía. ¡Sé el primero!</div>':
-     d.top.map((x,i)=>`<div class="trow"><b>${i+1}</b>${avatarHTML(x.av|0,x.fr|0,36)}<span>${esc(x.name)}</span><em>💥 ${x.dmg.toLocaleString('es')}</em></div>`).join('')+`<div class="note">${d.n} ${d.n===1?'jugador ha':'jugadores han'} atacado</div>`}</div>`+info;
+function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();
+  const embers=Array.from({length:16},()=>`<i style="left:${Math.random()*100}%;animation-delay:${-Math.random()*4}s;animation-duration:${3+Math.random()*3}s"></i>`).join('');
+  const rew=`<div class="card"><h3>🎁 Premios</h3><div class="bsRw">
+     <div><img src="ui/r_coin.webp" alt=""><b>Cada ataque</b><span>Monedas según el daño</span></div>
+     <div><img src="ui/it1.webp" alt=""><b>Si cae entre todos</b><span>100 💎 y un objeto épico para cada uno</span></div>
+     <div class="g1"><em>🥇</em><b>1.º en daño</b><span>300 💎 · 30 esencias</span></div>
+     <div class="g2"><em>🥈</em><b>2.º a 10.º</b><span>150 💎 · 15 esencias</span></div>
+     <div class="g3"><em>🥉</em><b>11.º a 100.º</b><span>50 💎 · 5 esencias</span></div></div>
+    <details class="bsHow"><summary>¿Cómo funciona?</summary><p>Cada viernes tienes ${CORE.BOSS_ATT} ataques de ${CORE.BOSS_ROUNDS} rondas. El jefe no se puede aturdir ni congelar. Cuanto más fuerte tu equipo, más daño haces. Los premios llegan solos al terminar el día.</p></details></div>`;
+  if(!id){const t=CORE.bossNext(n0)-n0,dd=Math.floor(t/864e5),hh=Math.floor(t%864e5/36e5),mm=Math.floor(t%36e5/6e4);
+    v.innerHTML=`<div class="bsHero sleep"><div class="bsBg"></div><div class="bsTag">JEFE MUNDIAL</div><div class="bsImg"><img src="ui/boss1.webp" alt=""></div><div class="zz">💤</div>
+      <h3 class="gt" id="bsT"></h3><p class="bsSub">Duerme bajo el volcán… despierta el viernes</p>
+      <div class="bsCd"><div><b>${dd}</b><span>días</span></div><div><b>${hh}</b><span>horas</span></div><div><b>${mm}</b><span>min</span></div></div></div>`+rew;
+    gt($('bsT'),CORE.BOSS_NAME);return;}
+  const Bm=(S.boss&&S.boss.id===id)?S.boss:{att:0,dmg:0},left=CORE.BOSS_ATT-Bm.att,d=bsData&&bsData.id===id?bsData:null,pc=d?Math.max(0,d.hp/d.max*100):100,dead=d&&d.hp<=0;
+  const top=d&&d.top.length?d.top[0].dmg:1;
+  v.innerHTML=`<div class="bsHero${dead?' dead':''}"><div class="bsBg"></div><div class="emb">${embers}</div><div class="bsTag">JEFE MUNDIAL</div><div class="bsImg"><img src="ui/boss1.webp" alt=""></div>
+     <h3 class="gt" id="bsT"></h3>
+     <div class="bsHp"><i style="width:${pc}%"></i><span>${d?`${d.hp.toLocaleString('es')} / ${d.max.toLocaleString('es')}`:'…'}</span></div>
+     <div class="bsMeta"><span>${dead?'💀 ¡Derrotado entre todos!':`❤️ ${Math.ceil(pc)} % de vida`}</span><span>⏳ ${fmt(864e5-n0%864e5)}</span></div></div>
+   <div class="bsStats"><div><b>${left}/${CORE.BOSS_ATT}</b><span>Ataques</span></div><div><b>${Bm.dmg.toLocaleString('es')}</b><span>Tu daño</span></div><div><b>${d&&d.pos?'#'+d.pos:'—'}</b><span>Tu puesto</span></div></div>
+   <button class="btn bsGo" id="bsGo" ${left>0?'':'disabled'}>${left>0?`⚔️ ¡Atacar! (${left} ${left===1?'ataque':'ataques'})`:'Ya no te quedan ataques hoy'}</button>
+   <div class="card"><h3>🔥 Más daño</h3>${!online?'<div class="note">Se ve dentro de Telegram.</div>':!d?'<div class="note">Cargando…</div>':!d.top.length?'<div class="note">Nadie ha atacado todavía. ¡Sé el primero!</div>':
+     d.top.map((x,i)=>`<div class="bsRow"><b class="p${i+1}">${i<3?['🥇','🥈','🥉'][i]:i+1}</b>${avatarHTML(x.av|0,x.fr|0,34)}<div class="nm"><span>${esc(x.name)}</span><i><u style="width:${Math.max(4,x.dmg/top*100)}%"></u></i></div><em>💥 ${x.dmg.toLocaleString('es')}</em></div>`).join('')+`<div class="note">${d.n} ${d.n===1?'jugador ha':'jugadores han'} atacado</div>`}</div>`+rew;
   gt($('bsT'),CORE.BOSS_NAME);
   if(online&&!d){const n=++bsReq;srv('/api/boss',{id}).then(j=>{if(n!==bsReq)return;bsData={id,...j};if(curV==='vBoss')renderBoss();}).catch(()=>{});}}
 $('vBoss').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
