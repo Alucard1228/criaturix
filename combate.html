@@ -357,8 +357,9 @@ function shot(a,t,size){return new Promise(res=>{const A=ctr(a),T=ctr(t),p=part(
     q.animate([{opacity:.9},{opacity:0,transform:`translate(${(Math.random()-.5)*16}px,${(Math.random()-.5)*16}px) scale(.2)`}],{duration:420/speed}).onfinish=()=>q.remove();},40);
   an.onfinish=()=>{clearInterval(iv);p.remove();burst(a.k,T.x,T.y,size>24?24:14,size>24?64:44);res();};});}
 async function melee(a,t,p){try{return await melee0(a,t,p);}catch(e){console.error(e);return hit(a,t,p);}
-  finally{const bd=a.el.querySelector('.body');bd.getAnimations().forEach(x=>x.cancel());}}
+  finally{const bd=a.el.querySelector('.body');bd.getAnimations().forEach(x=>{if(!(window.CSSAnimation&&x instanceof CSSAnimation))x.cancel();});}}
 async function melee0(a,t,p){
+  if(a.boss){strike(a,t);return hit(a,t,p);}
   const bd=a.el.querySelector('.body'),A=rel(a.el.querySelector('.body img')),T=rel(t.el.querySelector('.body img'));
   const dir=a.side==='me'?1:-1,dx=(T.left+T.width/2)-(A.left+A.width/2)-dir*(T.width*.45+A.width*.3),dy=(T.bottom)-(A.bottom);
   const z=a.el.style.zIndex;a.el.style.zIndex=140;
@@ -367,7 +368,7 @@ async function melee0(a,t,p){
   strike(a,t);const r=hit(a,t,p);
   await bd.animate([{transform:`translate(${dx}px,${dy}px) rotate(${dir*-6}deg)`},{transform:`translate(${dx}px,${dy}px) rotate(${dir*8}deg)`},{transform:`translate(${dx}px,${dy}px)`}],{duration:220/speed,fill:'forwards'}).finished;
   await bd.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:320/speed,easing:'ease-in-out',fill:'forwards'}).finished;
-  bd.getAnimations().forEach(x=>x.cancel());a.el.style.zIndex=z;return r;}
+  bd.getAnimations().forEach(x=>{if(!(window.CSSAnimation&&x instanceof CSSAnimation))x.cancel();});a.el.style.zIndex=z;return r;}
 function strike(a,t){const c=ctr(t),k=a.k,W=scr.clientWidth,me=a.side==='me';
   if(k==='fire'||k==='elec'||k==='shadow'){const w=W*.3,s=sprite(k+'_claw',`width:${w}px;left:${c.x-w/2}px;top:${c.y-w/2}px;`);
     s.animate([{clipPath:'inset(0 100% 100% 0)',transform:`scaleX(${me?1:-1})`},{clipPath:'inset(0 0 0 0)',transform:`scaleX(${me?1:-1})`,offset:.45},{clipPath:'inset(0 0 0 0)',transform:`scaleX(${me?1:-1})`,opacity:0}],{duration:450/speed}).onfinish=()=>s.remove();}
@@ -396,7 +397,7 @@ function cinema(a,j){
     try{gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true});
       const sh=(t,c)=>{const x=gl.createShader(t);gl.shaderSource(x,c);gl.compileShader(x);return x;},pr=gl.createProgram();
       gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;uniform float f;varying vec2 u;void main(){float x=p.x*.5+.5;u=vec2(f>.5?1.-x:x,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
-      gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 u;void main(){vec3 c=texture2D(t,vec2(u.x,u.y*.5)).rgb;float a=texture2D(t,vec2(u.x,.5+u.y*.5)).r;gl_FragColor=vec4(c*min(1.,a*1.02),a);}'));
+      gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 u;void main(){vec3 c=texture2D(t,vec2(u.x,u.y*.5)).rgb;float a=texture2D(t,vec2(u.x,.5+u.y*.5)).r;gl_FragColor=vec4(min(c,vec3(a)),a);}'));
       gl.linkProgram(pr);gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
       const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);gl.uniform1f(gl.getUniformLocation(pr,'f'),a.side==='me'?1:0);
       tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -544,7 +545,7 @@ async function oneFx(a,j,t){const k=a.k,W=scr.clientWidth,T=ctr(t),A=ctr(a);
     await c.animate([{transform:'scale(0) rotate(0)',opacity:0},{transform:'scale(1.1) rotate(180deg)',opacity:1,offset:.5},{transform:'scale(.9) rotate(360deg)',opacity:0}],{duration:900/speed}).finished;c.remove();burst('shadow',T.x,T.y,16,50);}
   else if(k==='shadow'&&j===2){lunge(a);await wait(150);burst('shadow',T.x,T.y,16,50);}
   else{lunge(a);await wait(150);await shot(a,t,28);}}
-function lunge(a){const dir=a.side==='me'?1:-1;a.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${dir*14}%) scale(1.06)`},{transform:'none'}],{duration:380/speed,easing:'ease-out'});}
+function lunge(a){if(a.boss)return;const dir=a.side==='me'?1:-1;a.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${dir*14}%) scale(1.06)`},{transform:'none'}],{duration:380/speed,easing:'ease-out'});}
 let HQ=[],HL=[];
 function hit(a,t,p){const h=HQ.shift()||{d:0,crit:false,m:1,abs:0,hp:t.dhp};if(h.mir){pop(h.mir,'¡Ilusión!','','Devuelve el golpe');}if(h.t)t=h.t;
   t.dhp=h.hp;bar(t);t.el.classList.remove('shake');void t.el.offsetWidth;t.el.classList.add('shake');
