@@ -586,6 +586,7 @@ var CORE = (function () {
     },
     sznSeen(S) { if (S.sznRew) S.sznRew.seen = 1; return true; },
     // cartera TON para recibir premios (dirección en formato 0:hex que da TON Connect); vacía = desconectar
+    setLang(S, [l]) { if (l !== 'es' && l !== 'en') throw E('Idioma no válido'); S.lang = l; return true; },
     setNoti(S, [on]) { S.noti = on ? 1 : 0; return true; },
     setTz(S, [m]) { m = Math.round(Number(m)); if (!isFinite(m) || m < -840 || m > 840) throw E('Zona horaria no válida'); S.tz = m; return true; },
     setWallet(S, [a]) { a = String(a || ''); if (a && !/^-?[01]:[0-9a-fA-F]{64}$/.test(a)) throw E('Dirección de cartera no válida'); S.wal = a.toLowerCase(); return true; },

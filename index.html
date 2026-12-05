@@ -6,6 +6,8 @@
 <title>Criaturix</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="core.js"></script>
+<script src="i18n_en.js"></script>
+<script src="i18n.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Luckiest+Guy&display=swap">
 <style>
 /* Criaturix · app principal: recursos arriba, pantallas en medio, menú abajo */
@@ -486,6 +488,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
    <div class="card"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
+   <div class="card" data-notr><h3>🌐 Idioma · Language</h3><div class="grid2"><button class="btn ${I18N.lang==='es'?'':'alt'}" id="pfLes">🇪🇸 Español</button><button class="btn ${I18N.lang==='en'?'':'alt'}" id="pfLen">🇬🇧 English</button></div></div>
    <div class="card"><div class="row"><div style="font-size:30px;line-height:1">🔔</div><div style="flex:1"><h3>Avisos del bot</h3><p>El bot te escribe cuando tu energía está llena, empieza el torneo, aparece el jefe mundial o acaba la temporada. Nunca de noche.</p></div></div>
      <button class="btn ${S.noti===0?'':'alt'}" style="width:100%" id="pfNoti">${S.noti===0?'🔔 Activar avisos':'🔕 Desactivar avisos'}</button></div>
    <div class="card deal"><h3>Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
@@ -511,9 +514,10 @@ const shortW=a=>{const f=friendly(a);return f.length>16?f.slice(0,6)+'…'+f.sli
 const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}`;
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
   if(b.id==='pfWal'){tonConnect().then(u=>{if(S.wal&&u.connected)u.disconnect();else if(S.wal){tryAct('setWallet',['']);renderProf();}else u.openModal();}).catch(er=>toast(er.message));return;}
+  if(b.id==='pfLes'||b.id==='pfLen'){const l=b.id==='pfLen'?'en':'es';if(l===I18N.lang)return;try{actNow('setLang',[l]);}catch(x){}setTimeout(()=>I18N.set(l),600);return;}
   if(b.id==='pfNoti'){if(tryAct('setNoti',[S.noti===0?1:0])!==false){toast(S.noti===0?'Avisos desactivados':'Avisos activados');renderProf();}return;}
   if(b.id==='pfTut'){tutStart(0);return;}
-  if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'guia.html';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
+  if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+(I18N.lang==='en'?'guide.html':'guia.html');if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfInv'){const url=refLink(),txt=`🐉 ¡Juega conmigo a Criaturix! Colecciona criaturas, hazlas evolucionar y lucha contra jugadores reales en las ligas. Entra con mi enlace y, cuando juegues ${CORE.REF_DAYS} días, los dos ganamos ${CORE.REF_GEMS} gemas 💎`;
     if(inTG&&tg.openTelegramLink)tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`);else{try{navigator.clipboard.writeText(url);toast('Enlace copiado');}catch(x){toast(url);}}return;}
   if(b.dataset.av!=null){const i=+b.dataset.av,a=CORE.AVATARS[i];
@@ -975,7 +979,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
 G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
-function start(){{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);}
+function start(){if(S.lang&&S.lang!==I18N.lang&&new URLSearchParams(location.search).get('lang')!==S.lang){try{localStorage.setItem('lang',S.lang);}catch(e){}location.replace(location.pathname+'?lang='+S.lang+location.hash);return;}{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);}
 // aviso de los premios de fin de temporada
 // ---------- tutorial guiado ----------
 const TUT=[

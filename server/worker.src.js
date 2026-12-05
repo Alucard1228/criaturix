@@ -3,7 +3,9 @@
 // Este archivo no contiene ningún secreto: el token se guarda solo en Cloudflare.
 
 const GAME_URL = 'https://alucard1228.github.io/criaturix/';
-const GUIDE_URL = GAME_URL + 'guia.html';
+const GUIDE_URL = GAME_URL + 'guia.html', GUIDE_EN = GAME_URL + 'guide.html';
+// idioma de cada jugador: español si su Telegram está en español; si no, inglés
+const isEs = lc => /^es/i.test(lc || '');
 const WELCOME = `<b>⚔️ CRIATURIX ⚔️</b>
 
 Colecciona criaturas, hazlas evolucionar y lucha por la gloria en las ligas.
@@ -14,6 +16,16 @@ Colecciona criaturas, hazlas evolucionar y lucha por la gloria en las ligas.
 💎 Premios de temporada para los mejores
 
 📖 En la guía tienes las reglas, los premios, a dónde va cada compra y la hoja de ruta.`;
+const WELCOME_EN = `<b>⚔️ CRIATURIX ⚔️</b>
+
+Collect creatures, evolve them and fight for glory in the leagues.
+
+🐉 17 creature lines of 8 elements and 6 mythics
+🏆 Monthly leagues, a tournament every weekend and a world boss on Fridays
+🎁 Everything can be earned by playing for free
+💎 Season prizes for the best players
+
+📖 The guide has the rules, the prizes, where every purchase goes and the roadmap.`;
 // Los productos de Stars y sus precios están en core.js (CORE.PACKS): el precio lo decide el servidor, nunca el juego.
 const PACKS = CORE.PACKS;
 const OWNER = 818929960; // tu cuenta de Telegram: la única con modo administrador
@@ -46,7 +58,7 @@ async function init(env) {
   // columnas nuevas (avatar y marco) en tablas ya creadas: si ya existen, da error y se ignora
   for (const c of ['av', 'fr', 'sg', 'sw', 'born']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
   try { await env.DB.prepare('ALTER TABLE players ADD COLUMN wal TEXT DEFAULT \'\'').run(); } catch (e) {}
-  for (const c of ['enf INTEGER DEFAULT 0', 'enfs INTEGER DEFAULT 0', 'noti INTEGER DEFAULT 1', 'tz INTEGER']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c}`).run(); } catch (e) {} }
+  for (const c of ['enf INTEGER DEFAULT 0', 'enfs INTEGER DEFAULT 0', 'noti INTEGER DEFAULT 1', 'tz INTEGER', "lang TEXT DEFAULT 'es'"]) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c}`).run(); } catch (e) {} }
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, text TEXT, ts INTEGER)').run();
   ready = true;
 }
@@ -98,23 +110,24 @@ async function onUpdate(u, env) {
     if (pk) {
       await env.DB.prepare('INSERT OR IGNORE INTO purchases (charge, uid, pack, gems, stars, ts) VALUES (?,?,?,?,?,?)')
         .bind(sp.telegram_payment_charge_id, m.from.id, p.p, pk.g, sp.total_amount, Date.now()).run();
-      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `¡Gracias por tu compra! «${pk.t}» ya está en el juego. 💎` });
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: isEs(m.from.language_code) ? `¡Gracias por tu compra! «${pk.t}» ya está en el juego. 💎` : 'Thanks for your purchase! It is already in the game. 💎' });
     }
     return;
   }
   const t = (m.text || '').split('@')[0];
-  const play = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', web_app: { url: GAME_URL } }], [{ text: '📖 Guía del juego', url: GUIDE_URL }]] };
-  const hello = async extra => { const r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/banner.jpg', caption: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: WELCOME + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
+  const es = isEs(m.from && m.from.language_code), GU = es ? GUIDE_URL : GUIDE_EN, W = es ? WELCOME : WELCOME_EN;
+  const play = { inline_keyboard: [[{ text: es ? '🎮 Jugar a Criaturix' : '🎮 Play Criaturix', web_app: { url: GAME_URL } }], [{ text: es ? '📖 Guía del juego' : '📖 Game guide', url: GU }]] };
+  const hello = async extra => { const r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/banner.jpg', caption: W + (extra || ''), parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: W + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
   if (t.split(' ')[0] === '/start' && /^ref_/.test(t.split(' ')[1] || '')) { await addRef(env, m.from.id, t.split(' ')[1].slice(4), Date.now());
-    await hello('\n\n🤝 <b>¡Un amigo te ha invitado!</b> Juega 3 días y los dos ganaréis 100 gemas.'); return; }
+    await hello(es ? '\n\n🤝 <b>¡Un amigo te ha invitado!</b> Juega 3 días y los dos ganaréis 100 gemas.' : '\n\n🤝 <b>A friend invited you!</b> Play 3 days and you will both get 100 gems.'); return; }
   if (t.split(' ')[0] === '/start') {
     await hello();
-  } else if (t === '/guia') {
-    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: '📖 Guía oficial de Criaturix: reglas, premios, transparencia y hoja de ruta.', reply_markup: { inline_keyboard: [[{ text: '📖 Abrir la guía', url: GUIDE_URL }], [{ text: '🎮 Jugar', web_app: { url: GAME_URL } }]] } });
+  } else if (t === '/guia' || t === '/guide') {
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '📖 Guía oficial de Criaturix: reglas, premios, transparencia y hoja de ruta.' : '📖 Official Criaturix guide: rules, prizes, transparency and roadmap.', reply_markup: { inline_keyboard: [[{ text: es ? '📖 Abrir la guía' : '📖 Open the guide', url: GU }], [{ text: es ? '🎮 Jugar' : '🎮 Play', web_app: { url: GAME_URL } }]] } });
   } else if (t === '/paysupport') {
-    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Si tienes algún problema con un pago, escribe aquí qué pasó y la fecha, y te ayudaremos lo antes posible.' });
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? 'Si tienes algún problema con un pago, escribe aquí qué pasó y la fecha, y te ayudaremos lo antes posible.' : 'If you have a problem with a payment, write here what happened and the date, and we will help you as soon as possible.' });
   } else if (t === '/terms') {
-    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Las gemas son contenido digital del juego, sin valor en dinero y no reembolsables salvo error. Comprar es opcional: todo el juego se puede jugar gratis.' });
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? 'Las gemas son contenido digital del juego, sin valor en dinero y no reembolsables salvo error. Comprar es opcional: todo el juego se puede jugar gratis.' : 'Gems are digital in-game content, with no money value and non-refundable except in case of error. Buying is optional: the whole game can be played for free.' });
   }
 }
 
@@ -151,8 +164,8 @@ async function saveState(env, user, S, v, now) {
   if (S.tour && S.tour.best != null) await env.DB.prepare('INSERT INTO tour (id, uid, name, best, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET best=MAX(best, excluded.best), name=excluded.name, av=excluded.av, fr=excluded.fr, ts=excluded.ts').bind(S.tour.id, user.id, name, S.tour.best, P.av | 0, P.fr | 0, now).run();
   // enf: cuándo se llena la energía (0 = ya está llena) para el aviso del bot
   const enf = S.en >= CORE.EN_MAX ? 0 : (S.enTs || now) + (CORE.EN_MAX - S.en) * CORE.EN_MS;
-  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz')
-    .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0).run();
+  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz, lang) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz, lang=excluded.lang')
+    .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0, S.lang === 'en' || S.lang === 'es' ? S.lang : (isEs(user.language_code) ? 'es' : 'en')).run();
   return true;
 }
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
@@ -242,36 +255,39 @@ async function monthSnapshot(env) {
 }
 // ---------- avisos del bot (cada 5 minutos) ----------
 // Solo a jugadores con los avisos activados, y solo entre las 9:00 y las 22:59 de su hora local.
-const PLAY_KB = { inline_keyboard: [[{ text: '🎮 Jugar', web_app: { url: GAME_URL } }]] };
-const NOTE_OFF = '\n\n<i>Puedes desactivar estos avisos en tu Perfil.</i>';
+const PLAY_KB = { inline_keyboard: [[{ text: '🎮 Jugar', web_app: { url: GAME_URL } }]] }, PLAY_KB_EN = { inline_keyboard: [[{ text: '🎮 Play', web_app: { url: GAME_URL } }]] };
+const NOTE_OFF = '\n\n<i>Puedes desactivar estos avisos en tu Perfil.</i>', NOTE_OFF_EN = '\n\n<i>You can turn off these notifications in your Profile.</i>';
 const LOCAL_OK = `(CAST((? + COALESCE(p.tz, 0) * 60000) / 3600000 AS INTEGER) % 24) BETWEEN 9 AND 22`;
 async function notify(env) {
   await init(env); const now = Date.now(), d = new Date(now), active = now - 14 * 864e5;
   // anuncios generales: se preparan una sola vez y salen poco a poco según la hora de cada jugador
-  const once = async (k, text) => {
+  const once = async (k, text, en) => {
     const r = await env.DB.prepare('INSERT OR IGNORE INTO cfg (k, v) VALUES (?, ?)').bind('n_' + k, String(now)).run();
-    if (r.meta.changes) await env.DB.prepare('INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE noti=1 AND ts>?').bind(text, now, active).run();
+    if (r.meta.changes) await env.DB.batch([
+      env.DB.prepare("INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE noti=1 AND ts>? AND COALESCE(lang,'es')<>'en'").bind(text, now, active),
+      env.DB.prepare("INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE noti=1 AND ts>? AND lang='en'").bind('EN:' + en, now, active)]);
   };
   const w = d.getUTCDay(), today = CORE.day(now), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  if (w === 5) await once('boss' + today, `🌋 <b>¡El ${CORE.BOSS_NAME} ha despertado!</b>\nHoy es el jefe mundial: todos atacamos al mismo jefe. Tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.`);
-  if (w === 6) await once('tour' + today, `🏆 <b>¡Empieza el torneo del fin de semana!</b>\nSábado y domingo: ${CORE.T_FIGHTS} combates para hacer tu mejor marca. Los mejores ganan premio.`);
-  if (today === CORE.day(CORE.EV.from)) await once('ev-start', '🎄 <b>¡Empieza la Navidad mágica en Criaturix!</b>\nHasta el 6 de enero: abre un regalo cada día, gana copos de nieve combatiendo y cámbialos por el avatar, el marco y la arena de Navidad.');
-  if (today.endsWith('-12-25') && now < CORE.EV.to) await once('ev-25' + today, '🎁 <b>¡Feliz Navidad!</b>\nHoy el regalo diario es especial: 40 copos, 100 gemas y 10 esencias. ¡Entra a abrirlo!');
-  if (today === CORE.day(CORE.EV.to - 864e5)) await once('ev-end', '⏳ <b>Hoy es el último día de la Navidad mágica</b>\nAbre tu último regalo. Tienes hasta el 9 de enero para gastar tus copos de nieve en la tienda del evento.');
-  if (d.getUTCDate() === last) await once('szn' + today, '⏳ <b>La temporada termina hoy.</b>\nÚltima oportunidad para subir de liga y completar el pase de batalla antes del reinicio.');
+  if (w === 5) await once('boss' + today, `🌋 <b>¡El ${CORE.BOSS_NAME} ha despertado!</b>\nHoy es el jefe mundial: todos atacamos al mismo jefe. Tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.`, `🌋 <b>The Magma Golem has woken up!</b>\nToday is the world boss: we all attack the same boss. You have ${CORE.BOSS_ATT} attacks and those who deal the most damage win prizes.`);
+  if (w === 6) await once('tour' + today, `🏆 <b>¡Empieza el torneo del fin de semana!</b>\nSábado y domingo: ${CORE.T_FIGHTS} combates para hacer tu mejor marca. Los mejores ganan premio.`, `🏆 <b>The weekend tournament starts!</b>\nSaturday and Sunday: ${CORE.T_FIGHTS} battles to set your best score. The best win prizes.`);
+  if (today === CORE.day(CORE.EV.from)) await once('ev-start', '🎄 <b>¡Empieza la Navidad mágica en Criaturix!</b>\nHasta el 6 de enero: abre un regalo cada día, gana copos de nieve combatiendo y cámbialos por el avatar, el marco y la arena de Navidad.', '🎄 <b>Magical Christmas starts in Criaturix!</b>\nUntil January 6: open a gift every day, earn snowflakes by battling and trade them for the Christmas avatar, frame and arena.');
+  if (today.endsWith('-12-25') && now < CORE.EV.to) await once('ev-25' + today, '🎁 <b>¡Feliz Navidad!</b>\nHoy el regalo diario es especial: 40 copos, 100 gemas y 10 esencias. ¡Entra a abrirlo!', "🎁 <b>Merry Christmas!</b>\nToday's daily gift is special: 40 snowflakes, 100 gems and 10 essences. Come and open it!");
+  if (today === CORE.day(CORE.EV.to - 864e5)) await once('ev-end', '⏳ <b>Hoy es el último día de la Navidad mágica</b>\nAbre tu último regalo. Tienes hasta el 9 de enero para gastar tus copos de nieve en la tienda del evento.', '⏳ <b>Today is the last day of Magical Christmas</b>\nOpen your last gift. You have until January 9 to spend your snowflakes in the event shop.');
+  if (d.getUTCDate() === last) await once('szn' + today, '⏳ <b>La temporada termina hoy.</b>\nÚltima oportunidad para subir de liga y completar el pase de batalla antes del reinicio.', '⏳ <b>The season ends today.</b>\nLast chance to move up a league and complete the battle pass before the reset.');
   await env.DB.prepare('DELETE FROM outbox WHERE ts<?').bind(now - 20 * 3600e3).run();
   const sent = [], blocked = [], done = [];
-  const send = async (uid, text) => {
+  const send = async (uid, text, lang) => {
     try {
-      const r = await tg(env, 'sendMessage', { chat_id: uid, text: text + NOTE_OFF, parse_mode: 'HTML', reply_markup: PLAY_KB });
+      const en = lang === 'en' || text.startsWith('EN:'); if (text.startsWith('EN:')) text = text.slice(3);
+      const r = await tg(env, 'sendMessage', { chat_id: uid, text: text + (en ? NOTE_OFF_EN : NOTE_OFF), parse_mode: 'HTML', reply_markup: en ? PLAY_KB_EN : PLAY_KB });
       if (r.ok) return true; if (r.error_code === 403 || r.error_code === 400) blocked.push(uid);
     } catch (e) {}
     return false;
   };
   // energía llena: jugadores activos en los últimos 3 días
-  const en = (await env.DB.prepare(`SELECT p.uid FROM players p WHERE p.noti=1 AND p.enf>0 AND p.enf<=? AND p.enf>? AND p.enf>COALESCE(p.enfs,0) AND p.ts>? AND ${LOCAL_OK} LIMIT 15`)
+  const en = (await env.DB.prepare(`SELECT p.uid, p.lang FROM players p WHERE p.noti=1 AND p.enf>0 AND p.enf<=? AND p.enf>? AND p.enf>COALESCE(p.enfs,0) AND p.ts>? AND ${LOCAL_OK} LIMIT 15`)
     .bind(now, now - 18 * 3600e3, now - 3 * 864e5, now).all()).results || [];
-  for (const r of en) { await send(r.uid, `⚡ <b>¡Tu energía está llena!</b>\nTus criaturas están listas para combatir.`); sent.push(r.uid); }
+  for (const r of en) { await send(r.uid, r.lang === 'en' ? '⚡ <b>Your energy is full!</b>\nYour creatures are ready to fight.' : `⚡ <b>¡Tu energía está llena!</b>\nTus criaturas están listas para combatir.`, r.lang); sent.push(r.uid); }
   const ob = (await env.DB.prepare(`SELECT o.id, o.uid, o.text FROM outbox o JOIN players p ON p.uid=o.uid WHERE p.noti=1 AND ${LOCAL_OK} ORDER BY o.id LIMIT 30`).bind(now).all()).results || [];
   for (const r of ob) { await send(r.uid, r.text); done.push(r.id); }
   const q = [], ids = a => a.map(Number).join(',');
@@ -299,11 +315,17 @@ export default {
     // Se abre una vez en el navegador para conectar el bot con este servidor
     if (path === '/setup') {
       const a = await tg(env, 'setWebhook', { url: `${url.origin}/tg`, secret_token: await webhookSecret(env), allowed_updates: ['message', 'pre_checkout_query'] });
-      const b = await tg(env, 'setMyCommands', { commands: [
+      const b = await tg(env, 'setMyCommands', { language_code: 'es', commands: [
         { command: 'start', description: 'Abrir el juego' },
         { command: 'guia', description: 'Guía del juego, premios y hoja de ruta' },
         { command: 'paysupport', description: 'Ayuda con pagos' },
         { command: 'terms', description: 'Condiciones' },
+      ] });
+      await tg(env, 'setMyCommands', { commands: [
+        { command: 'start', description: 'Open the game' },
+        { command: 'guide', description: 'Game guide, prizes and roadmap' },
+        { command: 'paysupport', description: 'Payment help' },
+        { command: 'terms', description: 'Terms' },
       ] });
       const me = await tg(env, 'getMe', {});
       return json({ conectado: !!(a.ok && b.ok), bot: me.ok ? '@' + me.result.username : null, detalle: a.description });
@@ -420,7 +442,8 @@ export default {
       for (const it of items) {
         const ton = Math.max(0, Math.min(10000, Number(it.ton) || 0)), u = Number(it.uid) | 0; if (!ton || !u) continue;
         await env.DB.prepare('INSERT INTO payouts (szn, kind, ref, uid, name, wal, ton, tx, ts) VALUES (?,?,?,?,?,?,?,?,?)').bind(szn, String(it.kind || ''), String(it.ref || ''), u, String(it.name || '').slice(0, 24), String(it.wal || ''), ton, tx, Date.now()).run();
-        try { await tg(env, 'sendMessage', { chat_id: u, text: `🏆 ¡Enhorabuena! Has recibido ${ton} TON de premio de Criaturix (${it.label || 'temporada ' + szn}). Ya está en tu cartera conectada.` }); } catch (e) {}
+        try { const pl = await env.DB.prepare('SELECT lang FROM players WHERE uid=?').bind(u).first(), en = pl && pl.lang === 'en';
+          await tg(env, 'sendMessage', { chat_id: u, text: en ? `🏆 Congratulations! You received a ${ton} TON prize from Criaturix (${it.label || 'season ' + szn}). It is already in your connected wallet.` : `🏆 ¡Enhorabuena! Has recibido ${ton} TON de premio de Criaturix (${it.label || 'temporada ' + szn}). Ya está en tu cartera conectada.` }); } catch (e) {}
       }
       return json({ ok: true });
     }
