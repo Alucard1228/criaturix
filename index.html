@@ -504,7 +504,7 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
   if(b.id==='pfNoti'){if(tryAct('setNoti',[S.noti===0?1:0])!==false){toast(S.noti===0?'Avisos desactivados':'Avisos activados');renderProf();}return;}
   if(b.id==='pfTut'){tutStart(0);return;}
   if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'guia.html';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
-  if(b.id==='pfInv'){const url=refLink(),txt='¡Juega conmigo a Criaturix! Colecciona criaturas y lucha en las ligas. Entra con mi enlace y los dos ganamos gemas 💎';
+  if(b.id==='pfInv'){const url=refLink(),txt=`🐉 ¡Juega conmigo a Criaturix! Colecciona criaturas, hazlas evolucionar y lucha contra jugadores reales en las ligas. Entra con mi enlace y, cuando juegues ${CORE.REF_DAYS} días, los dos ganamos ${CORE.REF_GEMS} gemas 💎`;
     if(inTG&&tg.openTelegramLink)tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`);else{try{navigator.clipboard.writeText(url);toast('Enlace copiado');}catch(x){toast(url);}}return;}
   if(b.dataset.av!=null){const i=+b.dataset.av,a=CORE.AVATARS[i];
     if(CORE.avOk(S,i)){if(tryAct('setProf',[i,P.fr])!==false){renderProf();renderHome();}return;}
