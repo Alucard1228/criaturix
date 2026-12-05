@@ -9,6 +9,7 @@
 <script src="i18n_en.js"></script>
 <script src="i18n.js"></script>
 <script src="sfx.js"></script>
+<script src="pvid.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Luckiest+Guy&display=swap">
 <style>
 /* Criaturix · app principal: recursos arriba, pantallas en medio, menú abajo */
@@ -96,7 +97,8 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .bsBg{position:absolute;inset:0;z-index:-2;background:linear-gradient(#0008,#000c),url(bg/arena_volcano.webp) center 30%/cover}
 .bsHero:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 45% at 50% 42%,#ff6a1a55,transparent 70%)}
 .bsTag{position:absolute;top:8px;left:50%;transform:translateX(-50%);font:800 11px system-ui;letter-spacing:2px;color:#fff;background:linear-gradient(#e0301a,#8a1408);border:2px solid #ffb35a;border-radius:20px;padding:3px 12px;box-shadow:0 0 12px #ff4a0a}
-.bsImg img{width:92%;max-height:240px;object-fit:contain;filter:drop-shadow(0 0 22px #ff5a1aaa);animation:bsFloat 3.2s ease-in-out infinite}
+.bsImg canvas{display:none;height:260px;width:auto;max-width:92%;filter:drop-shadow(0 0 22px #ff5a1aaa)}
+.bsImg img{width:auto;max-width:92%;height:260px;object-fit:contain;filter:drop-shadow(0 0 22px #ff5a1aaa);animation:bsFloat 3.2s ease-in-out infinite}
 @keyframes bsFloat{50%{transform:translateY(-8px) scale(1.02)}}
 .bsHero h3{font-size:28px;margin:2px 0 8px}
 .bsHp{position:relative;height:26px;border-radius:13px;background:#1a0503;border:2px solid #000;box-shadow:0 0 0 2px #ff8a3a66,inset 0 3px 6px #000;overflow:hidden}
@@ -497,7 +499,7 @@ const VNAME={vAch:'Logros',vEv:'Navidad',vBoss:'Jefe mundial',vTour:'Torneo',vPa
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
 function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
-function show(v){chrome(v);SFX.music(v==='vComb'?'battle':'menu');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+function show(v){chrome(v);if(v!=='vBoss'&&bsPV){bsPV.stop();bsPV=null;}SFX.music(v==='vComb'?'battle':'menu');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
   if(v==='vHome')renderHome();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();if(v==='vEv')renderEv();if(v==='vAch')renderAch();
@@ -660,7 +662,8 @@ $('vEv').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return
   if(b.dataset.e==='buy'){const it=CORE.EV_SHOP.find(x=>x.k===b.dataset.k),ev=CORE.evInit(S,now());if(ev.cp<it.c){toast('No tienes copos suficientes');return;}
     ask(`¿Cambiar ${it.c} copos por «${it.n}»?`,()=>{G.act('evBuy',[it.k]).then(t=>{toast('¡Conseguido! '+t);hud();renderEv();}).catch(x=>toast(x.message));});}};
 $('hEv').onclick=()=>show('vEv');
-function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();
+let bsPV=null;
+function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();if(bsPV){bsPV.stop();bsPV=null;}
   const embers=Array.from({length:16},()=>`<i style="left:${Math.random()*100}%;animation-delay:${-Math.random()*4}s;animation-duration:${3+Math.random()*3}s"></i>`).join('');
   const rew=`<div class="card"><h3>🎁 Premios</h3><div class="bsRw">
      <div><img src="ui/r_coin.webp" alt=""><b>Cada ataque</b><span>Monedas según el daño</span></div>
@@ -685,6 +688,8 @@ function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();
    <div class="card"><h3>🔥 Más daño</h3>${!online?'<div class="note">Se ve dentro de Telegram.</div>':!d?'<div class="note">Cargando…</div>':!d.top.length?'<div class="note">Nadie ha atacado todavía. ¡Sé el primero!</div>':
      d.top.map((x,i)=>`<div class="bsRow"><b class="p${i+1}">${i<3?['🥇','🥈','🥉'][i]:i+1}</b>${avatarHTML(x.av|0,x.fr|0,34)}<div class="nm"><span>${esc(x.name)}</span><i><u style="width:${Math.max(4,x.dmg/top*100)}%"></u></i></div><em>💥 ${x.dmg.toLocaleString('es')}</em></div>`).join('')+`<div class="note">${d.n} ${d.n===1?'jugador ha':'jugadores han'} atacado</div>`}</div>`+rew;
   gt($('bsT'),CORE.BOSS_NAME);
+  if(!dead&&window.PVid){const box=v.querySelector('.bsImg'),im=box.querySelector('img'),cv=document.createElement('canvas');cv.width=432;cv.height=666;box.appendChild(cv);
+    bsPV=PVid(cv,{onShow:()=>{im.style.display='none';cv.style.display='inline-block';},onFail:()=>{im.style.display='';cv.remove();}});if(bsPV)bsPV.play('cine/boss_idle',true);else cv.remove();}
   if(online&&!d){const n=++bsReq;srv('/api/boss',{id}).then(j=>{if(n!==bsReq)return;bsData={id,...j};if(curV==='vBoss')renderBoss();}).catch(()=>{});}}
 $('vBoss').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='bsGo'){bsData=null;show('vComb');G.bossMode=true;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};

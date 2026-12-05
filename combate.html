@@ -30,6 +30,7 @@ button:disabled{opacity:.45;cursor:default}
 .tag{background:linear-gradient(#5a3a22,#2e1c10);border:3px solid #1a0d06;border-radius:14px;padding:4px 10px;font-weight:600;font-size:14px;line-height:1.2;max-width:40%}
 .tag small{display:block;color:var(--mut);font-size:12px;font-weight:500}
 .turn{font-size:20px;text-align:center}
+.unit.bossu .body{position:relative}.unit.bossu .bv{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s;pointer-events:none}
 .unit.bossu .body img{filter:drop-shadow(0 0 18px #ff6a2a88);transform-origin:50% 100%;animation:bossBreath 3.2s ease-in-out infinite}
 @keyframes bossBreath{50%{transform:scale(1.025,1.045);filter:drop-shadow(0 0 30px #ff6a2add) brightness(1.08)}}
 .unit{position:absolute;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;transition:filter .4s,opacity .6s}
@@ -315,13 +316,17 @@ function rel(e){const s=scr.getBoundingClientRect(),r=e.getBoundingClientRect(),
 // las animaciones nunca se quedan colgadas: terminan aunque la ventana pierda el foco
 {const orig=Element.prototype.animate;Element.prototype.animate=function(k,o){const an=orig.call(this,k,o),t=typeof o==='number'?o:((o&&o.duration)||0)+((o&&o.delay)||0);
   const p=Promise.race([an.finished.catch(()=>{}),new Promise(r=>setTimeout(r,t+120))]);try{Object.defineProperty(an,'finished',{value:p});}catch(e){}return an;};}
-function setup(){if(!foe)return;{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0];scr.style.backgroundImage=`url(bg/${a.k}.webp)`;}
+let bossPV=null;
+function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0];scr.style.backgroundImage=`url(bg/${a.k}.webp)`;}
   scr.querySelectorAll('.unit,.dmg,.p,.skill,.flash').forEach(e=>e.remove());
   units=B?B.units:preview();units.forEach(u=>{u.img=u.boss?'ui/boss1.webp':imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();$('newFoe').hidden=!!G.bossMode;
-  units.forEach(u=>{const [x,b]=u.boss?[60,25]:POS[u.side][u.i],e=document.createElement('div');
-    e.className='unit '+u.side+(u.boss?' bossu':'');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?Math.min(38,scr.clientWidth*.78/1.585/Math.max(1,scr.clientHeight)*100):HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
+  units.forEach(u=>{const [x,b]=u.boss?[65,20]:POS[u.side][u.i],e=document.createElement('div');
+    e.className='unit '+u.side+(u.boss?' bossu':'');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?Math.min(46,scr.clientWidth*.62/.649/Math.max(1,scr.clientHeight)*100):HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
-    scr.appendChild(e);u.el=e;bar(u);});
+    scr.appendChild(e);u.el=e;bar(u);
+    if(u.boss&&window.PVid){const bd=e.querySelector('.body'),im=bd.querySelector('img'),cv=document.createElement('canvas');cv.width=432;cv.height=666;cv.className='bv';bd.appendChild(cv);
+      bossPV=PVid(cv,{onShow:()=>{im.style.opacity=0;cv.style.opacity=1;},onFail:()=>{im.style.opacity=1;cv.remove();}});
+      if(bossPV){u.pv=bossPV;bossPV.preload('cine/boss_atk');bossPV.play('cine/boss_idle',true);}else cv.remove();}});
   $('tr').innerHTML=esc(foe.name)+`<small>${foe.boss?'Jefe mundial':`🏆 ${foe.tro|0}`}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent='🏆 '+G.S.tro;$('vsFoe').textContent=foe.boss?`JEFE MUNDIAL · ${CORE.BOSS_ROUNDS} rondas para hacer todo el daño posible`:`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
   $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');fit();
 }
@@ -546,6 +551,7 @@ function hit(a,t,p){const h=HQ.shift()||{d:0,crit:false,m:1,abs:0,hp:t.dhp};if(h
   return h;}
 async function koCheck(t){if(t.dhp<=0&&!t.el.classList.contains('ko')){SFX.play('ko');const im=t.el.querySelector('.body');await im.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7,.3)',filter:'brightness(4)'}],{duration:450/speed}).finished;t.el.style.width=rel(t.el).width+'px';t.el.classList.add('ko');const g=document.createElement('div');g.className='ghost in';g.innerHTML=`<img src="ghost/${t.k}.webp" alt="Fantasma" style="width:100%;display:block">`;t.el.appendChild(g);bar(t);log(`<b>${esc(who(t))}</b> ha sido derrotado.`,'k');await wait(350);}}
 async function use(a,j,t,R){
+  if(a.boss&&a.pv){const pv=a.pv;SFX.play('ult');pv.play('cine/boss_atk',false,Math.min(speed,3)*1.1).then(ok=>{if(ok&&pv===bossPV)pv.play('cine/boss_idle',true);});await wait(1350/Math.min(speed,3));SFX.play('boom');shakeScr(14);}
   const s=CORE.skill(a,j),foes=units.filter(u=>u.side!==a.side&&u.dhp>0),allies=units.filter(u=>u.side===a.side&&u.dhp>0);
   HQ=R.hits.slice();HL=R.heals.slice();
   a.el.classList.add('act');
@@ -664,6 +670,7 @@ window.onShow();
 </script>
 <script src="i18n.js"></script>
 <script src="sfx.js"></script>
+<script src="pvid.js"></script>
 <script src="ricons.js"></script>
 </body>
 </html>
