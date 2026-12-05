@@ -30,7 +30,8 @@ button:disabled{opacity:.45;cursor:default}
 .tag{background:linear-gradient(#5a3a22,#2e1c10);border:3px solid #1a0d06;border-radius:14px;padding:4px 10px;font-weight:600;font-size:14px;line-height:1.2;max-width:40%}
 .tag small{display:block;color:var(--mut);font-size:12px;font-weight:500}
 .turn{font-size:20px;text-align:center}
-.unit.bossu .body img{filter:drop-shadow(0 0 18px #ff6a2a88)}
+.unit.bossu .body img{filter:drop-shadow(0 0 18px #ff6a2a88);transform-origin:50% 100%;animation:bossBreath 3.2s ease-in-out infinite}
+@keyframes bossBreath{50%{transform:scale(1.025,1.045);filter:drop-shadow(0 0 30px #ff6a2add) brightness(1.08)}}
 .unit{position:absolute;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;transition:filter .4s,opacity .6s}
 .unit .body{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%;animation:idle 2.6s ease-in-out infinite}
 .unit img{height:100%;width:auto;max-width:44vw;display:block;filter:drop-shadow(0 5px 3px #0007)}
@@ -317,8 +318,8 @@ function rel(e){const s=scr.getBoundingClientRect(),r=e.getBoundingClientRect(),
 function setup(){if(!foe)return;{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0];scr.style.backgroundImage=`url(bg/${a.k}.webp)`;}
   scr.querySelectorAll('.unit,.dmg,.p,.skill,.flash').forEach(e=>e.remove());
   units=B?B.units:preview();units.forEach(u=>{u.img=u.boss?'ui/boss1.webp':imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();$('newFoe').hidden=!!G.bossMode;
-  units.forEach(u=>{const [x,b]=u.boss?[72,26]:POS[u.side][u.i],e=document.createElement('div');
-    e.className='unit '+u.side+(u.boss?' bossu':'');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?38:HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
+  units.forEach(u=>{const [x,b]=u.boss?[60,25]:POS[u.side][u.i],e=document.createElement('div');
+    e.className='unit '+u.side+(u.boss?' bossu':'');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?Math.min(38,scr.clientWidth*.78/1.585/Math.max(1,scr.clientHeight)*100):HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
     scr.appendChild(e);u.el=e;bar(u);});
   $('tr').innerHTML=esc(foe.name)+`<small>${foe.boss?'Jefe mundial':`🏆 ${foe.tro|0}`}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent='🏆 '+G.S.tro;$('vsFoe').textContent=foe.boss?`JEFE MUNDIAL · ${CORE.BOSS_ROUNDS} rondas para hacer todo el daño posible`:`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
