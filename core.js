@@ -399,6 +399,7 @@ var CORE = (function () {
       const v = Math.max(LMIN[s], Math.min(LMAX[s], ref.v + gear + rint(3, rnd) - 1));
       team.push({ l, s, v, eq: {} });
     }
+    if (opp && opp.bot) return { name: String(opp.name).slice(0, 24), tro: Math.max(0, opp.tro | 0), team, items: [] };
     return { name: pick(FOES, rnd), tro: Math.max(0, S.tro + rint(61, rnd) - 30), team, items: [] };
   }
   // copia del equipo de un jugador para usarlo como rival

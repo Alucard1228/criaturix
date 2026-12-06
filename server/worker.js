@@ -401,6 +401,7 @@ var CORE = (function () {
       const v = Math.max(LMIN[s], Math.min(LMAX[s], ref.v + gear + rint(3, rnd) - 1));
       team.push({ l, s, v, eq: {} });
     }
+    if (opp && opp.bot) return { name: String(opp.name).slice(0, 24), tro: Math.max(0, opp.tro | 0), team, items: [] };
     return { name: pick(FOES, rnd), tro: Math.max(0, S.tro + rint(61, rnd) - 30), team, items: [] };
   }
   // copia del equipo de un jugador para usarlo como rival
@@ -936,7 +937,7 @@ async function pickOpp(env, uid, S, now, skip) {
   const L = CORE.LEAGUE, li = CORE.league(S), lo = L[li].m, hi = (L[li + 1] ? L[li + 1].m : 1e9) - 1;
   const myPow = CORE.teamPow(S, CORE.fightTeam(S)); if (!myPow) return null;
   for (const w of [80, 200]) {
-    const r = await env.DB.prepare('SELECT uid FROM players WHERE uid<>? AND tro BETWEEN ? AND ? AND ts>? ORDER BY RANDOM() LIMIT 6')
+    const r = await env.DB.prepare('SELECT uid FROM players WHERE uid<>? AND uid>0 AND tro BETWEEN ? AND ? AND ts>? ORDER BY RANDOM() LIMIT 6')
       .bind(uid, Math.max(lo, S.tro - w), Math.min(hi, S.tro + w), now - 14 * 864e5).all();
     for (const p of r.results || []) {
       const row = await env.DB.prepare('SELECT data FROM saves WHERE uid=?').bind(p.uid).first(); if (!row) continue;
@@ -946,7 +947,8 @@ async function pickOpp(env, uid, S, now, skip) {
       if (pow >= myPow * .8 && pow <= myPow * 1.25) return { name: O.name, tro: O.tro | 0, ...sn };
     }
   }
-  return null;
+  const b = await env.DB.prepare('SELECT name, tro FROM players WHERE uid<0 AND tro BETWEEN ? AND ? AND name<>? ORDER BY RANDOM() LIMIT 1').bind(S.tro - 150, S.tro + 150, skip || '').first();
+  return b ? { bot: 1, name: b.name, tro: b.tro } : null;
 }
 // invitaciones: guarda quién invitó a un jugador nuevo
 async function addRef(env, invitee, code, now) {
@@ -967,8 +969,8 @@ async function refRewards(env, uid, S, notes) {
 // jefe mundial: crea su vida del día (según jugadores activos) y resta el daño de cada ataque
 async function bossRow(env, id, now) {
   let b = await env.DB.prepare('SELECT hp, max FROM boss WHERE id=?').bind(id).first(); if (b) return b;
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE ts>?').bind(now - 7 * 864e5).first();
-  const max = Math.max(15000, ((n && n.n) || 0) * 2000);
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE ts>? AND uid>0').bind(now - 7 * 864e5).first();
+  const max = Math.max(15000, ((n && n.n) || 0) * 2000) + await botBossPlan(env, id, now);
   await env.DB.prepare('INSERT OR IGNORE INTO boss (id, hp, max) VALUES (?,?,?)').bind(id, max, max).run();
   return await env.DB.prepare('SELECT hp, max FROM boss WHERE id=?').bind(id).first();
 }
@@ -987,7 +989,7 @@ async function seasonAndTour(env, uid, S, now, notes) {
   const cur = CORE.tourId(now, S);
   for (const T of [S.tourOld, S.tour]) {
     if (!T || T.paid || T.best == null || T.id === cur) continue;
-    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=? AND best>?').bind(T.id, T.best).first();
+    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM tour WHERE id=? AND best>? AND uid>0').bind(T.id, T.best).first();
     T.paid = 1; notes.push('🏆 ' + CORE.tourPrize(S, (r ? r.n : 0) + 1, T.best));
   }
   if (S.tourOld && S.tourOld.paid) delete S.tourOld;
@@ -995,7 +997,7 @@ async function seasonAndTour(env, uid, S, now, notes) {
   for (const T of [S.bossOld, S.boss]) {
     if (!T || T.paid || !(T.dmg > 0) || T.id === curB) continue;
     const b = await env.DB.prepare('SELECT hp FROM boss WHERE id=?').bind(T.id).first();
-    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>?').bind(T.id, T.dmg).first();
+    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM bossdmg WHERE id=? AND dmg>? AND uid>0').bind(T.id, T.dmg).first();
     T.paid = 1; notes.push('🐉 ' + CORE.bossPrize(S, (r ? r.n : 0) + 1, !!b && b.hp <= 0, T.dmg, rnd));
   }
   if (S.bossOld && S.bossOld.paid) delete S.bossOld;
@@ -1013,7 +1015,7 @@ async function applyPurchases(env, uid, S) {
 // tarea programada (día 1 de cada mes): guarda las copas finales de todos antes de que empiece la nueva temporada
 async function monthSnapshot(env) {
   await init(env); const now = Date.now(), szn = CORE.bpId(now - 864e5);
-  await env.DB.prepare('INSERT OR IGNORE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT ?, uid, name, tro, sg, sw, wal, born FROM players ORDER BY tro DESC LIMIT 200').bind(szn).run();
+  await env.DB.prepare('INSERT OR IGNORE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT ?, uid, name, tro, sg, sw, wal, born FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 200').bind(szn).run();
 }
 // ---------- avisos del bot (cada 5 minutos) ----------
 // Solo a jugadores con los avisos activados, y solo entre las 9:00 y las 22:59 de su hora local.
@@ -1026,8 +1028,8 @@ async function notify(env) {
   const once = async (k, text, en) => {
     const r = await env.DB.prepare('INSERT OR IGNORE INTO cfg (k, v) VALUES (?, ?)').bind('n_' + k, String(now)).run();
     if (r.meta.changes) await env.DB.batch([
-      env.DB.prepare("INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE noti=1 AND ts>? AND COALESCE(lang,'es')<>'en'").bind(text, now, active),
-      env.DB.prepare("INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE noti=1 AND ts>? AND lang='en'").bind('EN:' + en, now, active)]);
+      env.DB.prepare("INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE uid>0 AND noti=1 AND ts>? AND COALESCE(lang,'es')<>'en'").bind(text, now, active),
+      env.DB.prepare("INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE uid>0 AND noti=1 AND ts>? AND lang='en'").bind('EN:' + en, now, active)]);
   };
   const w = d.getUTCDay(), today = CORE.day(now), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   if (w === 5) await once('boss' + today, `🌋 <b>¡El ${CORE.BOSS_NAME} ha despertado!</b>\nHoy es el jefe mundial: todos atacamos al mismo jefe. Tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.`, `🌋 <b>The Magma Golem has woken up!</b>\nToday is the world boss: we all attack the same boss. You have ${CORE.BOSS_ATT} attacks and those who deal the most damage win prizes.`);
@@ -1060,7 +1062,7 @@ async function notify(env) {
   return { en: sent.length, out: done.length, blocked: blocked.length };
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === '0 0 1 * *' ? monthSnapshot(env) : notify(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === '0 0 1 * *' ? monthSnapshot(env) : Promise.all([notify(env), botsTick(env).catch(e => console.log('bots', e))])); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -1154,25 +1156,26 @@ export default {
       const now = Date.now(), D = 864e5, d0 = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate());
       const one = async (q, ...b) => (await env.DB.prepare(q).bind(...b).first()) || {};
       const [tot, act1, act7, new1, new7, ret, games, buy1, buy7, buyAll, ref, refNew7, noti] = await Promise.all([
-        one('SELECT COUNT(*) AS n FROM players'),
-        one('SELECT COUNT(*) AS n FROM players WHERE ts>=?', d0),
-        one('SELECT COUNT(*) AS n FROM players WHERE ts>=?', now - 7 * D),
-        one('SELECT COUNT(*) AS n FROM players WHERE born>=?', d0),
-        one('SELECT COUNT(*) AS n FROM players WHERE born>=?', now - 7 * D),
+        one('SELECT COUNT(*) AS n FROM players WHERE uid>0'),
+        one('SELECT COUNT(*) AS n FROM players WHERE uid>0 AND ts>=?', d0),
+        one('SELECT COUNT(*) AS n FROM players WHERE uid>0 AND ts>=?', now - 7 * D),
+        one('SELECT COUNT(*) AS n FROM players WHERE uid>0 AND born>=?', d0),
+        one('SELECT COUNT(*) AS n FROM players WHERE uid>0 AND born>=?', now - 7 * D),
         // de los que empezaron hace 1-15 días, cuántos volvieron a jugar al menos un día después
-        one('SELECT COUNT(*) AS n, SUM(CASE WHEN ts>=born+?' + ' THEN 1 ELSE 0 END) AS back FROM players WHERE born>0 AND born<? AND born>=?', D, now - D, now - 15 * D),
-        one('SELECT SUM(sg) AS g, SUM(sw) AS w FROM players'),
+        one('SELECT COUNT(*) AS n, SUM(CASE WHEN ts>=born+?' + ' THEN 1 ELSE 0 END) AS back FROM players WHERE uid>0 AND born>0 AND born<? AND born>=?', D, now - D, now - 15 * D),
+        one('SELECT SUM(sg) AS g, SUM(sw) AS w FROM players WHERE uid>0'),
         one('SELECT COUNT(*) AS n, COALESCE(SUM(stars),0) AS s FROM purchases WHERE ts>=? AND uid<>?', d0, OWNER),
         one('SELECT COUNT(*) AS n, COALESCE(SUM(stars),0) AS s FROM purchases WHERE ts>=? AND uid<>?', now - 7 * D, OWNER),
         one('SELECT COUNT(*) AS n, COALESCE(SUM(stars),0) AS s, COUNT(DISTINCT uid) AS u FROM purchases WHERE uid<>?', OWNER),
         one('SELECT COUNT(*) AS n, SUM(ok) AS ok FROM refs'),
         one('SELECT COUNT(*) AS n FROM refs r JOIN players p ON p.uid=r.invitee WHERE p.born>=?', now - 7 * D),
-        one('SELECT COUNT(*) AS n FROM players WHERE noti=1'),
+        one('SELECT COUNT(*) AS n FROM players WHERE uid>0 AND noti=1'),
       ]);
-      const days = (await env.DB.prepare('SELECT CAST((born-?)/? AS INTEGER) AS d, COUNT(*) AS n FROM players WHERE born>=? GROUP BY d').bind(d0 - 13 * D, D, d0 - 13 * D).all()).results || [];
-      const top = (await env.DB.prepare('SELECT name, tro, sg FROM players ORDER BY tro DESC LIMIT 5').all()).results || [];
+      const days = (await env.DB.prepare('SELECT CAST((born-?)/? AS INTEGER) AS d, COUNT(*) AS n FROM players WHERE uid>0 AND born>=? GROUP BY d').bind(d0 - 13 * D, D, d0 - 13 * D).all()).results || [];
+      const top = (await env.DB.prepare('SELECT name, tro, sg FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 5').all()).results || [];
       const series = Array.from({ length: 14 }, (_, i) => ({ d: CORE.day(d0 - (13 - i) * D), nw: (days.find(x => x.d === i) || {}).n || 0 }));
-      return json({ tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
+      const bots = await botCount(env);
+      return json({ bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
         games: games.g | 0, wins: games.w | 0, buy1, buy7, buyAll, refs: ref.n | 0, refsOk: ref.ok | 0, refNew7: refNew7.n | 0, noti: noti.n | 0, series, top });
     }
     // prueba de avisos: te manda un aviso a ti y dice cuántos quedan en cola (solo el dueño)
@@ -1187,16 +1190,23 @@ export default {
       if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
       const szn = /^\d{4}-\d{2}$/.test(body.szn) ? body.szn : CORE.bpId(Date.now() - 20 * 864e5), like = szn + '%', tlike = 'test-' + szn + '%';
       if (szn === CORE.bpId(Date.now())) // temporada en curso: vista previa con las copas de ahora
-        await env.DB.prepare('INSERT OR REPLACE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT ?, uid, name, tro, sg, sw, wal, born FROM players ORDER BY tro DESC LIMIT 50').bind(szn).run();
+        await env.DB.prepare('INSERT OR REPLACE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT ?, uid, name, tro, sg, sw, wal, born FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 50').bind(szn).run();
       const pl = 'p.wal AS wal, p.born AS born, p.sg AS sg, p.sw AS sw';
       const ley = (await env.DB.prepare('SELECT r.uid, r.name, r.tro, r.sg, r.sw, COALESCE(NULLIF(p.wal,\'\'), r.wal) AS wal, r.born FROM season_res r LEFT JOIN players p ON p.uid=r.uid WHERE r.szn=? AND r.tro>=? ORDER BY r.tro DESC LIMIT 10').bind(szn, CORE.LEAGUE[CORE.LEAGUE.length - 1].m).all()).results;
       const tids = (await env.DB.prepare('SELECT DISTINCT id FROM tour WHERE id LIKE ? OR id LIKE ? ORDER BY id').bind(like, tlike).all()).results.map(x => x.id);
-      const tours = []; for (const id of tids) tours.push({ id, top: (await env.DB.prepare(`SELECT t.uid, t.name, t.best AS score, ${pl} FROM tour t LEFT JOIN players p ON p.uid=t.uid WHERE t.id=? ORDER BY t.best DESC, t.ts ASC LIMIT 3`).bind(id).all()).results });
+      const tours = []; for (const id of tids) tours.push({ id, top: (await env.DB.prepare(`SELECT t.uid, t.name, t.best AS score, ${pl} FROM tour t LEFT JOIN players p ON p.uid=t.uid WHERE t.id=? AND t.uid>0 ORDER BY t.best DESC, t.ts ASC LIMIT 3`).bind(id).all()).results });
       const bids = (await env.DB.prepare('SELECT DISTINCT id FROM bossdmg WHERE id LIKE ? OR id LIKE ? ORDER BY id').bind(like, tlike).all()).results.map(x => x.id);
-      const bosses = []; for (const id of bids) bosses.push({ id, top: (await env.DB.prepare(`SELECT b.uid, b.name, b.dmg AS score, ${pl} FROM bossdmg b LEFT JOIN players p ON p.uid=b.uid WHERE b.id=? ORDER BY b.dmg DESC LIMIT 3`).bind(id).all()).results });
+      const bosses = []; for (const id of bids) bosses.push({ id, top: (await env.DB.prepare(`SELECT b.uid, b.name, b.dmg AS score, ${pl} FROM bossdmg b LEFT JOIN players p ON p.uid=b.uid WHERE b.id=? AND b.uid>0 ORDER BY b.dmg DESC LIMIT 3`).bind(id).all()).results });
       const dup = (await env.DB.prepare("SELECT wal FROM players WHERE wal<>'' GROUP BY wal HAVING COUNT(*)>1").all()).results.map(x => x.wal);
       const paid = (await env.DB.prepare('SELECT kind, ref, uid, name, ton, tx, ts FROM payouts WHERE szn=? ORDER BY ts').bind(szn).all()).results;
       return json({ szn, now: Date.now(), ley, tours, bosses, dup, paid });
+    }
+    if (path === '/api/adm/bots') {
+      if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
+      const n = Math.max(0, Math.min(BOT_MAX, body.n | 0));
+      await env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('bots', ?)").bind(String(n)).run();
+      const tid = CORE.tourId(Date.now()); if (tid) await env.DB.prepare('DELETE FROM tour WHERE id=? AND uid<?').bind(tid, -n).run();
+      await botsTick(env); return json({ ok: true, bots: n });
     }
     if (path === '/api/adm/paid') {
       if (uid !== OWNER) return json({ error: 'Solo el administrador' }, 403);
@@ -1247,3 +1257,102 @@ export default {
     return json({ error: 'ruta desconocida' }, 404);
   },
 };
+
+// ---------- jugadores bot ----------
+// Rellenan la clasificación, el torneo y el jefe para que el juego no se vea vacío al principio.
+// Viven en la tabla players con uid negativo (-1, -2, ...). Todo lo que hacen se calcula a partir
+// de la hora y de una semilla fija, así que cada 5 minutos se recalcula igual y solo se escribe lo que cambió.
+// NUNCA cuentan para premios: los puestos que dan premio (gemas o TON) se calculan solo con uid>0.
+const BOT_NAMES = ['Kaito_99', 'LunaMaster', 'Rex del Norte', 'SombraZ', 'Mika_Pro', 'ElDragón77', 'Valen', 'Nico.rd', 'xAlexPlayz', 'Mariana G',
+  'Dima_K', 'TheRealSanti', 'PaulaBR', 'Juanma', 'Leo 🐉', 'Andrés_23', 'Kira', 'ZeroNinja', 'Camila', 'Benja', 'Ivan_77', 'Sofi★', 'Yahir', 'MaxPower',
+  'Ana Luz', 'Diego VZ', 'Hiro', 'Gabo', 'Fer_Gamer', 'Lucas', 'Nadia', 'Tomás_RD', 'darkwolf', 'Pancho', 'Emi', 'Rodri_09', 'Sasha', 'Mateo', 'Vale_xd',
+  'Jorge', 'K1ng', 'Abril', 'Oleg', 'Bruno', 'Cata', 'El Profe', 'Toni', 'Mia', 'Samu', 'Dani_ve', 'Kevin', 'Ximena', 'Aleks', 'Pedrito', 'Neo',
+  'Lola', 'Chino', 'Rafa_mx', 'Iker', 'Wendy', 'Gus', 'Moni', 'Pipe', 'Ale', 'Joaco', 'Nati', 'Eddy', 'Vlad', 'Marcos', 'Ceci', 'Lucho', 'Ruben', 'Tati',
+  'Migue', 'Oscar_cl', 'Fabi', 'Hugo', 'Erika', 'Beto', 'Simón'];
+const BOT_TZ = [-6, -5, -5, -4, -4, -3, -3, 1, 1, 1, 2, 3, 0];
+const BOT_RESET = [null, 300, 600, 1200, 2200]; // igual que CORE.SZN[liga].reset
+const BOT_MAX = 80;
+function bHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function bRnd(s) { let a = bHash(s); return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const H = 36e5, DAY = 864e5;
+const dayStart = t => Math.floor(t / DAY) * DAY;
+const monthStart = t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
+// rasgos fijos de cada bot
+function botBase(i, from) {
+  const r = bRnd('bot' + i), name = BOT_NAMES[i % BOT_NAMES.length];
+  const cap = Math.round(150 + 1900 * Math.pow(r(), 2.2)); // copas a las que tiende: casi todos entre Bronce y Oro, pocos en Diamante
+  const tz = BOT_TZ[Math.floor(r() * BOT_TZ.length)], spd = 1 + Math.floor(r() * 3); // sesiones al día
+  const join = from + (r() < .55 ? -Math.floor(r() * 6) : Math.floor(r() * 22)) * DAY + Math.floor(r() * 20) * H; // unos ya estaban, otros llegan poco a poco
+  const av = r() < .7 ? Math.floor(r() * 4) : 4 + Math.floor(r() * 4), novato = r() < .3;
+  return { i, uid: -(i + 1), name, cap, tz, spd, join, av, novato };
+}
+// sesiones de un día: horas locales entre las 10 y las 23
+function botSessions(B, d) {
+  const r = bRnd(`s${B.i}:${d}`), k = Math.max(0, B.spd + Math.floor(r() * 3) - 1), out = [];
+  for (let j = 0; j < k; j++) out.push(d + (10 + r() * 13 - B.tz) * H);
+  return out.sort((a, b) => a - b);
+}
+// copas en el momento t de una temporada que empezó en t0 con tro copas
+function botRun(B, t0, t, tro) {
+  let last = 0, sg = 0, sw = 0;
+  for (let d = dayStart(t0); d <= t; d += DAY) for (const s of botSessions(B, d)) {
+    if (s < t0 || s > t) continue; last = s; const r = bRnd(`f${B.i}:${s}`), n = 2 + Math.floor(r() * 4);
+    for (let k = 0; k < n; k++) { const p = Math.max(.15, Math.min(.85, .5 + (B.cap - tro) / 800)); sg++;
+      if (r() < p) { tro += 18 + Math.floor(r() * 5); sw++; } else tro -= Math.min(tro, 13 + Math.floor(r() * 5)); }
+  }
+  return { tro, last, sg, sw };
+}
+function botLeague(t) { let i = 0; [0, 300, 800, 1600, 3000].forEach((m, j) => { if (t >= m) i = j; }); return i; }
+function botNow(B, now) {
+  if (now < B.join) return null;
+  const m0 = monthStart(now); let tro = 0, maxLg = 0;
+  if (B.join < m0) { const pm = monthStart(m0 - 1), prev = botRun(B, Math.max(pm, B.join), m0 - 1, 0); maxLg = botLeague(prev.tro); const rs = BOT_RESET[maxLg]; tro = rs != null && prev.tro > rs ? rs : prev.tro; }
+  const R = botRun(B, Math.max(m0, B.join), now, tro); maxLg = Math.max(maxLg, botLeague(R.tro));
+  const fr = B.novato ? 0 : [1, 2, 3, 4, 5][maxLg];
+  return { uid: B.uid, name: B.name, tro: R.tro, ts: R.last || B.join, av: B.av, fr, sg: R.sg, sw: R.sw, born: B.join };
+}
+// torneo: algunos bots juegan 1-3 intentos de 10 combates durante el fin de semana
+function botTour(B, id, now) {
+  const r = bRnd(`t${B.i}:${id}`); if (r() > .6) return null;
+  const t0 = Date.parse(id + 'T00:00:00Z'), p = Math.max(.3, Math.min(.7, .3 + B.cap / 2600)), runs = 1 + Math.floor(r() * 3); let best = null;
+  for (let k = 0; k < runs; k++) { const at = t0 + Math.floor(r() * 2) * DAY + (10 + r() * 13 - B.tz) * H; let w = 0; for (let f = 0; f < 10; f++) if (r() < p) w++;
+    if (at <= now && at < t0 + 2 * DAY) best = Math.max(best ?? 0, w); }
+  return best;
+}
+// jefe: 3 ataques repartidos en el viernes; plan() da el total previsto para fijar la vida del jefe
+function botBoss(B, id, now) {
+  const r = bRnd(`b${B.i}:${id}`); if (r() > .7) return { plan: 0, done: 0 };
+  const t0 = Date.parse(id + 'T00:00:00Z'); let plan = 0, done = 0;
+  for (let k = 0; k < 3; k++) { const at = t0 + (9 + r() * 14 - B.tz) * H, dmg = Math.round(250 + B.cap * .45 + r() * 250);
+    if (at >= t0 + DAY || at < t0) continue; plan += dmg; if (at <= now) done += dmg; }
+  return { plan, done };
+}
+async function botCount(env) { const c = await env.DB.prepare("SELECT v FROM cfg WHERE k='bots'").first(); return c ? Math.max(0, Math.min(BOT_MAX, c.v | 0)) : 40; }
+async function botFrom(env, now) {
+  let f = await env.DB.prepare("SELECT v FROM cfg WHERE k='bots_from'").first(); if (f) return +f.v;
+  await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('bots_from', ?)").bind(String(now)).run(); return now;
+}
+async function botList(env, now) { const n = await botCount(env); if (!n) return []; const from = await botFrom(env, now); return Array.from({ length: n }, (_, i) => botBase(i, from)); }
+// vida extra del jefe = el daño que harán los bots, para que los jugadores reales tengan que hacer lo mismo que sin bots
+async function botBossPlan(env, id, now) { if (String(id).startsWith('test-')) return 0; return (await botList(env, now)).reduce((m, B) => m + botBoss(B, id, now).plan, 0); }
+// cada 5 minutos: pone al día copas, torneo y daño al jefe de los bots
+async function botsTick(env) {
+  await init(env);
+  const now = Date.now(), n = await botCount(env);
+  const q = [env.DB.prepare('DELETE FROM players WHERE uid<?').bind(-n)]; // si se bajó el número, fuera los que sobran
+  const bots = n ? await botList(env, now) : [];
+  const cur = new Map(((await env.DB.prepare('SELECT uid, tro, ts FROM players WHERE uid<0').all()).results || []).map(x => [x.uid, x]));
+  for (const B of bots) { const s = botNow(B, now); if (!s) continue; const c = cur.get(B.uid); if (c && c.tro === s.tro && c.ts === s.ts) continue;
+    q.push(env.DB.prepare("INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, lang) VALUES (?,?,?,?,?,?,?,?,'',?,0,0,'es') ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw")
+      .bind(s.uid, s.name, s.tro, s.ts, s.av, s.fr, s.sg, s.sw, s.born)); }
+  const tid = CORE.tourId(now);
+  if (tid) { const have = new Map(((await env.DB.prepare('SELECT uid, best FROM tour WHERE id=? AND uid<0').bind(tid).all()).results || []).map(x => [x.uid, x.best]));
+    for (const B of bots) { const s = botNow(B, now); if (!s) continue; const best = botTour(B, tid, now); if (best == null || have.get(B.uid) === best) continue;
+      q.push(env.DB.prepare('INSERT INTO tour (id, uid, name, best, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET best=excluded.best, ts=excluded.ts').bind(tid, B.uid, B.name, best, s.av, s.fr, now)); } }
+  const bid = CORE.bossId(now);
+  if (bid) { await bossRow(env, bid, now); const have = new Map(((await env.DB.prepare('SELECT uid, dmg FROM bossdmg WHERE id=? AND uid<0').bind(bid).all()).results || []).map(x => [x.uid, x.dmg]));
+    for (const B of bots) { const s = botNow(B, now); if (!s) continue; const { done } = botBoss(B, bid, now), add = done - (have.get(B.uid) || 0); if (add <= 0) continue;
+      q.push(env.DB.prepare('UPDATE boss SET hp=MAX(0, hp-?) WHERE id=?').bind(add, bid),
+        env.DB.prepare('INSERT INTO bossdmg (id, uid, name, dmg, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET dmg=excluded.dmg, ts=excluded.ts').bind(bid, B.uid, B.name, done, s.av, s.fr, now)); } }
+  for (let i = 0; i < q.length; i += 50) await env.DB.batch(q.slice(i, i + 50));
+}
