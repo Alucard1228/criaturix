@@ -290,7 +290,7 @@ const FXN=['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','w
 const pre=[];const ld=s=>{const i=new Image();i.src=s;pre.push(i);};
 for(const k in EL){for(let s=1;s<=4;s++)ld(`skills/${k}${s}.webp`);ld(`ghost/${k}.webp`);ld(`icons/${k}.webp`);}
 // técnicas con 3 fases (aparece · golpe · se deshace): fx/<nombre>_1, _2 y _3
-const FX3=new Set(['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws','elec_claw','elec_bolt','elec_storm','light_star','light_halo','light_sun','earth_rocks','earth_wall','earth_crack','earth_fist','ice_jaws','ice_shard','ice_tornado']);
+const FX3=new Set(['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws','elec_claw','elec_bolt','elec_storm','light_star','light_halo','light_sun','earth_rocks','earth_wall','earth_crack','earth_fist','ice_jaws','ice_shard','ice_tornado','plant_lotus','plant_roots','plant_whip','plant_poison','shadow_claw','shadow_curse','shadow_stream','shadow_eclipse']);
 FXN.forEach(n=>{if(FX3.has(n))[1,2,3].forEach(f=>ld(`fx/${n}_${f}.webp`));else ld(`fx/${n}.webp`);});
 const who=u=>(u.side==='me'?'Tu ':'')+u.name+(u.side==='foe'?' rival':'');
 // c = criatura del jugador o rival generado {l,s,v,eq}
@@ -447,7 +447,7 @@ function sprite(src,css){const i=document.createElement('img');i.className='spr'
   const f=n=>'fx/'+src+'_'+n+'.webp';i.src=f(1);i.classList.add('fx3');scr.appendChild(i);let ph=1;
   setTimeout(()=>{if(ph===1){ph=2;i.src=f(2);}},130/speed);
   const late=()=>i.getAnimations().some(x=>{const k=x.effect&&x.effect.getKeyframes(),t=x.effect&&x.effect.getComputedTiming();if(!k||!k.length||String(k[k.length-1].opacity)!=='0'||t.progress==null)return false;if(k.length===2&&String(k[0].opacity)==='1')return true;return (t.currentIteration||0)+t.progress>.7*(t.iterations||1);});
-  const watch=()=>{if(!i.isConnected||ph===3)return;if(ph===2&&(parseFloat(getComputedStyle(i).opacity)<.5||late())){ph=3;i.src=f(3);return;}requestAnimationFrame(watch);};requestAnimationFrame(watch);
+  let seen=0;const watch=()=>{if(!i.isConnected||ph===3)return;const o=parseFloat(getComputedStyle(i).opacity);if(o>seen)seen=o;if(ph===2&&((seen>.8&&o<.5)||late())){ph=3;i.src=f(3);return;}requestAnimationFrame(watch);};requestAnimationFrame(watch);
   const rm=i.remove.bind(i);i.remove=()=>{if(ph<3&&i.isConnected){const g=i.cloneNode();g.remove=Element.prototype.remove;g.style.cssText=i.style.cssText;g.style.transform=getComputedStyle(i).transform;g.style.opacity=1;g.src=f(3);scr.appendChild(g);
       g.animate([{opacity:1},{opacity:0,scale:'1.12'}],{duration:420/speed,easing:'ease-out',fill:'forwards'}).onfinish=()=>g.remove();}ph=3;rm();};
   return i;}
@@ -490,7 +490,7 @@ async function ultFx(a,j,foes,allies){
     await wait(400);fl.forEach(f=>f.animate([{opacity:1},{opacity:0,transform:'translateY(-50%) scale(1.3)'}],{duration:400/speed,fill:'forwards'}).onfinish=()=>f.remove());}
   else if(k==='plant'&&j===3){tint('#1a3a00b0',2400);shakeScr(5);
     ts.forEach((T,i)=>{const rw=W*.34,r=sprite('plant_roots',`width:${rw}px;left:${T.x-rw/2}px;top:${T.y+50}px;transform-origin:50% 100%;`);
-      r.animate([{transform:'translateY(-100%) scaleY(0)'},{transform:'translateY(-100%) scaleY(1.15)',offset:.3},{transform:'translateY(-100%) scaleY(1)',offset:.8},{transform:'translateY(-100%) scaleY(0)',opacity:0}],{duration:1400/speed,delay:i*150/speed,easing:'cubic-bezier(.2,1.4,.4,1)'}).onfinish=()=>r.remove();});
+      r.animate([{transform:'translateY(-100%) scaleY(0)',opacity:1},{transform:'translateY(-100%) scaleY(1.15)',opacity:1,offset:.3},{transform:'translateY(-100%) scaleY(1)',opacity:1,offset:.8},{transform:'translateY(-100%) scaleY(0)',opacity:0}],{duration:1400/speed,delay:i*150/speed,easing:'cubic-bezier(.2,1.4,.4,1)'}).onfinish=()=>r.remove();});
     await wait(550);shakeScr(9);
     ts.forEach(T=>{burst('plant',T.x,T.y,20,70);for(let n=0;n<3;n++){const cw=W*.16,c=sprite('plant_poison',`width:${cw}px;left:${T.x-cw/2+(n-1)*24}px;top:${T.y-cw/2}px;`);
       c.animate([{opacity:0,transform:'scale(.3)'},{opacity:.95,transform:'scale(1)',offset:.3},{opacity:0,transform:`translate(${(n-1)*20}px,-50px) scale(1.5)`}],{duration:1200/speed,delay:n*100/speed}).onfinish=()=>c.remove();}});
