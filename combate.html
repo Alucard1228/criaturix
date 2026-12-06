@@ -149,6 +149,8 @@ button:disabled{opacity:.45;cursor:default}
 .cin .lines{position:absolute;inset:-50%;background:repeating-linear-gradient(90deg,#fff0 0 30px,#ffffff55 30px 34px,#fff0 34px 70px);animation:lines .25s linear infinite}
 @keyframes lines{to{transform:translateX(-70px)}}
 .cin .hero{position:absolute;left:8%;right:8%;top:20%;height:46%;width:84%;object-fit:contain;z-index:2;filter:brightness(0);transform:translateX(-130%)}
+.pcin .aura{position:absolute;left:50%;top:43%;width:120vmin;height:120vmin;border-radius:50%;background:radial-gradient(circle,var(--c) 0%,#0000 62%);opacity:0;z-index:1;transform:translate(-50%,-50%) scale(0)}
+.pcin .hero{filter:brightness(0);left:12%;right:12%;width:76%}.pcin .band{opacity:.5}
 .cin .ttl{position:absolute;left:4%;right:4%;top:66%;z-index:4;text-align:center;opacity:0}
 .cin .kd{display:block;font:700 14px Fredoka,sans-serif;letter-spacing:3px;color:#fff;text-shadow:0 0 8px #000,0 0 3px #000}
 .cin .nm{font-size:30px}
@@ -415,7 +417,39 @@ function cinema(a,j){
     v.playbackRate=Math.min(speed,4);const p=v.play();if(p&&p.catch)p.catch(()=>fin(false));draw();
   });}
 async function cineHit(a,ts){const k=a.k,col=COL[k];SFX.play('boom');shakeScr(12);flash(col);ts.forEach((T,i)=>{burst(k,T.x,T.y,30,90);setTimeout(()=>burst(k,T.x,T.y,16,60,true),120);});await wait(350);}
+// ---------- míticos con poses dibujadas: guardia → carga → ataque (pose/<elemento>3_p1..p4) ----------
+const POSES={17:'pose/light3'};
+Object.values(POSES).forEach(p=>[1,2,3,4].forEach(n=>ld(`${p}_p${n}.webp`)));
+async function poseCut(a,j,P){
+  const s=CORE.skill(a,j),c=document.createElement('div'),me=a.side==='me',col=COL[a.k],fx=me?1:-1,D=v=>v/speed;c.className='cin pcin';
+  c.innerHTML=`<div class="dim"></div><div class="aura" style="--c:${col}"></div><div class="lb t"></div><div class="lb b"></div><div class="band" style="--c:${col}"><div class="lines"></div></div>
+  <img class="hero" src="${P}_p1.webp" alt=""><div class="ttl"><span class="kd">${j===3?'¡TÉCNICA SECRETA!':'DEFINITIVA'}</span><span class="gt nm"></span></div>`;
+  scr.appendChild(c);gt(c.querySelector('.nm'),s.n);const hero=c.querySelector('.hero'),aura=c.querySelector('.aura');
+  c.querySelector('.dim').animate([{opacity:0},{opacity:1}],{duration:D(250),fill:'forwards'});
+  c.querySelector('.t').animate([{transform:'translateY(-100%)'},{transform:'none'}],{duration:D(250),fill:'forwards'});
+  c.querySelector('.b').animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:D(250),fill:'forwards'});
+  await wait(150);
+  c.querySelector('.band').animate([{transform:`rotate(-12deg) translateX(${me?-120:120}%)`},{transform:'rotate(-12deg) translateX(0)'}],{duration:D(280),easing:'cubic-bezier(.2,.9,.3,1)',fill:'forwards'});
+  // 1 · guardia: entra de lado, de silueta a color
+  hero.animate([{transform:`translateX(${me?-130:130}%) scale(${fx*1.3},1.3)`,filter:'brightness(0)'},{transform:`translateX(0) scale(${fx},1)`,filter:'brightness(1)'}],{duration:D(420),easing:'cubic-bezier(.2,.9,.3,1)',fill:'forwards'});
+  c.querySelector('.ttl').animate([{opacity:0,transform:'scale(2.2)'},{opacity:1,transform:'scale(1)'}],{duration:D(300),delay:D(380),easing:'cubic-bezier(.3,1.6,.5,1)',fill:'forwards'});
+  await wait(800);
+  // 2 · carga: destello, pose nueva, aura que crece y chispas que suben
+  flash(col+'aa');hero.src=`${P}_p2.webp`;SFX.play(a.k);
+  hero.animate([{transform:`scale(${fx},1)`,filter:'brightness(1)'},{transform:`scale(${fx*1.07},1.07) translateY(-2%)`,filter:`brightness(1.35) drop-shadow(0 0 24px ${col})`}],{duration:D(600),easing:'ease-out',fill:'forwards'});
+  aura.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.2)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1.25)'}],{duration:D(600),easing:'ease-out',fill:'forwards'});
+  const hr=rel(hero);for(let n=0;n<3;n++)setTimeout(()=>burst(a.k,hr.left+hr.width/2,hr.top+hr.height*.7,14,hr.width*.35,true),D(n*180));
+  shakeScr(3);await wait(700);
+  // 3 · ataque: destello blanco, pose de ataque que se lanza hacia delante
+  flash('#fff');hero.src=`${P}_p3.webp`;SFX.play('boom');shakeScr(10);
+  hero.animate([{transform:`scale(${fx*1.07},1.07)`,filter:`brightness(1.6) drop-shadow(0 0 30px ${col})`},{transform:`translateX(${fx*9}%) scale(${fx*1.1},1.1)`,filter:`brightness(1.1) drop-shadow(0 0 18px ${col})`}],{duration:D(320),easing:'cubic-bezier(.2,.9,.3,1)',fill:'forwards'});
+  aura.animate([{opacity:.9,transform:'translate(-50%,-50%) scale(1.25)'},{opacity:0,transform:'translate(-50%,-50%) scale(2.2)'}],{duration:D(450),fill:'forwards'});
+  setTimeout(()=>{const r=rel(hero);burst(a.k,r.left+r.width*(me?.85:.15),r.top+r.height*.45,30,90);},D(160));
+  await wait(560);
+  await c.animate([{opacity:1},{opacity:0}],{duration:D(240),fill:'forwards'}).finished;c.remove();
+}
 async function cutin(a,j){
+  const P=a.s===2&&!a.boss?POSES[a.l]:null;if(P)return poseCut(a,j,P);
   const s=CORE.skill(a,j),c=document.createElement('div'),me=a.side==='me',col=COL[a.k];c.className='cin';
   c.innerHTML=`<div class="dim"></div><div class="lb t"></div><div class="lb b"></div><div class="band" style="--c:${col}"><div class="lines"></div></div>
   <img class="hero${me?' me':''}" src="${a.img}" alt=""><div class="ttl"><span class="kd">${j===3?'¡TÉCNICA SECRETA!':'DEFINITIVA'}</span><span class="gt nm"></span></div>`;
@@ -457,7 +491,7 @@ function rock(src,T,delay,w,spin){return new Promise(res=>setTimeout(()=>{const 
   const an=m.animate([{transform:`translate(0,0) rotate(${ang}deg)`},{transform:`translate(${dx}px,${dy}px) rotate(${ang+(spin?540:0)}deg)`}],{duration:560/speed,easing:'cubic-bezier(.5,0,1,1)'});
   an.onfinish=()=>{m.remove();burst('fire',T.x,T.y,18,60);res();};},delay/speed));}
 // para probar los efectos desde fuera (no cambia nada del combate)
-window.__fx={ultFx:(...x)=>ultFx(...x),oneFx:(...x)=>oneFx(...x),strike:(...x)=>strike(...x),get units(){return units}};
+window.__fx={ultFx:(...x)=>ultFx(...x),cutin:(...x)=>cutin(...x),oneFx:(...x)=>oneFx(...x),strike:(...x)=>strike(...x),get units(){return units}};
 async function ultFx(a,j,foes,allies){
   const k=a.k,me=a.side==='me',W=scr.clientWidth,H=scr.clientHeight,ts=foes.map(ctr);
   if(k==='fire'&&j===2){tint('#ff3a0040',1800);const vw=W*.5,v=sprite('fire_volcano',`width:${vw}px;left:${me?W*.02:W*.48}px;bottom:16%;transform-origin:50% 100%;`);
