@@ -290,7 +290,7 @@ const FXN=['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','w
 const pre=[];const ld=s=>{const i=new Image();i.src=s;pre.push(i);};
 for(const k in EL){for(let s=1;s<=4;s++)ld(`skills/${k}${s}.webp`);ld(`ghost/${k}.webp`);ld(`icons/${k}.webp`);}
 // técnicas con 3 fases (aparece · golpe · se deshace): fx/<nombre>_1, _2 y _3
-const FX3=new Set(['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws','elec_claw','elec_bolt','elec_storm','light_star','light_halo','light_sun']);
+const FX3=new Set(['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws','elec_claw','elec_bolt','elec_storm','light_star','light_halo','light_sun','earth_rocks','earth_wall','earth_crack','earth_fist','ice_jaws','ice_shard','ice_tornado']);
 FXN.forEach(n=>{if(FX3.has(n))[1,2,3].forEach(f=>ld(`fx/${n}_${f}.webp`));else ld(`fx/${n}.webp`);});
 const who=u=>(u.side==='me'?'Tu ':'')+u.name+(u.side==='foe'?' rival':'');
 // c = criatura del jugador o rival generado {l,s,v,eq}
@@ -378,8 +378,8 @@ function strike(a,t){const c=ctr(t),k=a.k,W=scr.clientWidth,me=a.side==='me';
     s.animate([{transform:'scale(.2) rotate(-30deg)',opacity:0},{transform:'scale(1.15) rotate(0)',opacity:1,offset:.35},{transform:'scale(1.3) rotate(15deg)',opacity:0}],{duration:480/speed,easing:'ease-out'}).onfinish=()=>s.remove();}
   else if(k==='water'){const w=W*.34,s=sprite('water_jaws',`width:${w}px;left:${c.x-w/2}px;top:${c.y-w*.5}px;`);
     s.animate([{transform:`scale(${me?.7:-.7},.7)`,opacity:0},{transform:`scale(${me?1.05:-1.05},1.05)`,opacity:1,offset:.3},{transform:`scale(${me?1:-1},1)`,opacity:1,offset:.7},{transform:`scale(${me?1:-1},1)`,opacity:0}],{duration:520/speed}).onfinish=()=>s.remove();}
-  else if(k==='ice'){const w=W*.3,s=sprite('ice_jaws',`width:${w}px;left:${c.x-w/2}px;top:${c.y-w*.55}px;`);
-    s.animate([{transform:'scale(1.3,1.5)',opacity:0},{transform:'scale(1.1,1.3)',opacity:1,offset:.3},{transform:'scale(1,.55)',opacity:1,offset:.55},{transform:'scale(1,.6)',opacity:0}],{duration:480/speed}).onfinish=()=>s.remove();}
+  else if(k==='ice'){const w=W*.34,s=sprite('ice_jaws',`width:${w}px;left:${c.x-w/2}px;top:${c.y-w*.4}px;`);
+    s.animate([{transform:`scale(${me?.7:-.7},.7)`,opacity:0},{transform:`scale(${me?1.05:-1.05},1.05)`,opacity:1,offset:.3},{transform:`scale(${me?1:-1},1)`,opacity:1,offset:.7},{transform:`scale(${me?1:-1},1)`,opacity:0}],{duration:520/speed}).onfinish=()=>s.remove();}
   else{const w=W*.28,s=sprite('plant_whip',`width:${w}px;left:${c.x-w/2}px;top:${c.y-w*.6}px;transform-origin:50% 100%;`);
     s.animate([{transform:`rotate(${me?-70:70}deg) scale(.6)`,opacity:0},{transform:'rotate(0) scale(1)',opacity:1,offset:.45},{transform:`rotate(${me?20:-20}deg) scale(1.05)`,opacity:0}],{duration:450/speed,easing:'ease-out'}).onfinish=()=>s.remove();}
   burst(k,c.x,c.y,12,40);}
@@ -457,7 +457,7 @@ function rock(src,T,delay,w,spin){return new Promise(res=>setTimeout(()=>{const 
   const an=m.animate([{transform:`translate(0,0) rotate(${ang}deg)`},{transform:`translate(${dx}px,${dy}px) rotate(${ang+(spin?540:0)}deg)`}],{duration:560/speed,easing:'cubic-bezier(.5,0,1,1)'});
   an.onfinish=()=>{m.remove();burst('fire',T.x,T.y,18,60);res();};},delay/speed));}
 // para probar los efectos desde fuera (no cambia nada del combate)
-window.__fx={ultFx:(...x)=>ultFx(...x),strike:(...x)=>strike(...x),get units(){return units}};
+window.__fx={ultFx:(...x)=>ultFx(...x),oneFx:(...x)=>oneFx(...x),strike:(...x)=>strike(...x),get units(){return units}};
 async function ultFx(a,j,foes,allies){
   const k=a.k,me=a.side==='me',W=scr.clientWidth,H=scr.clientHeight,ts=foes.map(ctr);
   if(k==='fire'&&j===2){tint('#ff3a0040',1800);const vw=W*.5,v=sprite('fire_volcano',`width:${vw}px;left:${me?W*.02:W*.48}px;bottom:16%;transform-origin:50% 100%;`);
@@ -510,13 +510,13 @@ async function ultFx(a,j,foes,allies){
     await wait(900);}
   else if(k==='earth'&&j===3){tint('#2a1400b0',2600);shakeScr(8);
     ts.forEach((T,i)=>{const fw=W*.28,f=sprite('earth_fist',`width:${fw}px;left:${T.x-fw/2}px;top:${T.y+60}px;transform-origin:50% 100%;`);
-      f.animate([{transform:'translateY(-100%) scaleY(0)'},{transform:'translateY(-100%) scaleY(1.15)',offset:.3},{transform:'translateY(-100%) scaleY(1)',offset:.8},{transform:'translateY(-100%) scaleY(0)',opacity:0}],{duration:1300/speed,delay:i*160/speed,easing:'cubic-bezier(.2,1.4,.4,1)'}).onfinish=()=>f.remove();
+      f.animate([{transform:'translateY(-100%) scaleY(0)',opacity:1},{transform:'translateY(-100%) scaleY(1.15)',opacity:1,offset:.3},{transform:'translateY(-100%) scaleY(1)',opacity:1,offset:.8},{transform:'translateY(-100%) scaleY(0)',opacity:0}],{duration:1300/speed,delay:i*160/speed,easing:'cubic-bezier(.2,1.4,.4,1)'}).onfinish=()=>f.remove();
       setTimeout(()=>{burst('earth',T.x,T.y,26,90,true);shakeScr(10);},(i*160+400)/speed);});
     await wait(1300);allies.map(ctr).forEach(A=>{const ww=W*.24,w=sprite('earth_wall',`width:${ww}px;left:${A.x-ww/2+(me?40:-40)}px;top:${A.y}px;`);
       w.animate([{transform:'translateY(40%) scaleY(0)',opacity:0},{transform:'none',opacity:1,offset:.4},{opacity:0}],{duration:900/speed}).onfinish=()=>w.remove();});
     await wait(500);}
   else if(k==='ice'&&j===2){tint('#a0e0ff40',1600);const tw=W*.32,c=ts.reduce((m,T)=>m+T.y,0)/ts.length,t=sprite('ice_tornado',`width:${tw}px;left:${me?-tw:W}px;top:${c-tw*.7}px;`);
-    t.animate([{transform:'translateX(0)'},{transform:`translateX(${me?W+tw:-(W+tw)}px)`}],{duration:1300/speed,easing:'ease-in-out'}).onfinish=()=>t.remove();
+    const tx=ts.reduce((m,T)=>m+T.x,0)/ts.length-tw/2-(me?-tw:W);t.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${tx}px)`,opacity:1,offset:.55},{transform:`translateX(${tx}px) rotate(${me?6:-6}deg)`,opacity:1,offset:.78},{transform:`translateX(${tx}px)`,opacity:0}],{duration:1500/speed,easing:'ease-in-out'}).onfinish=()=>t.remove();
     for(let n=0;n<26;n++)setTimeout(()=>{const x=Math.random()*W,p=part('ice',x,-10,6+Math.random()*8);p.animate([{transform:'none'},{transform:`translate(${me?80:-80}px,${H*.8}px) rotate(400deg)`,opacity:.2}],{duration:1400/speed}).onfinish=()=>p.remove();},n*45/speed);
     await wait(700);ts.forEach(T=>burst('ice',T.x,T.y,18,60));await wait(500);}
   else if(k==='ice'&&j===3){tint('#002a50c0',2400);for(let n=0;n<40;n++)setTimeout(()=>{const x=Math.random()*W,p=part('ice',x,-10,5+Math.random()*9);p.animate([{transform:'none'},{transform:`translate(${(Math.random()-.5)*60}px,${H}px) rotate(300deg)`}],{duration:1500/speed}).onfinish=()=>p.remove();},n*35/speed);
@@ -553,7 +553,7 @@ async function oneFx(a,j,t){const k=a.k,W=scr.clientWidth,T=ctr(t),A=ctr(a);
   if(k==='elec'&&j===1){lunge(a);await wait(150);const bw=W*.2,b=sprite('elec_bolt',`width:${bw}px;left:${T.x-bw/2}px;top:${T.y}px;transform-origin:50% 100%;`);
     zap({x:T.x,y:0},T,'#fff');b.animate([{transform:'translateY(-100%) scaleY(0)',opacity:1},{transform:'translateY(-100%) scaleY(1)',opacity:1,offset:.35},{transform:'translateY(-100%)',opacity:0}],{duration:550/speed}).onfinish=()=>b.remove();
     flash('#fff6a066');shakeScr(4);burst('elec',T.x,T.y,18,60);await wait(250);}
-  else if(k==='ice'&&j===1){lunge(a);await wait(120);const w=W*.22,ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI+180,s=sprite('ice_shard',`width:${w}px;left:${A.x-w/2}px;top:${A.y-w/4}px;`);
+  else if(k==='ice'&&j===1){lunge(a);await wait(120);const w=W*.26,ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI,s=sprite('ice_shard',`width:${w}px;left:${A.x-w/2}px;top:${A.y-w/4}px;`);
     await s.animate([{transform:`rotate(${ang}deg) scale(.5)`},{transform:`translate(${T.x-A.x}px,${T.y-A.y}px) rotate(${ang}deg) scale(1)`}],{duration:420/speed,easing:'ease-in'}).finished;s.remove();burst('ice',T.x,T.y,18,55);}
   else if(k==='light'&&j===1){lunge(a);await wait(150);beam(T,W*.2,800);await wait(350);burst('light',T.x,T.y,20,60);flash('#fffbe055');}
   else if(k==='shadow'&&j===1){lunge(a);const w=W*.3,c=sprite('shadow_curse',`width:${w}px;left:${T.x-w/2}px;top:${T.y-w/2}px;`);
