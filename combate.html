@@ -290,7 +290,7 @@ const FXN=['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','w
 const pre=[];const ld=s=>{const i=new Image();i.src=s;pre.push(i);};
 for(const k in EL){for(let s=1;s<=4;s++)ld(`skills/${k}${s}.webp`);ld(`ghost/${k}.webp`);ld(`icons/${k}.webp`);}
 // técnicas con 3 fases (aparece · golpe · se deshace): fx/<nombre>_1, _2 y _3
-const FX3=new Set(['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws']);
+const FX3=new Set(['fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws','elec_claw','elec_bolt','elec_storm','light_star','light_halo','light_sun']);
 FXN.forEach(n=>{if(FX3.has(n))[1,2,3].forEach(f=>ld(`fx/${n}_${f}.webp`));else ld(`fx/${n}.webp`);});
 const who=u=>(u.side==='me'?'Tu ':'')+u.name+(u.side==='foe'?' rival':'');
 // c = criatura del jugador o rival generado {l,s,v,eq}
@@ -446,7 +446,7 @@ function sprite(src,css){const i=document.createElement('img');i.className='spr'
   // fase 1 al salir, fase 2 enseguida; la 3 cuando empieza a desvanecerse o, si se quita de golpe, se queda un momento donde estaba
   const f=n=>'fx/'+src+'_'+n+'.webp';i.src=f(1);i.classList.add('fx3');scr.appendChild(i);let ph=1;
   setTimeout(()=>{if(ph===1){ph=2;i.src=f(2);}},130/speed);
-  const late=()=>i.getAnimations().some(x=>{const k=x.effect&&x.effect.getKeyframes(),t=x.effect&&x.effect.getComputedTiming();return k&&k.length&&String(k[k.length-1].opacity)==='0'&&t.progress!=null&&(t.currentIteration||0)+t.progress>.7*(t.iterations||1);});
+  const late=()=>i.getAnimations().some(x=>{const k=x.effect&&x.effect.getKeyframes(),t=x.effect&&x.effect.getComputedTiming();if(!k||!k.length||String(k[k.length-1].opacity)!=='0'||t.progress==null)return false;if(k.length===2&&String(k[0].opacity)==='1')return true;return (t.currentIteration||0)+t.progress>.7*(t.iterations||1);});
   const watch=()=>{if(!i.isConnected||ph===3)return;if(ph===2&&(parseFloat(getComputedStyle(i).opacity)<.5||late())){ph=3;i.src=f(3);return;}requestAnimationFrame(watch);};requestAnimationFrame(watch);
   const rm=i.remove.bind(i);i.remove=()=>{if(ph<3&&i.isConnected){const g=i.cloneNode();g.remove=Element.prototype.remove;g.style.cssText=i.style.cssText;g.style.transform=getComputedStyle(i).transform;g.style.opacity=1;g.src=f(3);scr.appendChild(g);
       g.animate([{opacity:1},{opacity:0,scale:'1.12'}],{duration:420/speed,easing:'ease-out',fill:'forwards'}).onfinish=()=>g.remove();}ph=3;rm();};
@@ -502,7 +502,7 @@ async function ultFx(a,j,foes,allies){
     await wait(650);for(const T of ts){const bw=W*.2,b=sprite('elec_bolt',`width:${bw}px;left:${T.x-bw/2}px;top:${T.y}px;transform-origin:50% 100%;`);
       b.animate([{transform:'translateY(-100%) scaleY(0)'},{transform:'translateY(-100%) scaleY(1.1)',offset:.3},{transform:'translateY(-100%) scaleY(1)',opacity:1,offset:.7},{transform:'translateY(-100%)',opacity:0}],{duration:600/speed}).onfinish=()=>b.remove();
       zap({x:T.x+(Math.random()-.5)*60,y:H*.12},T,'#fff');flash('#ffffff66');burst('elec',T.x,T.y,24,70);shakeScr(6);await wait(220);}
-    await wait(300);cl.animate([{opacity:1},{opacity:0}],{duration:300/speed,fill:'forwards'}).onfinish=()=>cl.remove();}
+    await wait(300);cl.animate([{opacity:1},{opacity:0}],{duration:520/speed,fill:'forwards'}).onfinish=()=>cl.remove();}
   else if(k==='earth'&&j===2){tint('#3a200040',1600);shakeScr(10);
     ts.forEach((T,i)=>{const cw=W*.36,c=sprite('earth_crack',`width:${cw}px;left:${T.x-cw/2}px;top:${T.y-cw*.35}px;`);
       c.animate([{transform:'scale(0,.3)',opacity:0},{transform:'scale(1)',opacity:1,offset:.3},{transform:'scale(1.05)',opacity:1,offset:.8},{opacity:0}],{duration:1100/speed,delay:i*120/speed}).onfinish=()=>c.remove();
@@ -530,7 +530,7 @@ async function ultFx(a,j,foes,allies){
     sn.animate([{transform:'translateY(60%) scale(.3)',opacity:0},{transform:'none',opacity:1}],{duration:800/speed,easing:'cubic-bezier(.3,1.3,.5,1)',fill:'forwards'});
     sn.animate([{rotate:'0deg'},{rotate:'20deg'}],{duration:2400/speed});
     await wait(850);ts.forEach((T,i)=>{beam(T,W*.2,900,i*150);setTimeout(()=>burst('light',T.x,T.y,22,70),(i*150+300)/speed);});
-    await wait(1100);flash('#fffbe0');sn.animate([{opacity:1},{opacity:0}],{duration:400/speed,fill:'forwards'}).onfinish=()=>sn.remove();}
+    await wait(1100);flash('#fffbe0');sn.animate([{opacity:1},{opacity:0}],{duration:600/speed,fill:'forwards'}).onfinish=()=>sn.remove();}
   else if(k==='shadow'&&j===3){tint('#12002ae0',2800);const ew=W*.55,e=sprite('shadow_eclipse',`width:${ew}px;left:${(W-ew)/2}px;top:4%;`);
     e.animate([{transform:'scale(0) rotate(-90deg)',opacity:0},{transform:'none',opacity:1}],{duration:800/speed,easing:'cubic-bezier(.3,1.3,.5,1)',fill:'forwards'});
     await wait(900);ts.forEach((T,i)=>{burst('shadow',T.x,T.y,22,70);setTimeout(()=>drainFx(T,ctr(a)),i*150/speed);});shakeScr(6);
@@ -551,7 +551,7 @@ function drainFx(T,A){const w=60,s=sprite('shadow_stream',`width:${w}px;left:${T
 // efecto de los poderes a un solo rival (no básicos)
 async function oneFx(a,j,t){const k=a.k,W=scr.clientWidth,T=ctr(t),A=ctr(a);
   if(k==='elec'&&j===1){lunge(a);await wait(150);const bw=W*.2,b=sprite('elec_bolt',`width:${bw}px;left:${T.x-bw/2}px;top:${T.y}px;transform-origin:50% 100%;`);
-    zap({x:T.x,y:0},T,'#fff');b.animate([{transform:'translateY(-100%) scaleY(0)'},{transform:'translateY(-100%) scaleY(1)',offset:.35},{transform:'translateY(-100%)',opacity:0}],{duration:550/speed}).onfinish=()=>b.remove();
+    zap({x:T.x,y:0},T,'#fff');b.animate([{transform:'translateY(-100%) scaleY(0)',opacity:1},{transform:'translateY(-100%) scaleY(1)',opacity:1,offset:.35},{transform:'translateY(-100%)',opacity:0}],{duration:550/speed}).onfinish=()=>b.remove();
     flash('#fff6a066');shakeScr(4);burst('elec',T.x,T.y,18,60);await wait(250);}
   else if(k==='ice'&&j===1){lunge(a);await wait(120);const w=W*.22,ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI+180,s=sprite('ice_shard',`width:${w}px;left:${A.x-w/2}px;top:${A.y-w/4}px;`);
     await s.animate([{transform:`rotate(${ang}deg) scale(.5)`},{transform:`translate(${T.x-A.x}px,${T.y-A.y}px) rotate(${ang}deg) scale(1)`}],{duration:420/speed,easing:'ease-in'}).finished;s.remove();burst('ice',T.x,T.y,18,55);}
