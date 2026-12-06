@@ -152,7 +152,12 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .bpC.pr{background:linear-gradient(#3a2a10,#2a1a08);border-color:#8a6a20}
 .bpC.can{border-color:var(--gold);box-shadow:0 0 10px #ffc94a77;color:#fff;cursor:pointer}
 .bpC.got{opacity:.45}.bpC .ic{font-size:20px;line-height:1}.bpC img{width:30px;height:30px;object-fit:contain}
-.stH{margin:14px 0 6px;font-size:14px;opacity:.85}.stG{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stBot{margin-top:10px;padding:10px;border:2px dashed var(--line);border-radius:12px;text-align:left}.stBot p{margin:4px 0 8px;font-size:13px;opacity:.85}
+.stH{margin:14px 0 6px;font-size:14px;opacity:.85}.stG{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.przT .btn{display:flex;flex-direction:column;line-height:1.1;font-size:15px;padding:6px 8px;white-space:normal;min-width:0}.przT .btn small{font-size:11px;opacity:.8;font-weight:500}
+.przR{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;margin-bottom:6px;border-radius:12px;background:#0004;cursor:pointer}
+.przI{display:grid;gap:1px;min-width:0}.przI>b{overflow-wrap:anywhere}.przI small{font-size:12px;overflow-wrap:anywhere}
+.przF{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.przF em{background:#c02a2a;color:#fff;font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.przA{text-align:right;font-size:15px;line-height:1.1;white-space:nowrap}.przA small{display:block;font-size:11px;opacity:.8}
+.stBot{margin-top:10px;padding:10px;border:2px dashed var(--line);border-radius:12px;text-align:left}.stBot p{margin:4px 0 8px;font-size:13px;opacity:.85}
 .stB{background:rgba(0,0,0,.25);border-radius:10px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}.stB b{font-size:18px}.stB span{font-size:11px;opacity:.85;line-height:1.15}.stB small{font-size:10px;opacity:.65}.stC{display:flex;align-items:flex-end;gap:3px;height:110px;background:rgba(0,0,0,.25);border-radius:10px;padding:16px 6px 4px}.stC div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}.stC i{display:block;width:100%;min-height:2px;background:linear-gradient(#ffd23f,#e0861f);border-radius:3px 3px 0 0}.stC em{position:absolute;top:-14px;font-size:9px;font-style:normal}.stC span{font-size:8px;opacity:.6;margin-top:2px}.stR{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
 .bpBuy{white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:6px 8px;line-height:1.1}.bpBuy span{font-size:15px}.bpBuy small{font-size:14px;opacity:.95}
 .bpHead{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;text-align:center;font-weight:700;font-size:13px;margin-bottom:6px}
@@ -1022,17 +1027,17 @@ function renderStats(){const v=$('vAdm'),d=sts.data,back='<button class="btn alt
 function renderPrizes(){const v=$('vAdm');const cur=CORE.bpId(now()),prev=CORE.bpId(now()-(new Date(now()).getUTCDate()+1)*864e5);if(!prz.szn)prz.szn=prev;
   if(!prz.data||prz.data.szn!==prz.szn){v.innerHTML='<div class="note" style="margin-top:40px">Cargando ganadores…</div>';
     if(!online){v.innerHTML='<div class="card"><p>El panel de premios solo funciona dentro de Telegram.</p><button class="btn alt" data-a="przBack">Volver</button></div>';return;}
-    srv('/api/adm/prizes',{szn:prz.szn}).then(j=>{prz.data=j;prz.sel={};renderPrizes();}).catch(e=>{v.innerHTML=`<div class="card"><p>${esc(e.message)}</p><button class="btn alt" data-a="przBack">Volver</button></div>`;});return;}
+    Promise.all([srv('/api/adm/prizes',{szn:prz.szn}),prz.bote?null:fetch(API+'/api/top').then(r=>r.json()).catch(()=>null)]).then(([j,t])=>{if(j.error)throw new Error(j.error);if(!prz.bote&&t&&t.bote){const m=String(t.bote).match(/[\d]+(?:[.,]\d+)?/);if(m)prz.bote=m[0];}prz.data=j;prz.sel={};renderPrizes();}).catch(e=>{v.innerHTML=`<div class="card"><p>${esc(e.message)}</p><button class="btn alt" data-a="przBack">Volver</button></div>`;});return;}
   const L=przList(),key=x=>x.kind+'|'+x.ref+'|'+x.uid;L.forEach(x=>{if(prz.sel[key(x)]==null)prz.sel[key(x)]=!x.paid&&!x.fl.length&&x.ton>0;});
   const chosen=L.filter(x=>prz.sel[key(x)]&&!x.paid&&x.wal&&x.ton>0),tot=chosen.reduce((m,x)=>m+x.ton,0);
   v.innerHTML=`<div class="card adm gold"><h3>🏆 Premios en TON</h3>
-    <div class="grid2"><button class="btn ${prz.szn===prev?'':'alt'}" data-a="przS" data-s="${prev}">Temporada ${prev}</button><button class="btn ${prz.szn===cur?'':'alt'}" data-a="przS" data-s="${cur}">Actual ${cur} (vista previa)</button></div>
+    <div class="grid2 przT"><button class="btn ${prz.szn===prev?'':'alt'}" data-a="przS" data-s="${prev}">Mes pasado<small>${prev}</small></button><button class="btn ${prz.szn===cur?'':'alt'}" data-a="przS" data-s="${cur}">Este mes<small>${cur} · vista previa</small></button></div>
     <p style="margin-top:8px">Bote total (TON): <input id="przB" inputmode="decimal" value="${esc(prz.bote)}" placeholder="p. ej. 50" style="width:110px;min-height:36px;border-radius:10px;border:2px solid var(--line);background:#1a0d06;color:#fff;padding:0 8px"></p>
     <div class="prob">Reparto: 70 % Liga Leyenda (1.º 30 %, 2.º 20 %, 3.º 12 %, 4.º–10.º el resto), 20 % torneos del mes y 10 % jefes del mes (top 3: 50/30/20). Lo marcado en rojo no se selecciona solo: revísalo antes.</div></div>
-   <div class="card adm">${L.length?L.map(x=>`<label class="trow" style="grid-template-columns:auto 1fr auto;cursor:pointer;opacity:${x.paid?.5:1}">
+   <div class="card adm">${L.length?L.map(x=>`<label class="przR" style="opacity:${x.paid?.5:1}">
        <input type="checkbox" data-k="${esc(key(x))}" ${prz.sel[key(x)]?'checked':''} ${x.paid||!x.wal?'disabled':''}>
-       <span><b>${esc(x.name)}</b> · <small>${esc(x.label)} · ${x.score}</small><br><small class="mut">${x.wal?esc(shortW(x.wal)):'—'}</small>${x.fl.map(f=>` <em style="background:#c02a2a;color:#fff;font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px">${f}</em>`).join('')}</span>
-       <b>${x.paid?'✓ Pagado':x.ton.toFixed(2)+' TON'}</b></label>`).join(''):'<div class="note">Aún no hay ganadores en esta temporada.</div>'}</div>
+       <span class="przI"><b>${esc(x.name)}</b><small>${esc(x.label)} · ${Number(x.score).toLocaleString('es')}</small><small class="mut">${x.wal?esc(shortW(x.wal)):'Sin cartera conectada'}</small>${x.fl.length?`<span class="przF">${x.fl.map(f=>`<em>${f}</em>`).join('')}</span>`:''}</span>
+       <b class="przA">${x.paid?'✓ Pagado':x.ton.toFixed(2)+'<small>TON</small>'}</b></label>`).join(''):'<div class="note">Aún no hay ganadores en esta temporada.</div>'}</div>
    <div class="card adm"><p>Seleccionados: <b>${chosen.length}</b> · Total: <b>${tot.toFixed(2)} TON</b></p>
     <button class="btn" style="width:100%" data-a="przPay" ${chosen.length&&!prz.busy?'':'disabled'}>${prz.busy?'Pagando…':'💠 Pagar desde mi cartera'}</button>
     <div class="prob">Se abre tu cartera (la conectada en tu Perfil) para aprobar los envíos, de 4 en 4. Cada ganador recibe un aviso del bot.</div>
