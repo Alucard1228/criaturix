@@ -157,6 +157,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .przI{display:grid;gap:1px;min-width:0}.przI>b{overflow-wrap:anywhere}.przI small{font-size:12px;overflow-wrap:anywhere}
 .przF{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.przF em{background:#c02a2a;color:#fff;font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .przA{text-align:right;font-size:15px;line-height:1.1;white-space:nowrap}.przA small{display:block;font-size:11px;opacity:.8}
+.askB{width:min(330px,92%);background:linear-gradient(#3a2414,#22140c);border:3px solid var(--gold);border-radius:18px;padding:18px 14px 14px;box-shadow:0 10px 30px #000c}.askB p{font-size:17px;line-height:1.35;margin:0 0 14px;color:#fff}.btn.danger{background:linear-gradient(#ff7a6a,#c0302a);color:#fff;border-color:#7a1a14}
 .stBot{margin-top:10px;padding:10px;border:2px dashed var(--line);border-radius:12px;text-align:left}.stBot p{margin:4px 0 8px;font-size:13px;opacity:.85}
 .stB{background:rgba(0,0,0,.25);border-radius:10px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}.stB b{font-size:18px}.stB span{font-size:11px;opacity:.85;line-height:1.15}.stB small{font-size:10px;opacity:.65}.stC{display:flex;align-items:flex-end;gap:3px;height:110px;background:rgba(0,0,0,.25);border-radius:10px;padding:16px 6px 4px}.stC div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}.stC i{display:block;width:100%;min-height:2px;background:linear-gradient(#ffd23f,#e0861f);border-radius:3px 3px 0 0}.stC em{position:absolute;top:-14px;font-size:9px;font-style:normal}.stC span{font-size:8px;opacity:.6;margin-top:2px}.stR{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
 .bpBuy{white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:6px 8px;line-height:1.1}.bpBuy span{font-size:15px}.bpBuy small{font-size:14px;opacity:.95}
@@ -378,6 +379,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
   </nav>
   <div class="ov" id="ovStart" hidden></div>
   <div class="ov reveal" id="ovReveal" hidden></div>
+  <div class="ov" id="ovAsk" hidden style="z-index:58"><div class="askB"><p id="askM"></p><div class="grid2"><button class="btn alt" id="askNo">Cancelar</button><button class="btn" id="askOk">Aceptar</button></div></div></div>
   <div class="ov" id="ovPin" hidden><span class="gt" id="pinT" style="font-size:30px"></span><input id="pinI" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="font:600 22px Fredoka,sans-serif;text-align:center;width:160px;padding:8px;border-radius:12px;border:2px solid var(--gold);background:#1a0d06;color:#fff"><div class="grid2" style="width:240px"><button class="btn alt" id="pinX">Cancelar</button><button class="btn" id="pinOk">Entrar</button></div></div>
 </div>
 <script>
@@ -543,7 +545,9 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':`💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}`}</em>`}</button>`;}).join('')}</div>
    <div class="note">Tu arena se ve en todos tus combates.</div></div>`;
   gt($('pfN'),S.name||'Tú');}
-const ask=(m,fn)=>{if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)fn();});else if(confirm(m))fn();};
+// confirmación dentro del juego (la ventanita de Telegram falla en algunas versiones y entonces no pasaba nada)
+const ask=(m,fn,o)=>{o=o||{};const w=$('ovAsk');$('askM').textContent=m;const k=$('askOk');k.textContent=o.ok||'Aceptar';k.classList.toggle('danger',!!o.danger);w.hidden=false;
+  $('askNo').onclick=()=>{w.hidden=true;};k.onclick=()=>{w.hidden=true;try{fn();}catch(e){toast(e.message);}};};
 // ---------- TON Connect: cartera para recibir premios ----------
 let tonUi=null,tonLoad=null;
 function tonConnect(){if(tonUi)return Promise.resolve(tonUi);if(tonLoad)return tonLoad;
@@ -1066,7 +1070,7 @@ $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(a==='bots'){const k=Math.max(0,Math.min(80,parseInt($('admBots').value)||0));srv('/api/adm/bots',{n:k}).then(j=>{if(j.error)throw new Error(j.error);rkData=null;sts.data=null;renderStats();toast(k?`${k} bots activos`:'Bots desactivados');}).catch(er=>toast(er.message));return;}
   if(a==='bote'){if(!online){toast('Solo dentro de Telegram');return;}srv('/api/cfg',{k:'bote',v:$('admBote').value.trim()}).then(()=>{rkData=null;toast('Bote guardado: sale en el Ranking');}).catch(er=>toast(er.message));return;}
   if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
-  if(a==='reset'){const go=()=>{G.act('adm',['reset']).then(()=>{if(!online)store.set(S);setTimeout(()=>location.reload(),300);}).catch(e=>toast(e.message));};const m='¿Borrar toda la partida y empezar de cero?';if(inTG&&tg.showConfirm)tg.showConfirm(m,ok=>{if(ok)go();});else if(confirm(m))go();return;}
+  if(a==='reset'){ask('¿Borrar toda tu partida y empezar de cero? Se pierden criaturas, objetos, gemas y copas.',()=>{toast('Borrando partida…');G.act('adm',['reset']).then(()=>{if(!online)store.set(S);else{try{localStorage.removeItem(KEY);}catch(e){}}setTimeout(()=>location.reload(),400);}).catch(e=>toast('No se pudo borrar: '+e.message));},{ok:'Sí, borrar',danger:1});return;}
   const msg={all:`Tienes las ${LINES.length} criaturas, míticas incluidas`,max:'Todas en forma final, nivel 50',items:'120 objetos añadidos'}[a];
   G.act('adm',[a]).then(()=>{if(msg)toast(msg);renderAdm();hud();}).catch(e=>toast(e.message));});
 $('vAdm').addEventListener('change',e=>{if(e.target.dataset.k){prz.sel[e.target.dataset.k]=e.target.checked;renderPrizes();return;}

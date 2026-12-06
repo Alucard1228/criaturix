@@ -1,8 +1,8 @@
 // Cambia los emojis de recursos por los dibujos del juego, en cualquier texto que aparezca en pantalla.
 (function () {
   var base = (function () { try { return document.currentScript.src.replace(/[^/]*$/, ''); } catch (e) { return ''; } })();
-  var MAP = { '💰': 'coin', '💎': 'gem', '⚡': 'en', '🏆': 'tro', '🧩': 'frag', '🔷': 'cry', '🔮': 'cry', '⏳': 'time', '📜': 'quest' };
-  var RE = /(💰|💎|⚡️?|🏆|🧩|🔷|🔮|⏳|📜)/;
+  var MAP = { '💰': 'coin', '💎': 'gem', '⚡': 'en', '🏆': 'tro', '🧩': 'frag', '🔷': 'cry', '🔮': 'cry', '⏳': 'time', '📜': 'quest', '❄': 'snow' };
+  var RE = /(💰|💎|⚡️?|🏆|🧩|🔷|🔮|⏳|📜|❄️?)/;
   var css = document.createElement('style');
   css.textContent = 'img.ri{height:1.15em;width:auto;vertical-align:-.22em;margin:0 .06em;display:inline-block;filter:drop-shadow(0 1px 1px #0008)}';
   document.head.appendChild(css);
