@@ -418,7 +418,7 @@ function cinema(a,j){
   });}
 async function cineHit(a,ts){const k=a.k,col=COL[k];SFX.play('boom');shakeScr(12);flash(col);ts.forEach((T,i)=>{burst(k,T.x,T.y,30,90);setTimeout(()=>burst(k,T.x,T.y,16,60,true),120);});await wait(350);}
 // ---------- míticos con poses dibujadas: guardia → carga → ataque (pose/<elemento>3_p1..p4) ----------
-const POSES={17:'pose/light3',18:'pose/shadow3',19:'pose/water3'};
+const POSES={17:'pose/light3',18:'pose/shadow3',19:'pose/water3',20:'pose/ice3',21:'pose/elec3'};
 Object.values(POSES).forEach(p=>[1,2,3,4].forEach(n=>ld(`${p}_p${n}.webp`)));
 async function poseCut(a,j,P){
   const s=CORE.skill(a,j),c=document.createElement('div'),me=a.side==='me',col=COL[a.k],fx=me?1:-1,D=v=>v/speed;c.className='cin pcin';
