@@ -158,6 +158,13 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .przF{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.przF em{background:#c02a2a;color:#fff;font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .przA{text-align:right;font-size:15px;line-height:1.1;white-space:nowrap}.przA small{display:block;font-size:11px;opacity:.8}
 .askB{width:min(330px,92%);background:linear-gradient(#3a2414,#22140c);border:3px solid var(--gold);border-radius:18px;padding:18px 14px 14px;box-shadow:0 10px 30px #000c}.askB p{font-size:17px;line-height:1.35;margin:0 0 14px;color:#fff}.btn.danger{background:linear-gradient(#ff7a6a,#c0302a);color:#fff;border-color:#7a1a14}
+.crc .crTop{display:flex;justify-content:center;gap:2px;margin:-4px 0 4px}.crc .crTop img{width:25%;max-width:84px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 4px #000a)}
+.crOdds{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 8px}.crOdds span{border:2px solid var(--rc);border-radius:9px;padding:1px 7px;font-size:12px;color:#fff;background:#0005}.crOdds b{color:var(--rc);margin-right:4px}
+.crc .btn small{display:block;font-size:12px;opacity:.9}.crc .btn{line-height:1.1;padding:6px 8px}
+.crG{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;width:min(360px,94%);max-height:58vh;overflow:auto;margin:8px 0}
+.crT{border:2px solid var(--rc);border-radius:12px;background:#0007;padding:4px;text-align:center;animation:crIn .35s both;box-shadow:0 0 10px color-mix(in srgb,var(--rc) 45%,transparent)}
+.crT img{width:100%;aspect-ratio:1;object-fit:contain}.crT b{display:block;font-size:12px;line-height:1.1}.crT small{display:block;font-size:10.5px;color:var(--rc);line-height:1.1}
+@keyframes crIn{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
 .stBot{margin-top:10px;padding:10px;border:2px dashed var(--line);border-radius:12px;text-align:left}.stBot p{margin:4px 0 8px;font-size:13px;opacity:.85}
 .stB{background:rgba(0,0,0,.25);border-radius:10px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}.stB b{font-size:18px}.stB span{font-size:11px;opacity:.85;line-height:1.15}.stB small{font-size:10px;opacity:.65}.stC{display:flex;align-items:flex-end;gap:3px;height:110px;background:rgba(0,0,0,.25);border-radius:10px;padding:16px 6px 4px}.stC div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}.stC i{display:block;width:100%;min-height:2px;background:linear-gradient(#ffd23f,#e0861f);border-radius:3px 3px 0 0}.stC em{position:absolute;top:-14px;font-size:9px;font-style:normal}.stC span{font-size:8px;opacity:.6;margin-top:2px}.stR{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
 .bpBuy{white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:6px 8px;line-height:1.1}.bpBuy span{font-size:15px}.bpBuy small{font-size:14px;opacity:.95}
@@ -394,7 +401,9 @@ const gt=(e,t)=>{e.innerHTML=`<span class="gs">${esc(t)}</span><span class="gf" 
 const {LINES,EL,BASE,ROLE,SMUL,LMIN,LMAX,RAR,ITEM,IBON,PBON,ANY_I,ANY_P,EN_MAX,EN_MS,LEAGUE}=CORE;
 const COL={fire:'#ff6a2a',water:'#3fa9ff',plant:'#4fcf4a',elec:'#ffd23f',earth:'#c8873a',ice:'#7fdcff',light:'#ffe680',shadow:'#a64dff'};
 const STAGE=['Cría','Adulta','Forma final'],RCOL=['#b9c2cc','#4fe06a','#4a9bff','#c06bff','#ffa22e'];
-const imgOf=(l,s)=>LINES[l].myth?`myth/${LINES[l].e}${s+1}.webp`:`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
+const imgOf=(l,s)=>LINES[l].leg?`leg/${LINES[l].e}${s+1}.webp`:LINES[l].myth?`myth/${LINES[l].e}${s+1}.webp`:`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
+// colores de rareza de criaturas: común · rara · épica · mítica · legendaria
+const CRCOL=['#b9c2cc','#4a9bff','#c06bff','#ffb22e','#ff4f6d'];
 const itemImg=it=>`sets/${it.e}_${it.t}${it.r+1}.webp`;
 const itemName=it=>it.e==='any'?`${ITEM[it.t]} universal`:`${ITEM[it.t]} de ${EL[it.e]}`;
 const rarName=it=>it.e==='any'?'Universal':RAR[it.r];
@@ -595,12 +604,12 @@ $('hProf').onclick=()=>show('vProf');
 
 // ---------- pase de batalla ----------
 function bpIcon(r){if(r.item)return'<img src="sets/light_orb5.webp" alt="">';if(r.av!=null)return`<img src="ui/av${r.av+1}.webp" alt="" style="border-radius:50%">`;if(r.fr!=null)return`<img src="ui/frame${r.fr+1}.webp" alt="">`;
-  if(r.ar!=null)return`<img src="bg/${CORE.ARENAS[r.ar].k}.webp" alt="" style="border-radius:4px;object-fit:cover">`;if(r.myth!=null)return`<img src="${imgOf(r.myth,0)}" alt="">`;if(r.ess)return'<img src="ui/it5.webp" alt="">';
+  if(r.ar!=null)return`<img src="bg/${CORE.ARENAS[r.ar].k}.webp" alt="" style="border-radius:4px;object-fit:cover">`;if(r.myth!=null)return`<img src="${imgOf(r.myth,0)}" alt="">`;if(r.leg!=null)return`<img src="${imgOf(r.leg,0)}" alt="">`;if(r.ess)return'<img src="ui/it5.webp" alt="">';
   return`<span class="ic">${r.gems?'💎':r.coins?'💰':r.frags?'🧩':r.cry?'🔷':r.en?'⚡':r.egg?'🥚':'🎁'}</span>`;}
 function bpClaimable(){const bp=CORE.bpInit(S,now()),L=CORE.bpLevel(bp);let n=0;for(let l=1;l<=L;l++){if(!bp.f.includes(l))n++;if(bp.prem&&!bp.p.includes(l))n++;}return n;}
 function renderPass(){const v=$('vPass'),bp=CORE.bpInit(S,now()),L=CORE.bpLevel(bp),into=bp.xp-L*CORE.BP_XP,max=L>=CORE.BP_LV;
   const pi=PACKS.findIndex(p=>p.k==='pass'),pi10=PACKS.findIndex(p=>p.k==='pass10');
-  const cell=(l,pr)=>{const r=CORE.bpReward(l,pr),got=(pr?bp.p:bp.f).includes(l),can=l<=L&&!got&&(!pr||bp.prem);
+  const cell=(l,pr)=>{const r=CORE.bpReward(l,pr,CORE.bpSeason(now())),got=(pr?bp.p:bp.f).includes(l),can=l<=L&&!got&&(!pr||bp.prem);
     return`<div class="bpC${pr?' pr':''}${can?' can':''}${got?' got':''}" ${can?`data-cl="${l}" data-pr="${pr?1:0}"`:''}>${bpIcon(r)}<span>${esc(r.t)}</span>${got?'<small>✓ Recogido</small>':pr&&!bp.prem?'<small>🔒 Premium</small>':''}</div>`;};
   v.innerHTML=`<div class="bpHero"><img src="bg/pass1.webp" alt=""><div class="tx"><span class="gt" id="bpT"></span><small>Termina en ${fmt(CORE.bpEnd(now())-now())}</small></div></div>
    <div class="card"><div class="bpLv"><b>${L}</b><div style="flex:1"><h3 style="margin:0">Nivel ${L} de ${CORE.BP_LV}</h3>${max?'<div class="note" style="text-align:left">¡Pase completado!</div>':`<div class="bar"><i style="width:${into/CORE.BP_XP*100}%"></i></div><div class="note" style="text-align:left">${into}/${CORE.BP_XP} puntos para el nivel ${L+1}</div>`}</div>
@@ -751,19 +760,30 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
     ${CORE.evOn(now(),S)?`<div class="card deal"><div class="row"><img src="bg/xmas1.webp" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:10px"><div style="flex:1"><h3>🎄 Navidad mágica</h3><p>Regalo diario, copos de nieve y tienda del evento.</p></div></div><button class="btn" style="width:100%" id="shEv">Ir al evento</button></div>`:''}
     ${(()=>{const mi=PACKS.findIndex(p=>p.myth),left=CORE.MYTHS.filter(l=>!S.cr.some(c=>c.l===l));return mi>=0&&left.length?`<div class="card deal"><div class="row"><img src="${imgOf(left[0],2)}" alt=""><div style="flex:1"><h3>Pack mítico</h3><p>Una criatura mítica al azar que aún no tengas (con su definitiva única) y 300 gemas.</p></div></div>
      <button class="btn blue" style="width:100%" data-pack="${mi}">⭐ ${PACKS[mi].s} Stars</button></div>`:''})()}
+    ${(()=>{const di=PACKS.findIndex(p=>p.leg!=null&&p.szn===CORE.bpSeason(now())&&!(S.bought||{})[p.k]);if(di<0)return'';const p=PACKS[di],L=LINES[p.leg];
+      return`<div class="card deal" style="border-color:${CRCOL[4]}"><span class="x2" style="transform:rotate(-4deg);background:${CRCOL[4]}">Solo esta temporada</span><div class="row"><img src="${imgOf(p.leg,2)}" alt=""><div style="flex:1"><h3>${L.n[2]}</h3><p><b style="color:${CRCOL[4]}">Legendaria</b> de edición limitada: empieza como ${L.n[0]}. +20 % de fuerza y técnica secreta «${CORE.MSK[L.e].n}». Incluye ${p.g} gemas.</p></div></div>
+       <button class="btn blue" style="width:100%" data-pack="${di}">⭐ ${p.s} Stars</button></div>`;})()}
     ${stOk&&st>=0?`<div class="card deal"><span class="x2" style="transform:rotate(-4deg)">Solo una vez</span><div class="row"><img src="sets/fire_pet5.webp" alt=""><div style="flex:1"><h3>Pack de inicio</h3><p>300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico de tu elemento.</p></div></div>
      <button class="btn blue" style="width:100%" data-pack="${st}">⭐ ${PACKS[st].s} Stars</button></div>`:''}
     <div class="card"><div class="row"><img src="sets/elec_pet1.webp" alt=""><div style="flex:1"><h3>Ver un anuncio</h3><p>+${CORE.AD_EN} de energía o +30 monedas. Hoy te quedan ${CORE.adsLeft(S,now(),'en')} de energía y ${CORE.adsLeft(S,now(),'coins')} de monedas.</p></div></div>
      <div class="grid2"><button class="btn alt" id="bAdE">⚡ +${CORE.AD_EN} energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>`;}
   else if(shTab==='ge'){
     body=`<div class="card"><h3>Gemas con Telegram Stars</h3><p>La primera compra de cada pack trae el <b>doble de gemas</b>.</p>
-     <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth||p.pass||p.vip?'':packBtn(i)).join('')}</div>
+     <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth||p.leg!=null||p.pass||p.vip?'':packBtn(i)).join('')}</div>
      <button class="btn alt" style="width:100%;margin-top:10px;white-space:normal;line-height:1.2;padding:8px 10px;font-size:15px" id="bFrag">💠 ¿No tienes Stars? Cómpralas con TON</button>
      <div class="prob">Se abre Fragment, la plataforma oficial de Telegram: pagas con tu cartera TON, recibes Stars y vuelves aquí a comprar.</div>
      <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;}
   else if(shTab==='co'){
     const left=CORE.PITY-(S.pity||0),E=S.ess||0;
-    body=`<div class="card deal"><div class="row"><img src="ui/it5.webp" alt=""><div style="flex:1"><h3>Altar mítico</h3><p>Junta ${CORE.ESS_CRAFT} esencias míticas y crea la mítica que quieras. Tienes <b>${E}</b>.</p>
+    const cp=CORE.CR_PITY-(S.cpity||0),szn=CORE.bpSeason(now()),legs=CORE.LEGS.filter(l=>LINES[l].szn===szn),od=CORE.CR_ODDS.slice();if(!legs.length){od[3]+=od[4];od[4]=0;}
+    body=`<div class="card deal crc"><div class="crTop">${[...CORE.EPICS.slice(0,3),...legs.slice(0,1)].map(l=>`<img src="${imgOf(l,2)}" alt="">`).join('')}</div><h3>Cofre de criaturas</h3>
+       <p>${`Puede salir cualquier criatura del juego, también las épicas, que solo salen aquí${legs.length?' y la legendaria de esta temporada':''}.`}</p>
+       <div class="crOdds">${CORE.CR_RAR.map((n,i)=>od[i]?`<span style="--rc:${CRCOL[i]}"><b>${n}</b>${String(od[i]).replace('.',',')} %</span>`:'').join('')}</div>
+       <div class="grid2"><button class="btn" data-crc="1" ${S.gems<CORE.CR_PRICE?'disabled':''}>Abrir 1<small>💎 ${CORE.CR_PRICE}</small></button><button class="btn" data-crc="10" ${S.gems<CORE.CR_PRICE10?'disabled':''}>Abrir 10<small>💎 ${CORE.CR_PRICE10.toLocaleString('es')}</small></button></div>
+       <div class="prob">${`🍀 Garantía: como mucho cada ${CORE.CR_PITY} cofres sale una épica o mejor. ${cp<=1?'¡El próximo es seguro!':`Te faltan ${cp}.`}`}</div>
+       <div class="prob">Rara = una criatura normal que sale ya evolucionada. Si te sale una que ya tienes, recibes fragmentos (común 30, rara 80, épica 150) o esencias (mítica 100, legendaria 200).</div>
+       <button class="btn alt" style="width:100%;margin-top:6px" id="crSee">Ver épicas y legendarias</button></div>
+     <div class="card deal"><div class="row"><img src="ui/it5.webp" alt=""><div style="flex:1"><h3>Altar mítico</h3><p>Junta ${CORE.ESS_CRAFT} esencias míticas y crea la mítica que quieras. Tienes <b>${E}</b>.</p>
        <div class="bar"><i style="width:${Math.min(100,E/CORE.ESS_CRAFT*100)}%"></i></div></div></div>
      <div class="pg">${CORE.MYTHS.map(l=>{const has=S.cr.some(c=>c.l===l);return`<button class="pc2${has?' on':E<CORE.ESS_CRAFT?' lock':''}" data-myth="${l}"><img src="${imgOf(l,0)}" alt="" style="width:52px;height:52px;object-fit:contain"><span>${LINES[l].n[0]}</span><em>${has?'Ya es tuya':EL[LINES[l].e]}</em></button>`;}).join('')}</div>
      <div class="prob">Esencias: 2 en el cofre diario, 3 en el cofre de misiones y 1 de cada 5 victorias (de media).</div></div>`+SHOP.map(x=>`<div class="card"><div class="row"><img src="${x.img()}" alt=""><div style="flex:1"><h3>${x.n}</h3><p>${x.d}</p></div></div>
@@ -779,6 +799,8 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
 $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.busy)return;
   const busy=p=>{b.dataset.busy=1;return p.finally(()=>{delete b.dataset.busy;})};
   if(b.dataset.tab){shTab=b.dataset.tab;renderShop();return;}
+  if(b.dataset.crc){const n=+b.dataset.crc;busy(G.act('crChest',[n])).then(r=>{crShow(r);renderShop();}).catch(e=>toast(e.message));return;}
+  if(b.id==='crSee'){crSee();return;}
   if(b.dataset.myth!=null){const l=+b.dataset.myth;if(S.cr.some(c=>c.l===l)){toast('Ya la tienes: mírala en tu Equipo');return;}
     if((S.ess||0)<CORE.ESS_CRAFT){toast(`Te faltan ${CORE.ESS_CRAFT-(S.ess||0)} esencias`);return;}
     ask(`¿Crear a ${LINES[l].n[0]} con ${CORE.ESS_CRAFT} esencias míticas?`,()=>{if(tryAct('mythCraft',[l])!==false){reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Criatura mítica de '+EL[LINES[l].e],'Su definitiva: '+CORE.MSK[LINES[l].e].n);renderShop();}});return;}
@@ -829,6 +851,17 @@ G.noEnergy=after=>noEnergy(after);
 function adFake(done){const o=$('ovReveal');o.hidden=false;o.innerHTML=`<div class="what">Anuncio de prueba</div><p class="note">Aquí irá un anuncio recompensado real (por ejemplo, Adsgram).</p><span class="gt" id="adN" style="font-size:48px"></span>`;
   let n=3;gt($('adN'),n);const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);o.hidden=true;done();}else gt($('adN'),n);},800);}
 G.reveal=(...a)=>reveal(...a);
+// resultado del cofre de criaturas: una con la animación de siempre; diez en una cuadrícula
+function crShow(r){
+  if(r.length===1){const x=r[0],L=LINES[x.l];reveal(imgOf(x.l,x.s||0),CRCOL[x.t],L.n[x.s||0],`${CORE.CR_RAR[x.t]} · ${EL[L.e]}`,x.dup?`Ya la tenías: ${x.dup}`:'¡Nueva criatura en tu Santuario!');return;}
+  const o=$('ovReveal'),best=Math.max(...r.map(x=>x.t));o.hidden=false;SFX.play('reward');G.haptic('heavy');o.style.setProperty('--g',CRCOL[best]);
+  o.innerHTML=`<span class="gt" id="rvW" style="font-size:26px"></span><div class="crG">${r.map((x,i)=>`<div class="crT" style="--rc:${CRCOL[x.t]};animation-delay:${i*90}ms"><img src="${imgOf(x.l,x.s||0)}" alt=""><b>${esc(LINES[x.l].n[x.s||0])}</b><small>${CORE.CR_RAR[x.t]}${x.dup?' · '+esc(x.dup):''}</small></div>`).join('')}</div>
+   <button class="btn" id="rvOk" style="width:min(320px,90%)">¡Genial!</button>`;gt($('rvW'),best>=2?'¡Cofres abiertos!':'Cofres abiertos');$('rvOk').onclick=()=>{o.hidden=true;};}
+function crSee(){const o=$('ovReveal'),szn=CORE.bpSeason(now()),legs=CORE.LEGS.filter(l=>LINES[l].szn===szn);o.hidden=false;o.style.setProperty('--g',CRCOL[2]);
+  const t=(l,i)=>`<div class="crT" style="--rc:${CRCOL[i]}"><img src="${imgOf(l,2)}" alt=""><b>${esc(LINES[l].n[2])}</b><small>${CORE.CR_RAR[i]} · ${EL[LINES[l].e]}</small></div>`;
+  o.innerHTML=`<span class="gt" id="rvW" style="font-size:24px"></span><div class="note">Épicas: +10 % de fuerza. Solo salen en este cofre.</div><div class="crG">${CORE.EPICS.map(l=>t(l,2)).join('')}</div>
+   ${legs.length?`<div class="note">Legendarias de esta temporada: +20 % de fuerza y técnica secreta.</div><div class="crG">${legs.map(l=>t(l,4)).join('')}</div>`:''}<button class="btn" id="rvOk" style="width:min(320px,90%)">Cerrar</button>`;
+  gt($('rvW'),'Qué puede salir');$('rvOk').onclick=()=>{o.hidden=true;};}
 function reveal(src,col,what,rar,sub,extra){const o=$('ovReveal');o.hidden=false;SFX.play('reward');o.style.setProperty('--g',col);G.haptic('heavy');
   o.innerHTML=`<img src="${src}" alt=""><div class="rar" style="color:${col}">${esc(rar)}</div><span class="gt" id="rvW" style="font-size:28px"></span><div class="note" style="white-space:pre-line;font-size:14px;max-width:320px">${esc(sub||'')}</div><div class="grid2" style="width:min(320px,90%)">${extra?`<button class="btn alt" id="rvEx">${esc(extra.label)}</button>`:''}<button class="btn" id="rvOk" ${extra?'':'style="grid-column:1/-1"'}>¡Genial!</button></div>`;
   gt($('rvW'),what);$('rvOk').onclick=()=>{o.hidden=true;if(G.tutPending){G.tutPending=0;setTimeout(()=>tutStart(0),400);}};if(extra)$('rvEx').onclick=()=>{o.hidden=true;extra.fn();};}

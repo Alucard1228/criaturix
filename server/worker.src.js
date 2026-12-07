@@ -475,6 +475,7 @@ export default {
       if (!pk) return json({ error: 'pack no existe' }, 400);
       if (pk.once || pk.pass || pk.myth || pk.vip || pk.ev) { const { S } = await loadState(env, user, uid === OWNER, Date.now());
         if (pk.once && S.bought && S.bought[pk.k]) return json({ error: 'Ya has comprado este pack' }, 400);
+        if (pk.szn != null && CORE.bpSeason(Date.now()) !== pk.szn) return json({ error: 'Este pack ya no está disponible' }, 400);
         if (pk.ev && !CORE.evOn(Date.now(), S)) return json({ error: 'Este pack solo está disponible durante el evento' }, 400);
         if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
         if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400);
