@@ -289,7 +289,7 @@ var CORE = (function () {
   const SIG = [
     { n: 'Mordisco de magma', d: 'Colmillos de lava que lo queman 2 turnos. Si el rival tiene menos del 40 % de vida, hace un 60 % más.', t: 'one', p: 1.6, cd: 2, exec: 1, fx: 'burn', v: { k: 'slash', s: 'fire_claw' } },
     { n: 'Coraza de brasas', d: 'Embiste con su caparazón al rojo: daño, lo quema y se protege con un escudo.', t: 'one', p: 1.05, cd: 3, fx: 'burn', shield: .2, v: { k: 'rise', s: 'fire_volcano' } },
-    { n: 'Plumas ígneas', d: 'Tres plumas de fuego seguidas que lo queman 2 turnos.', t: 'one', p: .58, hits: 3, fx: 'burn', cd: 2, v: { k: 'proj', s: 'fire_meteor' } },
+    { n: 'Plumas ígneas', d: 'Tres plumas de fuego seguidas que lo queman 2 turnos.', t: 'one', p: .58, hits: 3, fx: 'burn', cd: 2, v: { k: 'spot', s: 'sig_plumas' } },
     { n: 'Frenesí del tiburón', d: 'Mordisco salvaje que le roba vida al rival.', t: 'one', p: 1.35, cd: 2, drain: .4, v: { k: 'slash', s: 'water_jaws' } },
     { n: 'Abrazo de tentáculos', d: 'Atrapa al rival en un remolino: daño, lo ralentiza y se protege con un escudo.', t: 'one', p: 1.05, cd: 3, fx: 'slow', shield: .2, v: { k: 'spot', s: 'water_vortex' } },
     { n: 'Chorro a presión', d: 'Un géiser que atraviesa los escudos.', t: 'one', p: 1.55, cd: 2, pierce: 1, v: { k: 'rise', s: 'water_geyser' } },
@@ -303,7 +303,7 @@ var CORE = (function () {
     { n: 'Abrazo glacial', d: 'Lo encierra en hielo: daño, puede congelarlo y se protege con un escudo.', t: 'one', p: .95, cd: 3, fx: 'stun', ch: .25, shield: .15, v: { k: 'spot', s: 'ice_block' } },
     { n: 'Granizo cortante', d: 'Tres esquirlas de hielo seguidas que lo ralentizan.', t: 'one', p: .46, hits: 3, cd: 2, fx: 'slow', v: { k: 'proj', s: 'ice_shard' } },
     { n: 'Destello curativo', d: 'Un destello de luz que daña al rival y cura a quien lo lanza.', t: 'one', p: 1.2, cd: 2, heal: .14, v: { k: 'spot', s: 'light_star' } },
-    { n: 'Paso sombrío', d: 'Ataca desde las sombras, lo maldice y se esconde: esquiva el próximo ataque que reciba.', t: 'one', p: 1.25, cd: 3, fx: 'curse', dodge: 1, v: { k: 'slash', s: 'shadow_stream' } },
+    { n: 'Paso sombrío', d: 'Ataca desde las sombras, lo maldice y se esconde: esquiva el próximo ataque que reciba.', t: 'one', p: 1.25, cd: 3, fx: 'curse', dodge: 1, v: { k: 'spot', s: 'sig_sombra' } },
     { n: 'Garra del sol', d: 'Zarpazo de luz ardiente: daño y quema 2 turnos.', t: 'one', p: 1.35, cd: 2, fx: 'burn', v: { k: 'slash', s: 'light_star' } },
     { n: 'Fuego fatuo', d: 'Llamas fantasma que atraviesan escudos y lo maldicen 2 turnos.', t: 'one', p: 1.25, cd: 3, fx: 'curse', pierce: 1, v: { k: 'spot', s: 'shadow_curse' } },
     { n: 'Arrecife protector', d: 'Un arrecife de coral protege a todo tu equipo con un escudo.', t: 'shieldAll', p: .18, cd: 3, v: { k: 'guard', s: 'water_vortex' } },
@@ -316,11 +316,11 @@ var CORE = (function () {
     { n: 'Mordisco vampírico', d: 'Muerde y se cura con la mitad del daño que hace.', t: 'one', p: 1.35, cd: 2, drain: .5, v: { k: 'slash', s: 'shadow_claw' } },
     { n: 'Tobogán de hielo', d: 'Se desliza a toda velocidad sobre el hielo: daño y lo ralentiza.', t: 'one', p: 1.35, cd: 2, fx: 'slow', v: { k: 'proj', s: 'ice_shard' } },
     { n: 'Galope de fuego', d: 'Dos coces de fuego seguidas que queman 2 turnos.', t: 'one', p: .85, hits: 2, cd: 2, fx: 'burn', v: { k: 'slash', s: 'fire_claw' } },
-    { n: 'Ocho tentáculos', d: 'Cuatro latigazos de tentáculo seguidos que lo ralentizan.', t: 'one', p: .4, hits: 4, cd: 2, fx: 'slow', v: { k: 'slash', s: 'water_jaws' } },
-    { n: 'Corte samurái', d: 'Un corte limpio. Si el rival tiene menos del 40 % de vida, hace un 60 % más.', t: 'one', p: 1.6, cd: 2, exec: 1, v: { k: 'slash', s: 'plant_whip' } },
+    { n: 'Ocho tentáculos', d: 'Cuatro latigazos de tentáculo seguidos que lo ralentizan.', t: 'one', p: .4, hits: 4, cd: 2, fx: 'slow', v: { k: 'spot', s: 'sig_tentaculos' } },
+    { n: 'Corte samurái', d: 'Un corte limpio. Si el rival tiene menos del 40 % de vida, hace un 60 % más.', t: 'one', p: 1.6, cd: 2, exec: 1, v: { k: 'slash', s: 'sig_samurai' } },
     { n: 'Zarpa del trueno', d: 'Atraviesa los escudos y a veces lo aturde.', t: 'one', p: 1.45, cd: 2, fx: 'stun', ch: .4, pierce: 1, v: { k: 'slash', s: 'elec_claw' } },
     { n: 'Pluma aurora', d: 'Una pluma de hielo y aurora: daño, lo ralentiza y cura a quien la lanza.', t: 'one', p: 1.4, cd: 2, fx: 'slow', heal: .1, v: { k: 'proj', s: 'ice_shard' } },
-    { n: 'Cohete festivo', d: 'Tres cohetes de fuegos artificiales seguidos que lo queman.', t: 'one', p: .56, hits: 3, cd: 2, fx: 'burn', v: { k: 'proj', s: 'fire_meteor' } }];
+    { n: 'Cohete festivo', d: 'Tres cohetes de fuegos artificiales seguidos que lo queman.', t: 'one', p: .56, hits: 3, cd: 2, fx: 'burn', v: { k: 'spot', s: 'sig_cohete' } }];
   // definitiva propia de una legendaria (si no, usa la mítica de su elemento)
   const LMSK = { 32: { n: 'Aurora Boreal', d: 'Una aurora helada cae sobre todos los rivales: mucho daño, los ralentiza y cura a tu equipo.', t: 'all', p: 1.5, cd: 5, fx: 'slow', heal: .18 } };
   const skill = (u, j) => (j === 3 && u.myth && (LMSK[u.l] || MSK[u.k])) || (j === 1 && SIG[u.l]) || SK[u.k][j];
