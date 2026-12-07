@@ -285,7 +285,47 @@ var CORE = (function () {
     fire: { n: 'Gran Pirotecnia', d: 'Fuegos artificiales sobre todos los rivales: daño enorme y los quema.', t: 'all', p: 1.9, cd: 5, fx: 'burn', ch: 1 },
     plant: { n: 'Raíces Eternas', d: 'Daño a todos, los envenena, cura un 15 % a tu equipo y ninguno puede bajar de 1 de vida hasta su próximo turno.', t: 'all', p: 1.85, cd: 5, fx: 'poison', heal: .15, my: 'roots' },
   };
-  const skill = (u, j) => (j === 3 && u.myth && MSK[u.k]) || SK[u.k][j];
+  // técnica propia de cada línea (sustituye a la 2.ª técnica del elemento). v = cómo se dibuja en el combate
+  // mecánicas: hits (varios golpes), exec (+60 % si el rival tiene menos del 40 % de vida), pierce (atraviesa escudos),
+  // dodge (esquiva el próximo ataque), heal/shield en un ataque a un rival = para sí mismo, ch = probabilidad del efecto
+  const SIG = [
+    { n: 'Mordisco de magma', d: 'Colmillos de lava que lo queman 2 turnos. Si el rival tiene menos del 40 % de vida, hace un 60 % más.', t: 'one', p: 1.6, cd: 2, exec: 1, fx: 'burn', v: { k: 'slash', s: 'fire_claw' } },
+    { n: 'Coraza de brasas', d: 'Embiste con su caparazón al rojo: daño, lo quema y se protege con un escudo.', t: 'one', p: 1.05, cd: 3, fx: 'burn', shield: .2, v: { k: 'rise', s: 'fire_volcano' } },
+    { n: 'Plumas ígneas', d: 'Tres plumas de fuego seguidas que lo queman 2 turnos.', t: 'one', p: .58, hits: 3, fx: 'burn', cd: 2, v: { k: 'proj', s: 'fire_meteor' } },
+    { n: 'Frenesí del tiburón', d: 'Mordisco salvaje que le roba vida al rival.', t: 'one', p: 1.35, cd: 2, drain: .4, v: { k: 'slash', s: 'water_jaws' } },
+    { n: 'Abrazo de tentáculos', d: 'Atrapa al rival en un remolino: daño, lo ralentiza y se protege con un escudo.', t: 'one', p: 1.05, cd: 3, fx: 'slow', shield: .2, v: { k: 'spot', s: 'water_vortex' } },
+    { n: 'Chorro a presión', d: 'Un géiser que atraviesa los escudos.', t: 'one', p: 1.55, cd: 2, pierce: 1, v: { k: 'rise', s: 'water_geyser' } },
+    { n: 'Espina perforante', d: 'Atraviesa los escudos y envenena 3 turnos.', t: 'one', p: 1.25, cd: 2, fx: 'poison', pierce: 1, v: { k: 'slash', s: 'plant_whip' } },
+    { n: 'Esporas curativas', d: 'Cura a tu equipo y le quita quemaduras, venenos y maldiciones.', t: 'healAll', p: .12, cd: 3, cleanse: 1, v: { k: 'heal', s: 'plant_lotus' } },
+    { n: 'Combo de bambú', d: 'Dos golpes de bambú seguidos.', t: 'one', p: .8, hits: 2, cd: 2, v: { k: 'slash', s: 'plant_whip' } },
+    { n: 'Chispazo veloz', d: 'Un rayo rapidísimo que aturde al rival: pierde su próximo turno.', t: 'one', p: 1.35, cd: 3, fx: 'stun', v: { k: 'rise', s: 'elec_bolt' } },
+    { n: 'Uno-dos eléctrico', d: 'Dos puñetazos cargados de electricidad.', t: 'one', p: .98, hits: 2, cd: 2, v: { k: 'slash', s: 'elec_claw' } },
+    { n: 'Derrumbe', d: 'Le cae una lluvia de rocas encima: daño y lo ralentiza.', t: 'one', p: 1.25, cd: 2, fx: 'slow', v: { k: 'spot', s: 'earth_rocks' } },
+    { n: 'Caparazón de cristal', d: 'Cristales que protegen con un escudo a todo tu equipo.', t: 'shieldAll', p: .16, cd: 3, v: { k: 'guard', s: 'earth_wall' } },
+    { n: 'Abrazo glacial', d: 'Lo encierra en hielo: daño, puede congelarlo y se protege con un escudo.', t: 'one', p: .95, cd: 3, fx: 'stun', ch: .25, shield: .15, v: { k: 'spot', s: 'ice_block' } },
+    { n: 'Granizo cortante', d: 'Tres esquirlas de hielo seguidas que lo ralentizan.', t: 'one', p: .46, hits: 3, cd: 2, fx: 'slow', v: { k: 'proj', s: 'ice_shard' } },
+    { n: 'Destello curativo', d: 'Un destello de luz que daña al rival y cura a quien lo lanza.', t: 'one', p: 1.2, cd: 2, heal: .14, v: { k: 'spot', s: 'light_star' } },
+    { n: 'Paso sombrío', d: 'Ataca desde las sombras, lo maldice y se esconde: esquiva el próximo ataque que reciba.', t: 'one', p: 1.25, cd: 3, fx: 'curse', dodge: 1, v: { k: 'slash', s: 'shadow_stream' } },
+    { n: 'Garra del sol', d: 'Zarpazo de luz ardiente: daño y quema 2 turnos.', t: 'one', p: 1.35, cd: 2, fx: 'burn', v: { k: 'slash', s: 'light_star' } },
+    { n: 'Fuego fatuo', d: 'Llamas fantasma que atraviesan escudos y lo maldicen 2 turnos.', t: 'one', p: 1.25, cd: 3, fx: 'curse', pierce: 1, v: { k: 'spot', s: 'shadow_curse' } },
+    { n: 'Arrecife protector', d: 'Un arrecife de coral protege a todo tu equipo con un escudo.', t: 'shieldAll', p: .18, cd: 3, v: { k: 'guard', s: 'water_vortex' } },
+    { n: 'Pisotón glaciar', d: 'Pisotón que hiela el suelo: mucho daño y a veces lo congela.', t: 'one', p: 1.3, cd: 3, fx: 'stun', ch: .25, v: { k: 'spot', s: 'ice_block' } },
+    { n: 'Colmillo voltaico', d: 'Mordisco eléctrico que a veces aturde. Si el rival tiene menos del 40 % de vida, hace un 60 % más.', t: 'one', p: 1.55, cd: 2, exec: 1, fx: 'stun', ch: .5, v: { k: 'slash', s: 'elec_claw' } },
+    { n: 'Brote sanador', d: 'Flores que curan mucho a tu equipo y le quitan los efectos malos.', t: 'healAll', p: .18, cd: 3, cleanse: 1, v: { k: 'heal', s: 'plant_lotus' } },
+    { n: 'Garra perforadora', d: 'Cava bajo el rival y le golpea atravesando escudos.', t: 'one', p: 1.5, cd: 2, pierce: 1, v: { k: 'rise', s: 'earth_fist' } },
+    { n: 'Planeo chispeante', d: 'Ataca planeando y queda en el aire: esquiva el próximo ataque que reciba.', t: 'one', p: 1.1, cd: 3, dodge: 1, v: { k: 'rise', s: 'elec_bolt' } },
+    { n: 'Farol cegador', d: 'Una luz cegadora: daño y la mitad de las veces lo aturde.', t: 'one', p: 1.2, cd: 3, fx: 'stun', ch: .5, v: { k: 'spot', s: 'light_star' } },
+    { n: 'Mordisco vampírico', d: 'Muerde y se cura con la mitad del daño que hace.', t: 'one', p: 1.35, cd: 2, drain: .5, v: { k: 'slash', s: 'shadow_claw' } },
+    { n: 'Tobogán de hielo', d: 'Se desliza a toda velocidad sobre el hielo: daño y lo ralentiza.', t: 'one', p: 1.35, cd: 2, fx: 'slow', v: { k: 'proj', s: 'ice_shard' } },
+    { n: 'Galope de fuego', d: 'Dos coces de fuego seguidas que queman 2 turnos.', t: 'one', p: .85, hits: 2, cd: 2, fx: 'burn', v: { k: 'slash', s: 'fire_claw' } },
+    { n: 'Ocho tentáculos', d: 'Cuatro latigazos de tentáculo seguidos que lo ralentizan.', t: 'one', p: .4, hits: 4, cd: 2, fx: 'slow', v: { k: 'slash', s: 'water_jaws' } },
+    { n: 'Corte samurái', d: 'Un corte limpio. Si el rival tiene menos del 40 % de vida, hace un 60 % más.', t: 'one', p: 1.6, cd: 2, exec: 1, v: { k: 'slash', s: 'plant_whip' } },
+    { n: 'Zarpa del trueno', d: 'Atraviesa los escudos y a veces lo aturde.', t: 'one', p: 1.45, cd: 2, fx: 'stun', ch: .4, pierce: 1, v: { k: 'slash', s: 'elec_claw' } },
+    { n: 'Pluma aurora', d: 'Una pluma de hielo y aurora: daño, lo ralentiza y cura a quien la lanza.', t: 'one', p: 1.4, cd: 2, fx: 'slow', heal: .1, v: { k: 'proj', s: 'ice_shard' } },
+    { n: 'Cohete festivo', d: 'Tres cohetes de fuegos artificiales seguidos que lo queman.', t: 'one', p: .56, hits: 3, cd: 2, fx: 'burn', v: { k: 'proj', s: 'fire_meteor' } }];
+  // definitiva propia de una legendaria (si no, usa la mítica de su elemento)
+  const LMSK = { 32: { n: 'Aurora Boreal', d: 'Una aurora helada cae sobre todos los rivales: mucho daño, los ralentiza y cura a tu equipo.', t: 'all', p: 1.5, cd: 5, fx: 'slow', heal: .18 } };
+  const skill = (u, j) => (j === 3 && u.myth && (LMSK[u.l] || MSK[u.k])) || (j === 1 && SIG[u.l]) || SK[u.k][j];
   const UNLOCK = 20, MAX_ROUNDS = 60;
 
   // ---------- utilidades ----------
@@ -486,13 +526,13 @@ var CORE = (function () {
     const fxv = (s, t, d) => { if (t.hp <= d) return 0; if (s.fx === 'burn') return t.max * .08 * 2; if (s.fx === 'poison') return t.max * .06 * 3; if (s.fx === 'stun') return t.stun ? 0 : t.atk * 1.4 * (s.ch ?? 1); if (s.fx === 'slow') return t.slow ? 0 : t.spd * .5; if (s.fx === 'curse') return t.curse ? 0 : t.max * .12; return 0; };
     [0, 1, 2, 3].forEach(j => {
       const s = skill(a, j); if (a.cd[j] || !unlocked(a, j)) return;
-      if (s.t === 'one') foes.forEach(t => { const d = est(a, t, s.p); let v = Math.min(d, t.hp + t.shield); if (d >= t.hp + t.shield) v += 60 + t.atk; v += fxv(s, t, d); if (s.drain) v += Math.min(d * s.drain, a.max - a.hp) * .8; v += (1 - t.hp / t.max) * 10; if (v > best.v) best = { v, j, t }; });
+      if (s.t === 'one') foes.forEach(t => { const d = est(a, t, s.p * (s.hits || 1) * (s.exec && t.hp / t.max < .4 ? 1.6 : 1)) * (t.dodge ? .2 : 1); let v = Math.min(d, t.hp + (s.pierce ? 0 : t.shield)); if (s.heal) v += Math.min(a.max * s.heal, a.max - a.hp) * .8; if (s.shield) v += a.max * s.shield * (a.shield ? .2 : .6); if (s.dodge && !a.dodge) v += a.max * .15; if (s.ch != null) v -= fxv(s, t, d) * (1 - s.ch); if (d >= t.hp + t.shield) v += 60 + t.atk; v += fxv(s, t, d); if (s.drain) v += Math.min(d * s.drain, a.max - a.hp) * .8; v += (1 - t.hp / t.max) * 10; if (v > best.v) best = { v, j, t }; });
       if (s.t === 'all') { let v = 0, tot = 0; foes.forEach(t => { const d = est(a, t, s.p); tot += Math.min(d, t.hp); v += Math.min(d, t.hp) + (d >= t.hp ? 40 : 0) + fxv(s, t, d); });
         if (s.my === 'revive') v += this.units.some(u => u.side === a.side && u.hp <= 0) && !a.revUsed ? 250 : 0;
         if (s.my === 'mirror') v += a.atk * 1.2; if (s.my === 'regen') v += allies.reduce((m, u) => m + Math.min(u.max * .3, u.max - u.hp + u.max * .1), 0) * .6;
         if (s.my === 'glacier') v += Math.max(...foes.map(t => t.atk)) * 2.5; if (s.my === 'double') v += tot * .8; if (s.my === 'roots') v += allies.filter(u => u.hp / u.max < .35).length * 80 + 20; if (s.shield) v += a.max * s.shield * allies.length * .5; if (s.heal) allies.forEach(u => v += Math.min(u.max * s.heal, u.max - u.hp) * .8); if (s.drain) v += Math.min(tot * s.drain, a.max - a.hp) * .8; if (v > best.v) best = { v, j, t: null }; }
       if (s.t === 'healAll') { let v = 0; allies.forEach(u => { v += Math.min(u.max * s.p, u.max - u.hp) * (u.hp / u.max < .4 ? 1.6 : 1); if (s.cleanse) v += (u.burn || u.poison ? u.max * .12 : 0) + (u.curse ? u.max * .1 : 0) + (u.slow ? 10 : 0); }); if (v > best.v) best = { v, j, t: null }; }
-      if (s.t === 'self') { const v = a.max * s.p * (.25 + (1 - a.hp / a.max) * 1.3) * (a.shield ? .25 : 1); if (v > best.v) best = { v, j, t: null }; }
+      if (s.t === 'self') { const v = s.dodge ? (a.dodge ? 0 : a.max * .22 * (.4 + (1 - a.hp / a.max))) : a.max * s.p * (.25 + (1 - a.hp / a.max) * 1.3) * (a.shield ? .25 : 1); if (v > best.v) best = { v, j, t: null }; }
       if (s.t === 'shieldAll') { const hurt = allies.reduce((m, u) => m + (1 - u.hp / u.max), 0) / allies.length; const v = a.max * s.p * allies.length * (.35 + hurt) * (allies.some(u => u.shield) ? .3 : 1); if (v > best.v) best = { v, j, t: null }; }
     });
     const j = best.j ?? 0, s = skill(a, j);
@@ -503,19 +543,24 @@ var CORE = (function () {
     const rnd = this.rnd, s = skill(a, j), foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
     a.cd = a.cd.map((c, i) => i === j ? s.cd : Math.max(0, c - 1));
     const R = { a, j, s, t, hits: [], heals: [], shields: [], fx: [], kos: [], my: [] };
-    const hit = (t, p) => {
+    const hit = (t, p, pierce) => {
+      if (t.dodge) { t.dodge = 0; const h = { t, d: 0, crit: false, m: 1, abs: 0, hp: t.hp, miss: 1 }; R.hits.push(h); return h; }
       const m = mult(a, t), crit = rnd() < .12; let d = Math.max(1, Math.round(est(a, t, p) * (crit ? 1.5 : 1) * (.9 + rnd() * .2)));
       if (t.mirror) { t.mirror = 0; const v = a; let rd = d; if (v.roots) rd = Math.min(rd, v.hp - 1); v.hp = Math.max(0, v.hp - rd); const h = { t: v, d: rd, crit, m, abs: 0, hp: v.hp, mir: t }; R.hits.push(h); if (this.ko(v)) R.kos.push(v); return { ...h, d: 0 }; }
-      let abs = 0; if (t.shield) { abs = Math.min(t.shield, d); t.shield -= abs; d -= abs; }
+      let abs = 0; if (t.shield && !pierce) { abs = Math.min(t.shield, d); t.shield -= abs; d -= abs; }
       if (t.roots && t.hp - d < 1) d = Math.max(0, t.hp - 1);
       t.hp = Math.max(0, t.hp - d); const h = { t, d, crit, m, abs, hp: t.hp }; R.hits.push(h); return h; };
     const heal = (u, v) => { const real = Math.min(v, u.max - u.hp); u.hp += real; R.heals.push({ u, v: real, hp: u.hp }); };
     const fx = (t, f, frz) => { if (t.boss && f === 'stun') return; if (f === 'stun') { t.stun = 1; t.frz = !!frz; } else if (f === 'slow') t.slow = 2; else if (f === 'curse') t.curse = 2; if (f === 'stun' || f === 'slow' || f === 'curse') R.fx.push({ t, f, frz: !!frz }); };
     if (s.t === 'one') {
-      const r = hit(t, s.p);
-      if (s.fx === 'burn') t.burn = 2; if (s.fx === 'poison') t.poison = 3;
-      if (t.hp > 0) fx(t, s.fx);
-      if (s.drain) heal(a, Math.round(r.d * s.drain));
+      const pm = s.exec && t.hp / t.max < .4 ? 1.6 : 1; let dsum = 0;
+      for (let k = 0; k < (s.hits || 1); k++) { if (t.hp <= 0 || a.hp <= 0) break; dsum += hit(t, s.p * pm, s.pierce).d; }
+      if (t.hp > 0 && (s.ch == null || rnd() < s.ch)) { if (s.fx === 'burn') t.burn = 2; if (s.fx === 'poison') t.poison = 3; fx(t, s.fx); }
+      if (s.drain) heal(a, Math.round(dsum * s.drain));
+      if (s.heal && a.hp > 0) heal(a, Math.round(a.max * s.heal));
+      if (s.shield && a.hp > 0) { const v = Math.round(a.max * s.shield); a.shield = Math.max(a.shield, v); R.shields.push({ u: a, v }); }
+      if (s.dodge && a.hp > 0) { a.dodge = 1; R.my.push({ k: 'dodge', u: a }); }
+      if (pm > 1) R.my.push({ k: 'exec', u: t });
       if (this.ko(t)) R.kos.push(t);
     } else if (s.t === 'all') {
       const tot = foes.map(f => { const r = hit(f, s.p).d; if (s.fx === 'burn') f.burn = 2; if (s.fx === 'poison') f.poison = 3; if (f.hp > 0 && rnd() < (s.ch ?? 1)) fx(f, s.fx, a.k === 'ice'); return r; });
@@ -531,7 +576,7 @@ var CORE = (function () {
       if (s.my === 'glacier') { const al = this.units.filter(u => u.side !== a.side && u.hp > 0 && !u.boss); if (al.length) { const t2 = al.reduce((m, u) => u.atk > m.atk ? u : m, al[0]); t2.stun = 2; t2.frz = true; R.fx.push({ t: t2, f: 'stun', frz: true }); } }
       if (s.my === 'double' && a.hp > 0) { this.again = a; R.my.push({ k: 'double', u: a }); }
       if (s.my === 'roots') allies.forEach(u => { if (u.hp > 0) { u.roots = 1; R.my.push({ k: 'roots', u }); } });
-    } else if (s.t === 'self') { const v = Math.round(a.max * s.p); a.shield = Math.max(a.shield, v); R.shields.push({ u: a, v }); }
+    } else if (s.t === 'self') { if (s.dodge) { a.dodge = 1; R.my.push({ k: 'dodge', u: a }); } else { const v = Math.round(a.max * s.p); a.shield = Math.max(a.shield, v); R.shields.push({ u: a, v }); } }
     else if (s.t === 'healAll') { allies.forEach(u => { if (s.cleanse) { u.burn = u.poison = u.curse = u.slow = u.stun = 0; } heal(u, Math.round(u.max * s.p)); }); }
     else if (s.t === 'shieldAll') { const v = Math.round(a.max * s.p); allies.forEach(u => { u.shield = Math.max(u.shield, v); R.shields.push({ u, v }); }); }
     R.over = this.check();
@@ -795,7 +840,7 @@ var CORE = (function () {
   }
 
   return {
-    LINES, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, SIG, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
