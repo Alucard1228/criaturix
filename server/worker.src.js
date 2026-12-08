@@ -83,6 +83,8 @@ async function userFrom(initData, env) {
   try { const u = JSON.parse(p.get('user')); u.start_param = p.get('start_param') || ''; return u; } catch (e) { return null; }
 }
 
+// vídeo de bienvenida: Telegram lo descarga una vez y luego reutilizamos su file_id
+let VID_ID = null;
 async function tg(env, method, body) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -117,7 +119,9 @@ async function onUpdate(u, env) {
   const t = (m.text || '').split('@')[0];
   const es = isEs(m.from && m.from.language_code), GU = es ? GUIDE_URL : GUIDE_EN, W = es ? WELCOME : WELCOME_EN;
   const play = { inline_keyboard: [[{ text: es ? '🎮 Jugar a Criaturix' : '🎮 Play Criaturix', web_app: { url: GAME_URL } }], [{ text: es ? '📖 Guía del juego' : '📖 Game guide', url: GU }]] };
-  const hello = async extra => { const r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/banner.jpg', caption: W + (extra || ''), parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: W + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
+  const hello = async extra => { const cap = W + (extra || ''); let r = await tg(env, 'sendVideo', { chat_id: m.chat.id, video: VID_ID || GAME_URL + 'promo/trailer.mp4', thumbnail: GAME_URL + 'promo/trailer.jpg', width: 720, height: 1280, supports_streaming: true, caption: cap, parse_mode: 'HTML', reply_markup: play });
+    if (r.ok && r.result && r.result.video) VID_ID = r.result.video.file_id;
+    if (!r.ok) r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/banner.jpg', caption: cap, parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: W + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
   if (t.split(' ')[0] === '/start' && /^ref_/.test(t.split(' ')[1] || '')) { await addRef(env, m.from.id, t.split(' ')[1].slice(4), Date.now());
     await hello(es ? '\n\n🤝 <b>¡Un amigo te ha invitado!</b> Juega 3 días y los dos ganaréis 100 gemas.' : '\n\n🤝 <b>A friend invited you!</b> Play 3 days and you will both get 100 gems.'); return; }
   if (t.split(' ')[0] === '/start') {
