@@ -463,6 +463,21 @@ var CORE = (function () {
   function teamSig(S) { return fightTeam(S).map(c => [c.i, c.s, c.v, (c.eq || {}).rune, (c.eq || {}).orb, (c.eq || {}).pet].join('.')).join('|'); }
   const teamPow = (S, cs) => cs.reduce((m, c) => m + power(S, c), 0);
   // Rival: un jugador real de tu liga (lo busca el servidor y llega en ctx.opp) o, si no hay, un bot igualado a tu equipo
+  // ---------- MODO HISTORIA: 8 capítulos (uno por zona) de 5 combates; el 5.º es el guardián ----------
+  const ST_CH = ['fire', 'water', 'plant', 'elec', 'earth', 'ice', 'light', 'shadow'], ST_K = 5, ST_N = ST_CH.length * ST_K;
+  function storyFoe(i) {
+    i = Math.max(0, Math.min(ST_N - 1, i | 0)); const c = Math.floor(i / ST_K), k = i % ST_K, el = ST_CH[c], boss = k === ST_K - 1;
+    let pool = NORMAL.filter(l => LINES[l].e === el); if (pool.length < 3) pool = pool.concat(NORMAL.filter(l => LINES[l].e === ST_CH[(c + 1) % ST_CH.length]));
+    const lead = boss ? (MYTHS.find(l => LINES[l].e === el) ?? EPICS.find(l => LINES[l].e === el) ?? pool[0]) : null;
+    const n = boss ? 3 : Math.min(3, 1 + Math.floor(i / 2)), base = 1 + c * 6 + k, team = [];
+    const mk = (l, v) => { v = Math.max(1, Math.min(50, v)); const st = v >= LMIN[2] ? 2 : v >= LMIN[1] ? 1 : 0; return { l, s: st, v, eq: {} }; };
+    if (lead != null) team.push(mk(lead, base + 3));
+    for (let j = 0; team.length < n; j++) { const l = pool[(k + j) % pool.length]; if (l !== lead) team.push(mk(l, base)); }
+    const DE = { fire: 'del', water: 'de la', plant: 'del', elec: 'de la', earth: 'de las', ice: 'de los', light: 'del', shadow: 'de las' };
+    return { name: boss ? `Guardián ${DE[el]} ${ZONES[el]}` : ZONES[el], tro: 0, story: i, items: [], team };
+  }
+  // premio por pasar un combate de la historia por primera vez (además del premio normal de ganar)
+  function storyPrize(i) { const c = Math.floor(i / ST_K), boss = i % ST_K === ST_K - 1; return boss ? { c: 300 + c * 100, g: 25 + c * 5, cr: 1 } : { c: 80 + c * 40, g: 5 }; }
   function genFoe(S, rnd, opp) {
     if (opp && opp.team && opp.team.length) return { name: String(opp.name || 'Jugador').slice(0, 24), tn: opp.tn ? cleanName(opp.tn, 20) : undefined, tro: opp.tro | 0, real: 1, team: opp.team.map(c => ({ ...c, nick: c.nick ? cleanName(c.nick, 14) : undefined })), items: opp.items || [] };
     const my = fightTeam(S), n = Math.max(1, Math.min(3, my.length));
@@ -779,16 +794,17 @@ var CORE = (function () {
       let lost = null; if (S.fight && S.fight.seed) { lost = A.fightEnd(S, [[], true], ctx).out; } // abandonar un combate empezado cuenta como derrota
       const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; return { foe: S.fight.foe, lost };
     },
-    fightStart(S, [mode], ctx) {
-      const tour = mode === true || mode === 'tour', bossM = mode === 'boss';
+    fightStart(S, [mode, si], ctx) {
+      const tour = mode === true || mode === 'tour', bossM = mode === 'boss', story = mode === 'story';
+      if (story) { si = si | 0; if (si < 0 || si >= ST_N) throw E('Combate no válido'); if (si > (S.sto | 0)) throw E('Primero gana el combate anterior'); }
       const now = ctx.now; let lost = null;
       if (S.fight && S.fight.seed) { lost = A.fightEnd(S, [[], true], ctx).out; } // combate anterior sin terminar: cuenta como derrota
       const my = fightTeam(S); if (!my.length) throw E('No tienes criaturas para combatir');
       let T = null, BS = null; if (bossM) { BS = bossInit(S, now); if (!BS) throw E('El jefe mundial aparece los viernes'); if (BS.att >= BOSS_ATT) throw E('Ya has usado tus 3 ataques de hoy'); }
       else if (tour) { T = tourInit(S, now); if (!T || !T.run) throw E('Entra al torneo para combatir'); if (T.run.n >= T_FIGHTS) throw E('Ya has hecho los 10 combates de esta entrada'); }
       else if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
-      const sig = teamSig(S); if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig };
-      S.fight.boss = BS ? BS.id : null;
+      const sig = teamSig(S); if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig };
+      S.fight.boss = BS ? BS.id : null; S.fight.story = story ? si : null;
       S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now; S.fight.tour = T ? T.id : null;
       // foto del equipo al empezar: lo que cambie durante el combate no cuenta
       const its = []; my.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) its.push(JSON.parse(JSON.stringify(it))); }));
@@ -806,6 +822,13 @@ var CORE = (function () {
         return { win: false, boss: { dmg, id: F.boss }, out: [`Daño al jefe: ${dmg.toLocaleString('es')}`, `+${c} monedas`] };
       }
       const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
+      if (F.story != null) { // historia: sin trofeos; la primera vez da premio extra y abre el siguiente combate
+        const si = F.story; S.fight = null; const out = reward(S, win, ctx, null, true); let st = null;
+        if (win && si === (S.sto | 0)) { const P = storyPrize(si); S.sto = si + 1; S.coins += P.c; S.gems += P.g; st = { first: 1, n: S.sto };
+          out.unshift(`¡Primera victoria! +${P.c} monedas · +${P.g} gemas`);
+          if (P.cr) { const g = crGive(S, crRoll(ctx.rnd, false, 1), ctx.rnd, LEGS); st.cr = g; out.unshift(`¡Criatura ${CR_RAR[g.t].toLowerCase()} de premio!${g.dup ? ' (repetida: ' + g.dup + ')' : ''}`); } }
+        return { win, out, story: st || { n: S.sto | 0 } };
+      }
       const ft = F.foe.tro, tid = F.tour; S.fight = null; const out = reward(S, win, ctx, ft, !!tid);
       let tr = null; if (tid && S.tour && S.tour.id === tid && S.tour.run) { const R = S.tour.run; R.n++; if (win) R.w++; tr = { n: R.n, w: R.w };
         if (R.n >= T_FIGHTS) { S.tour.best = Math.max(S.tour.best ?? 0, R.w); S.tour.run = null; tr.done = 1; out.push(`Torneo: ${R.w} victorias de ${T_FIGHTS}`); } }
@@ -845,7 +868,7 @@ var CORE = (function () {
   return {
     LINES, SIG, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    dailyPrize, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();

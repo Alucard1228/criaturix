@@ -149,7 +149,14 @@ window.I18N_EN = D;
 // reglas con nombres de jugadores u otros textos variables
 Object.assign(D, { 'Día #': 'Day #', 'Entra # días seguidos: cada día el premio es mejor y el #.º es el grande.': 'Log in # days in a row: the reward gets better every day and the #th is the big one.',
   '¡Premio grande del día #! +# monedas · +# fragmentos · +# gemas · +# esencias': 'Big day # reward! +# coins · +# fragments · +# gems · +# essences', '+# monedas · +# fragmentos': '+# coins · +# fragments', '+# monedas · +# fragmentos · +# gemas': '+# coins · +# fragments · +# gems' });
+Object.assign(D, { 'Modo historia': 'Story mode', 'Historia': 'Story', 'Recorre las # zonas del mundo de Criaturix. Cada capítulo tiene # combates y un guardián. La primera vez que ganas cada combate te llevas un premio extra, y cada guardián te regala una criatura rara o mejor.': 'Travel through the # zones of the Criaturix world. Each chapter has # battles and a guardian. The first time you win each battle you get an extra reward, and every guardian gives you a rare or better creature.',
+  '# de # combates': '# of # battles', '# de # combates · ¡Historia completada!': '# of # battles · Story complete!', 'Capítulo #': 'Chapter #', 'Bloqueado': 'Locked', 'Completado': 'Completed', 'Combate #': 'Battle #',
+  'Nivel # · # rival': 'Level # · # rival', 'Nivel # · # rivales': 'Level # · # rivals', 'Ganado ✓': 'Won ✓', 'Primera vez:': 'First time:', 'Primera vez: ': 'First time: ', ' · ¡una criatura!': ' · a creature!', '¡una criatura!': 'a creature!',
+  'Repetir': 'Replay', '¡Combatir!': 'Fight!', 'Siguiente combate': 'Next battle', 'Reintentar': 'Try again', 'Jugar otra vez': 'Play again', 'Primero gana el combate anterior': 'Win the previous battle first', 'Combate no válido': 'Invalid battle',
+  '¡Primera victoria! +# monedas · +# gemas': 'First win! +# coins · +# gems' });
 window.I18N_RX = [
+  [/^HISTORIA · contra (.+)$/, 'STORY · vs {t:$1}'], [/^Guardián (?:del|de la|de las|de los) (.+)$/, 'Guardian of {t:$1}'], [/^Historia · Capítulo (\d+) · Combate (\d+)$/, 'Story · Chapter $1 · Battle $2'],
+  [/^¡Criatura (común|rara|épica|mítica|legendaria) de premio!(.*)$/, function (m, r, x) { return ({ 'común': 'Common', rara: 'Rare', 'épica': 'Epic', 'mítica': 'Mythic', legendaria: 'Legendary' })[r] + ' creature reward!' + x.replace('(repetida: ', '(duplicate: '); }],
   [/^contra (.+?) · 🏆 (\d[\d.]*)$/, 'vs $1 · 🏆 $2'], [/^contra (.+?) ·$/, 'vs $1 ·'], [/^contra (.+)$/, 'vs $1'],
   [/^Turno de (.+)$/, "$1's turn"], [/^Equipo: (.+)$/, 'Team: $1'], [/^Ahora se llama (.+)$/, 'Now called $1'],
   [/^Oferta del día: (.+)$/, "Deal of the day: {t:$1}"],

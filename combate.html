@@ -304,7 +304,8 @@ const unlocked=CORE.unlocked;
 function loadMy(){my=CORE.fightTeam(G.S);}
 let foeReq=0;
 // el rival lo sortea el servidor
-function newFoe(again){if(G.bossMode){++foeReq;$('go').disabled=false;foe=CORE.bossFoe(G.S);loadMy();setup();return Promise.resolve();}const n=++foeReq;$('vsFoe').textContent='Buscando rival…';$('go').disabled=true;
+function newFoe(again){if(G.bossMode){++foeReq;$('go').disabled=false;foe=CORE.bossFoe(G.S);loadMy();setup();return Promise.resolve();}
+  if(G.storyMode!=null){++foeReq;$('go').disabled=false;foe=CORE.storyFoe(G.storyMode);loadMy();setup();return Promise.resolve();}const n=++foeReq;$('vsFoe').textContent='Buscando rival…';$('go').disabled=true;
   return G.act('foe',again?[true]:[]).then(r=>{if(n!==foeReq)return;if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');foe=r.foe;loadMy();setup();})
    .catch(e=>{G.toast(e.message);}).finally(()=>{if(n===foeReq)$('go').disabled=false;});}
 // unidades para mostrar antes de empezar (sin azar: el combate real se crea al pulsar ¡A luchar!)
@@ -329,7 +330,7 @@ function rel(e){const s=scr.getBoundingClientRect(),r=e.getBoundingClientRect(),
 let bossPV=null;
 function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0];scr.style.backgroundImage=`url(bg/${a.k}.webp)`;}
   scr.querySelectorAll('.unit,.dmg,.p,.skill,.flash').forEach(e=>e.remove());
-  units=B?B.units:preview();units.forEach(u=>{u.img=u.boss?'ui/boss1.webp':imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();$('newFoe').hidden=!!G.bossMode;
+  units=B?B.units:preview();units.forEach(u=>{u.img=u.boss?'ui/boss1.webp':imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();$('newFoe').hidden=!!G.bossMode||G.storyMode!=null;
   units.forEach(u=>{const [x,b]=u.boss?[65,20]:POS[u.side][u.i],e=document.createElement('div');
     e.className='unit '+u.side+(u.boss?' bossu':'');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?Math.min(46,scr.clientWidth*.62/.649/Math.max(1,scr.clientHeight)*100):HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
@@ -337,7 +338,7 @@ function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=C
     if(u.boss&&window.PVid){const bd=e.querySelector('.body'),im=bd.querySelector('img'),cv=document.createElement('canvas');cv.width=432;cv.height=666;cv.className='bv';bd.appendChild(cv);
       bossPV=PVid(cv,{onShow:()=>{im.style.opacity=0;cv.style.opacity=1;},onFail:()=>{im.style.opacity=1;cv.remove();}});
       if(bossPV){u.pv=bossPV;bossPV.preload('cine/boss_atk');bossPV.play('cine/boss_idle',true);}else cv.remove();}});
-  $('tr').innerHTML=esc(foe.name)+`<small>${foe.boss?'Jefe mundial':`${foe.tn?'🛡️ '+esc(foe.tn)+' · ':''}🏆 ${foe.tro|0}`}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent=(G.S.teamName?'🛡️ '+G.S.teamName+' · ':'')+'🏆 '+G.S.tro;$('vsFoe').textContent=foe.boss?`JEFE MUNDIAL · ${CORE.BOSS_ROUNDS} rondas para hacer todo el daño posible`:`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
+  $('tr').innerHTML=esc(foe.name)+`<small>${foe.boss?'Jefe mundial':foe.story!=null?`Historia · Capítulo ${Math.floor(foe.story/CORE.ST_K)+1} · Combate ${foe.story%CORE.ST_K+1}`:`${foe.tn?'🛡️ '+esc(foe.tn)+' · ':''}🏆 ${foe.tro|0}`}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent=(G.S.teamName?'🛡️ '+G.S.teamName+' · ':'')+'🏆 '+G.S.tro;$('vsFoe').textContent=foe.boss?`JEFE MUNDIAL · ${CORE.BOSS_ROUNDS} rondas para hacer todo el daño posible`:foe.story!=null?`HISTORIA · contra ${foe.name}`:`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
   $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');fit();
 }
 function bar(u){if(u.boss){const lb=u.el.querySelector('.hp b');if(lb)lb.innerHTML=`<img class="eic" src="icons/fire.webp" alt="">${esc(u.name)} · daño ${(u.max-u.dhp).toLocaleString('es')}`;}
@@ -724,7 +725,9 @@ function end(win,quitted){
   const mine=B?!!B.win:null;
   G.act('fightEnd',[CH,!!quitted]).then(r=>{if(!quitted&&mine!==null&&mine!==r.win)console.error('Criaturix: el resultado no coincide con el servidor');
     if(r.boss){gt($('resTxt'),'¡Ataque terminado!');$('resTxt').className='gt res';$('rew').innerHTML=r.out.map(t=>`<span>${esc(t)}</span>`).join('');const left=CORE.BOSS_ATT-((G.S.boss&&G.S.boss.att)||0);$('again').textContent=left>0?`Atacar otra vez (${left})`:'Volver';if(left<=0)G.bossMode=false;return;}
-    $('again').textContent='Otra batalla';
+    $('again').textContent='Otra batalla';backTo='';
+    if(r.story){if(r.win&&r.story.first){if(r.story.n<CORE.ST_N){G.storyMode=r.story.n;$('again').textContent='Siguiente combate';}else{$('again').textContent='Volver';backTo='vStory';G.storyMode=null;}}
+      else if(G.storyMode!=null)$('again').textContent=r.win?'Jugar otra vez':'Reintentar';}
     if(r.tr){r.out=[`Torneo: combate ${r.tr.n} de ${G.CORE_T||10} · ${r.tr.w} victorias`,...r.out.filter(t=>!/^Torneo:/.test(t))];if(r.tr.done){r.out.unshift('¡Entrada terminada!');G.tourMode=false;}}show(r.win,r.out);}).catch(e=>{show(false,[e.message]);})
    .finally(()=>{G.navLock(false);$('again').disabled=false;B=null;foe=null;});
   function show(w,out){vicHero(w);SFX.play(w?'win':'lose');gt($('resTxt'),w?'¡Victoria!':'Derrota');$('resTxt').className='gt res'+(w?'':' red');
@@ -747,16 +750,17 @@ $('ovPause').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='pYes'){quit=true;paused=false;document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}});$('ovPause').hidden=true;$('acts').classList.add('off');
     if(pendingChoice){pendingChoice('quit');}setTimeout(()=>end(false,true),150);}};
 $('go').onclick=()=>{if(running||!foe||$('go').disabled)return;if(!G.bossMode&&!G.tourMode&&G.energy()<1&&!(G.S.adm&&G.S.freeEn)){G.noEnergy(()=>drawPick());return;}$('go').disabled=true;
-  G.act('fightStart',G.bossMode?['boss']:G.tourMode?[true]:[]).then(r=>{if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');const F=G.S.fight;foe=F.foe;
+  G.act('fightStart',G.bossMode?['boss']:G.tourMode?[true]:G.storyMode!=null?['story',G.storyMode]:[]).then(r=>{if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');const F=G.S.fight;foe=F.foe;
     B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed,F.foe.items);CH=[];setup();G.navLock(true);battle();})
    .catch(e=>{if(/energía/.test(e.message))G.noEnergy(()=>drawPick());else G.toast(e.message);}).finally(()=>{$('go').disabled=false;});};
 $('myTeam').onclick=e=>{const b=e.target.closest('.pick');if(b&&!running)openPicker(+b.dataset.i);};
 $('pgrid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const id=+b.dataset.c,ids=my.map(m=>m.i),o=ids.indexOf(id);
   if(o>=0&&o!==slot){ids[o]=ids[slot];}ids[slot]=id;G.setTeam(ids.filter(x=>x!=null));loadMy();$('ovp').hidden=true;newFoe();};
 $('pclose').onclick=()=>{$('ovp').hidden=true;};
-$('again').onclick=()=>{$('ove').hidden=true;if(!G.bossMode&&$('again').textContent==='Volver'){$('again').textContent='Otra batalla';G.go('vBoss');return;}newFoe(true);};
+let backTo='';
+$('again').onclick=()=>{$('ove').hidden=true;if(!G.bossMode&&$('again').textContent==='Volver'){$('again').textContent='Otra batalla';G.go(backTo||'vBoss');backTo='';return;}newFoe(true);};
 $('newFoe').onclick=()=>{if(!running&&!$('go').disabled)newFoe(true);};
-window.onShow=()=>{if(!running&&G.bossMode){newFoe();return;}if(!running){loadMy();if(!foe||CORE.teamSig(G.S)!==(G.S.fight&&G.S.fight.sig))newFoe();else setup();}else fit();};
+window.onShow=()=>{if(!running&&(G.bossMode||G.storyMode!=null)){newFoe();return;}if(!running){loadMy();if(!foe||CORE.teamSig(G.S)!==(G.S.fight&&G.S.fight.sig))newFoe();else setup();}else fit();};
 
 $('auto').onclick=()=>{auto=!auto;$('auto').classList.toggle('on',auto);$('auto').setAttribute('aria-pressed',auto);if(auto&&acts_res){acts_res();}};
 if(parent.location.hash==='#test')speed=6;
