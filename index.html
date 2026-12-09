@@ -158,6 +158,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .przI{display:grid;gap:1px;min-width:0}.przI>b{overflow-wrap:anywhere}.przI small{font-size:12px;overflow-wrap:anywhere}
 .przF{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.przF em{background:#c02a2a;color:#fff;font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .przA{text-align:right;font-size:15px;line-height:1.1;white-space:nowrap}.przA small{display:block;font-size:11px;opacity:.8}
+.dayB .cal{margin:10px 0 12px}.dEv{font-size:14px!important;color:#ffe07a;margin:0 0 10px!important}
 .askB{width:min(330px,92%);background:linear-gradient(#3a2414,#22140c);border:3px solid var(--gold);border-radius:18px;padding:18px 14px 14px;box-shadow:0 10px 30px #000c}.askB p{font-size:17px;line-height:1.35;margin:0 0 14px;color:#fff}.btn.danger{background:linear-gradient(#ff7a6a,#c0302a);color:#fff;border-color:#7a1a14}
 .crc .crTop{display:flex;justify-content:center;gap:2px;margin:-4px 0 4px}.crc .crTop img{width:25%;max-width:84px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 4px #000a)}
 .crOdds{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 8px}.crOdds span{border:2px solid var(--rc);border-radius:9px;padding:1px 7px;font-size:12px;color:#fff;background:#0005}.crOdds b{color:var(--rc);margin-right:4px}
@@ -407,6 +408,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <button data-v="vAdm" id="admBtn" hidden><b><img src="ui/ico8.webp" alt=""></b>Admin</button>
   </nav>
   <div class="ov" id="ovStart" hidden></div>
+  <div class="ov" id="ovDay" hidden style="z-index:56"></div>
   <div class="ov reveal" id="ovReveal" hidden></div>
   <div class="ov" id="ovAsk" hidden style="z-index:58"><div class="askB"><p id="askM"></p><div class="grid2"><button class="btn alt" id="askNo">Cancelar</button><button class="btn" id="askOk">Aceptar</button></div></div></div>
   <div class="ov" id="ovPin" hidden><span class="gt" id="pinT" style="font-size:30px"></span><input id="pinI" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="font:600 22px Fredoka,sans-serif;text-align:center;width:160px;padding:8px;border-radius:12px;border:2px solid var(--gold);background:#1a0d06;color:#fff"><div class="grid2" style="width:240px"><button class="btn alt" id="pinX">Cancelar</button><button class="btn" id="pinOk">Entrar</button></div></div>
@@ -1180,7 +1182,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hStory').onclick=()=>show('vStory');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
 G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
-function start(){if(S.lang&&S.lang!==I18N.lang&&new URLSearchParams(location.search).get('lang')!==S.lang){try{localStorage.setItem('lang',S.lang);}catch(e){}location.replace(location.pathname+'?lang='+S.lang+location.hash);return;}{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);}
+function start(){if(S.lang&&S.lang!==I18N.lang&&new URLSearchParams(location.search).get('lang')!==S.lang){try{localStorage.setItem('lang',S.lang);}catch(e){}location.replace(location.pathname+'?lang='+S.lang+location.hash);return;}{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);else setTimeout(dayPopup,900);}
 // aviso de los premios de fin de temporada
 // ---------- tutorial guiado ----------
 const TUT=[
@@ -1228,6 +1230,16 @@ let tutSaveT=0;function tutStepSave(i){clearTimeout(tutSaveT);tutSaveT=setTimeou
 function tutEnd(skip,done){clearInterval(tut.poll);tut.on=0;tut.hidden=0;const o=$('tutO');if(o)o.hidden=true;
   G.act('tutDone').then(g=>{if(g&&done)toast(`💎 +${g} gemas por completar el tutorial`);else if(g&&skip)toast(`Tutorial saltado. 💎 +${g} gemas de bienvenida`);hud();if(curV==='vHome')renderHome();}).catch(()=>{});}
 function tutStart(i){if(tut.on)return;tut.on=1;tut.hidden=0;tutGo(i||0);}
+// al entrar: el premio diario (calendario de 7 días) y, durante el evento, el regalo del día
+function dayPopup(){if(!S||S.daily===today()||(S.sznRew&&!S.sznRew.seen)||!$('ovStart').hidden)return;
+  const evG=CORE.evOn&&CORE.evOn(now(),S)&&!(S.ev&&S.ev.id===CORE.EV.id&&S.ev.gd===today()),d=calDay();
+  const o=$('ovDay');o.innerHTML=`<div class="askB dayB"><span class="gt" style="font-size:28px">¡Premio diario!</span>
+    <p style="font-size:15px">${d===7?'¡Hoy toca el premio grande del día 7!':`Día ${d} de 7. Entra cada día para llegar al premio grande.`}</p>${calHTML(true)}
+    ${evG?'<p class="dEv">También tienes el <b>regalo de Navidad</b> de hoy esperándote.</p>':''}
+    <div class="grid2"><button class="btn alt" id="dayNo">Luego</button><button class="btn" id="dayOk">¡Recoger!</button></div></div>`;o.hidden=false;
+  $('dayNo').onclick=()=>{o.hidden=true;};
+  $('dayOk').onclick=()=>{o.hidden=true;busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`${r.d===7?'¡Premio grande del día 7! ':''}+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}${r.d===7?` · +${r.e} esencias`:''}`);
+    if(evG)setTimeout(()=>{if($('ovReveal').hidden)show('vEv');else{const w=setInterval(()=>{if($('ovReveal').hidden){clearInterval(w);show('vEv');}},400);}},600);refreshView();}).catch(e=>toast(e.message));};}
 function sznPopup(){const r=S&&S.sznRew;if(!r||r.seen)return;const L=LEAGUE[r.li];
   setTimeout(()=>{const beta=r.id==='2026-12';reveal('ui/it1.webp',L.c,beta?'¡Fin de la Beta!':'¡Fin de temporada!',`Terminaste en Liga ${L.n}`,`Premios: ${r.t}${r.to<r.from?`\nTus copas bajan de ${r.from} a ${r.to}.`:''}\n${beta?'¡Gracias por jugar la Beta! Empieza la Temporada 1, con premios en TON para los mejores.':'¡A por la nueva temporada!'}`);tryAct('sznSeen');},900);}
 // ---------- pantalla de carga ----------
