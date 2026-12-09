@@ -132,6 +132,13 @@ async function onUpdate(u, env) {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? 'Si tienes algún problema con un pago, escribe aquí qué pasó y la fecha, y te ayudaremos lo antes posible.' : 'If you have a problem with a payment, write here what happened and the date, and we will help you as soon as possible.' });
   } else if (t === '/terms') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? 'Las gemas son contenido digital del juego, sin valor en dinero y no reembolsables salvo error. Comprar es opcional: todo el juego se puede jugar gratis.' : 'Gems are digital in-game content, with no money value and non-refundable except in case of error. Buying is optional: the whole game can be played for free.' });
+  } else if (t === '/privacidad' || t === '/privacy') {
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '🔒 Política de privacidad de Criaturix:' : '🔒 Criaturix privacy policy:', reply_markup: { inline_keyboard: [[{ text: es ? '🔒 Abrir' : '🔒 Open', url: GAME_URL + 'privacidad.html' + (es ? '' : '#en') }]] } });
+  } else if (m.chat.type === 'private' && m.from.id !== OWNER && (m.text || m.photo || m.document) && !(m.text || '').startsWith('/')) {
+    // mensajes de los jugadores (soporte, borrar datos, pagos): se reenvían al dueño
+    await tg(env, 'forwardMessage', { chat_id: OWNER, from_chat_id: m.chat.id, message_id: m.message_id });
+    await tg(env, 'sendMessage', { chat_id: OWNER, text: `↑ De ${m.from.first_name || ''} ${m.from.username ? '@' + m.from.username : ''} · ID ${m.from.id}` });
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '📩 ¡Mensaje recibido! Te responderemos lo antes posible.' : '📩 Message received! We will reply as soon as possible.' });
   }
 }
 
