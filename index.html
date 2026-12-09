@@ -568,6 +568,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
    <div class="card"><div class="row"><img src="ui/i_wallet.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
+   <div class="card"><h3>Canal oficial</h3><p>Novedades, eventos, nuevas criaturas y premios: entérate el primero.</p><button class="btn" style="width:100%" id="pfCh">Unirme al canal</button></div>
    <div class="card" data-notr><h3>${ic('lang','🌐')} Idioma · Language</h3><div class="grid2"><button class="btn ${I18N.lang==='es'?'':'alt'}" id="pfLes">🇪🇸 Español</button><button class="btn ${I18N.lang==='en'?'':'alt'}" id="pfLen">🇬🇧 English</button></div></div>
    <div class="card"><h3>${ic('music','🎵')} Sonido</h3><div class="grid2"><button class="btn ${SFX.mus?'':'alt'}" id="pfMus">${SFX.mus?'🎵 Música: sí':'🔇 Música: no'}</button><button class="btn ${SFX.sfx?'':'alt'}" id="pfSfx">${SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no'}</button></div></div>
    <div class="card"><div class="row"><div style="font-size:30px;line-height:1">${ic('bell','🔔',44)}</div><div style="flex:1"><h3>Avisos del bot</h3><p>El bot te escribe cuando tu energía está llena, empieza el torneo, aparece el jefe mundial o acaba la temporada. Nunca de noche.</p></div></div>
@@ -596,6 +597,7 @@ function friendly(a){const m=/^(-?[01]):([0-9a-f]{64})$/i.exec(a||'');if(!m)retu
 const shortW=a=>{const f=friendly(a);return f.length>16?f.slice(0,6)+'…'+f.slice(-6):f;};
 const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}`;
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
+  if(b.id==='pfCh'){const u='https://t.me/criaturix_oficial';if(inTG&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfWal'){tonConnect().then(u=>{if(S.wal&&u.connected)u.disconnect();else if(S.wal){tryAct('setWallet',['']);renderProf();}else u.openModal();}).catch(er=>toast(er.message));return;}
   if(b.id==='pfLes'||b.id==='pfLen'){const l=b.id==='pfLen'?'en':'es';if(l===I18N.lang)return;try{actNow('setLang',[l]);}catch(x){}setTimeout(()=>I18N.set(l),600);return;}
   if(b.id==='pfMus'){SFX.setMus(!SFX.mus);renderProf();return;}if(b.id==='pfSfx'){SFX.setSfx(!SFX.sfx);renderProf();return;}

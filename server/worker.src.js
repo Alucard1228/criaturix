@@ -122,7 +122,7 @@ async function onUpdate(u, env) {
   }
   const t = (m.text || '').split('@')[0];
   const es = isEs(m.from && m.from.language_code), GU = es ? GUIDE_URL : GUIDE_EN, W = es ? WELCOME : WELCOME_EN;
-  const play = { inline_keyboard: [[{ text: es ? '🎮 Jugar a Criaturix' : '🎮 Play Criaturix', web_app: { url: GAME_URL } }], [{ text: es ? '📖 Guía del juego' : '📖 Game guide', url: GU }]] };
+  const play = { inline_keyboard: [[{ text: es ? '🎮 Jugar a Criaturix' : '🎮 Play Criaturix', web_app: { url: GAME_URL } }], [{ text: es ? '📖 Guía del juego' : '📖 Game guide', url: GU }, { text: es ? '📢 Canal oficial' : '📢 Official channel', url: 'https://t.me/criaturix_oficial' }]] };
   const hello = async extra => { const cap = W + (extra || ''); let r = await tg(env, 'sendVideo', { chat_id: m.chat.id, video: VID_ID || GAME_URL + 'promo/trailer.mp4', thumbnail: GAME_URL + 'promo/trailer.jpg', width: 720, height: 1280, supports_streaming: true, caption: cap, parse_mode: 'HTML', reply_markup: play });
     if (r.ok && r.result && r.result.video) VID_ID = r.result.video.file_id;
     if (!r.ok) r = await tg(env, 'sendPhoto', { chat_id: m.chat.id, photo: GAME_URL + 'bg/banner.jpg', caption: cap, parse_mode: 'HTML', reply_markup: play }); if (!r.ok) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: W + (extra || ''), parse_mode: 'HTML', reply_markup: play }); };
