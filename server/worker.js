@@ -909,6 +909,10 @@ async function init(env) {
   for (const c of ['av', 'fr', 'sg', 'sw', 'born']) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c} INTEGER DEFAULT 0`).run(); } catch (e) {} }
   try { await env.DB.prepare('ALTER TABLE players ADD COLUMN wal TEXT DEFAULT \'\'').run(); } catch (e) {}
   for (const c of ['enf INTEGER DEFAULT 0', 'enfs INTEGER DEFAULT 0', 'noti INTEGER DEFAULT 1', 'tz INTEGER', "lang TEXT DEFAULT 'es'"]) { try { await env.DB.prepare(`ALTER TABLE players ADD COLUMN ${c}`).run(); } catch (e) {} }
+  // act: un registro por jugador y día jugado (para activos diarios y retención); stg: hasta qué paso ha llegado
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS act (dn INTEGER, uid INTEGER, PRIMARY KEY (dn, uid))').run();
+  await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('act0', ?)").bind(String(Math.floor(Date.now() / 864e5))).run();
+  try { await env.DB.prepare('ALTER TABLE players ADD COLUMN stg INTEGER DEFAULT 0').run(); } catch (e) {}
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, text TEXT, ts INTEGER)').run();
   ready = true;
 }
@@ -1025,8 +1029,13 @@ async function saveState(env, user, S, v, now) {
   if (S.tour && S.tour.best != null) await env.DB.prepare('INSERT INTO tour (id, uid, name, best, av, fr, ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id, uid) DO UPDATE SET best=MAX(best, excluded.best), name=excluded.name, av=excluded.av, fr=excluded.fr, ts=excluded.ts').bind(S.tour.id, user.id, name, S.tour.best, P.av | 0, P.fr | 0, now).run();
   // enf: cuándo se llena la energía (0 = ya está llena) para el aviso del bot
   const enf = S.en >= CORE.EN_MAX ? 0 : (S.enTs || now) + (CORE.EN_MAX - S.en) * CORE.EN_MS;
-  await env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz, lang) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz, lang=excluded.lang')
-    .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0, S.lang === 'en' || S.lang === 'es' ? S.lang : (isEs(user.language_code) ? 'es' : 'en')).run();
+  // paso del embudo: 1 eligió criatura, 2 primer combate, 3 tutorial hecho, 4 cinco combates, 5 primera evolución
+  const st = S.st || {}, fight = st.fight || S.games || 0;
+  const stg = (st.evo || 0) >= 1 ? 5 : fight >= 5 ? 4 : S.tut === 99 ? 3 : fight >= 1 ? 2 : (S.cr || []).length ? 1 : 0;
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz, lang, stg) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz, lang=excluded.lang, stg=MAX(stg, excluded.stg)')
+      .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0, S.lang === 'en' || S.lang === 'es' ? S.lang : (isEs(user.language_code) ? 'es' : 'en'), stg),
+    env.DB.prepare('INSERT OR IGNORE INTO act (dn, uid) VALUES (?, ?)').bind(Math.floor(now / 864e5), user.id)]);
   return true;
 }
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
@@ -1272,8 +1281,16 @@ export default {
       const days = (await env.DB.prepare('SELECT CAST((born-?)/? AS INTEGER) AS d, COUNT(*) AS n FROM players WHERE uid>0 AND born>=? GROUP BY d').bind(d0 - 13 * D, D, d0 - 13 * D).all()).results || [];
       const top = (await env.DB.prepare('SELECT name, tro, sg FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 5').all()).results || [];
       const series = Array.from({ length: 14 }, (_, i) => ({ d: CORE.day(d0 - (13 - i) * D), nw: (days.find(x => x.d === i) || {}).n || 0 }));
+      // activos por día, retención real (día 1 y día 7) y embudo de los nuevos de los últimos 30 días
+      const dn0 = Math.floor(now / D), DN = 'CAST(p.born/' + D + ' AS INTEGER)';
+      const dauR = (await env.DB.prepare('SELECT dn, COUNT(*) AS n FROM act WHERE uid>0 AND dn>=? GROUP BY dn').bind(dn0 - 13).all()).results || [];
+      const dau = Array.from({ length: 14 }, (_, i) => ({ d: CORE.day((dn0 - 13 + i) * D), n: (dauR.find(x => x.dn === dn0 - 13 + i) || {}).n || 0 }));
+      // solo cuentan los que empezaron después de activar este registro (antes no se guardaban los días)
+      const act0 = +((await one("SELECT v FROM cfg WHERE k='act0'")).v || dn0);
+      const rt = async k => one(`SELECT COUNT(*) AS n, SUM(CASE WHEN a.uid IS NULL THEN 0 ELSE 1 END) AS b FROM players p LEFT JOIN act a ON a.uid=p.uid AND a.dn=${DN}+${k} WHERE p.uid>0 AND p.born>0 AND ${DN}+${k}<=? AND p.born>=?`, dn0 - 1, Math.max(now - 45 * D, act0 * D));
+      const [d1, d7, fun] = await Promise.all([rt(1), rt(7), one('SELECT COUNT(*) AS n, SUM(stg>=1) AS s1, SUM(stg>=2) AS s2, SUM(stg>=3) AS s3, SUM(stg>=4) AS s4, SUM(stg>=5) AS s5 FROM players WHERE uid>0 AND born>=?', now - 30 * D)]);
       const bots = await botCount(env);
-      return json({ bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
+      return json({ dau, d1n: d1.n | 0, d1b: d1.b | 0, d7n: d7.n | 0, d7b: d7.b | 0, fun: [fun.n | 0, fun.s1 | 0, fun.s2 | 0, fun.s3 | 0, fun.s4 | 0, fun.s5 | 0], bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
         games: games.g | 0, wins: games.w | 0, buy1, buy7, buyAll, refs: ref.n | 0, refsOk: ref.ok | 0, refNew7: refNew7.n | 0, noti: noti.n | 0, series, top });
     }
     // prueba de avisos: te manda un aviso a ti y dice cuántos quedan en cola (solo el dueño)
