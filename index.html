@@ -176,7 +176,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .stList{display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
 .stF2{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:#2a160a;border:2px solid var(--line)}
 .stF2.now{border-color:#ffc94a;box-shadow:0 0 10px #ffc94a66}.stF2.boss{background:linear-gradient(180deg,#3d1f0c,#2a160a)}.stF2.lock{opacity:.6}
-.stT{display:flex;width:84px;flex:none}.stT img{width:36px;height:36px;object-fit:contain;margin-right:-10px;filter:drop-shadow(0 2px 2px #000a)}
+.stT .gdI{width:46px;height:46px}.stT{display:flex;width:84px;flex:none}.stT img{width:36px;height:36px;object-fit:contain;margin-right:-10px;filter:drop-shadow(0 2px 2px #000a)}
 .stI{flex:1;display:flex;flex-direction:column;min-width:0}.stI b{font-size:14px}.stI small{font-size:12px;color:var(--mut)}.stI .stP{color:#ffe07a}
 .stF2 .btn{min-height:40px;padding:0 12px;font-size:14px;flex:none}
 .cal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
@@ -736,7 +736,7 @@ function renderStory(){const v=$('vStory'),n=S.sto|0,K=CORE.ST_K,cur=Math.min(CO
     return `<div class="card stCh ${lock?'lock':''} ${got>=K?'done':''}" style="--c:${COL[el]}">
       <button class="stHd" data-ch="${c}" ${lock?'disabled':''}><img class="eic" src="icons/${el}.webp" alt=""><span><b>Capítulo ${c+1}</b><small>${esc(CORE.ZONES[el])}</small></span><em>${lock?'Bloqueado':got>=K?'Completado':got+' / '+K}</em></button>
       ${open?`<div class="stList">${Array.from({length:K},(_,k)=>{const i=c*K+k,f=CORE.storyFoe(i),P=CORE.storyPrize(i),st=i<n?'won':i===n?'now':'lock';
-        return `<div class="stF2 ${st} ${k===K-1?'boss':''}"><div class="stT">${f.team.map(t=>`<img src="${imgOf(t.l,t.s)}" alt="">`).join('')}</div>
+        return `<div class="stF2 ${st} ${k===K-1?'boss':''}"><div class="stT">${f.team.map(t=>`<img src="${t.gd!=null?`story/g${t.gd}.webp`:imgOf(t.l,t.s)}" alt="" class="${t.gd!=null?'gdI':''}">`).join('')}</div>
           <div class="stI"><b>${k===K-1?esc(f.name):'Combate '+(k+1)}</b><small>Nivel ${Math.max(...f.team.map(t=>t.v))} · ${f.team.length} ${f.team.length===1?'rival':'rivales'}</small>
           <small class="stP">${st==='won'?'Ganado ✓':`Primera vez: 💰${P.c} · 💎${P.g}${P.cr?' · ¡una criatura!':''}`}</small></div>
           <button class="btn ${st==='now'?'':'alt'}" data-si="${i}" ${st==='lock'?'disabled':''}>${st==='won'?'Repetir':st==='now'?'¡Combatir!':'Bloqueado'}</button></div>`;}).join('')}</div>`:''}

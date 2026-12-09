@@ -312,7 +312,7 @@ function newFoe(again){if(G.bossMode){++foeReq;$('go').disabled=false;foe=CORE.b
 function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
-  $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></div>`).join('');
+  $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${m.gd!=null?`story/g${m.gd}.webp`:imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></div>`).join('');
   const e=G.energy();$('go').innerHTML=e>0?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'⚡ Sin energía · ver opciones';}
 function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
@@ -330,9 +330,9 @@ function rel(e){const s=scr.getBoundingClientRect(),r=e.getBoundingClientRect(),
 let bossPV=null;
 function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0];scr.style.backgroundImage=`url(bg/${a.k}.webp)`;}
   scr.querySelectorAll('.unit,.dmg,.p,.skill,.flash').forEach(e=>e.remove());
-  units=B?B.units:preview();units.forEach(u=>{u.img=u.boss?'ui/boss1.webp':imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();$('newFoe').hidden=!!G.bossMode||G.storyMode!=null;
+  units=B?B.units:preview();units.forEach(u=>{u.img=u.boss?'ui/boss1.webp':u.gd!=null?`story/g${u.gd}.webp`:imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();$('newFoe').hidden=!!G.bossMode||G.storyMode!=null;
   units.forEach(u=>{const [x,b]=u.boss?[65,20]:POS[u.side][u.i],e=document.createElement('div');
-    e.className='unit '+u.side+(u.boss?' bossu':'');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?Math.min(46,scr.clientWidth*.62/.649/Math.max(1,scr.clientHeight)*100):HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
+    e.className='unit '+u.side+(u.boss?' bossu':'')+(u.gd!=null?' gdu':'');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?Math.min(46,scr.clientWidth*.62/.649/Math.max(1,scr.clientHeight)*100):u.gd!=null?HGT[2]*1.25:HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
     scr.appendChild(e);u.el=e;bar(u);
     if(u.boss&&window.PVid){const bd=e.querySelector('.body'),im=bd.querySelector('img'),cv=document.createElement('canvas');cv.width=432;cv.height=666;cv.className='bv';bd.appendChild(cv);
