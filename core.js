@@ -337,6 +337,8 @@ var CORE = (function () {
   function randRarity(rnd, w) { w = w || [60, 25, 10, 4, 1]; let x = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { if ((x -= w[i]) < 0) return i; } return 0; }
 
   // ---------- partida ----------
+  // premios del calendario de entrada (día 1 a 7)
+  function dailyPrize(n) { n = Math.max(1, Math.min(7, n | 0)); return { c: 80 + n * 30, g: n === 7 ? 50 : n >= 3 ? 5 + n : 0, f: 2 + n, e: n === 7 ? 12 : 2 }; }
   function fresh(now) { return { v: 1, coins: 300, gems: 60, crystals: 0, frags: 10, tro: 0, en: EN_MAX, enTs: now, cr: [], items: [], team: [], nid: 1, daily: '', streak: 0, wins: 0, games: 0, name: '', exp: null }; }
   const cr = (S, id) => S.cr.find(c => c.i === id);
   const item = (S, id) => id == null ? undefined : S.items.find(x => x.i === id);
@@ -647,10 +649,11 @@ var CORE = (function () {
     sellItem(S, [id], ctx) { const it = item(S, id); if (!it) throw E('No existe'); const p = sellPrice(it); unequipAll(S, it); S.items = S.items.filter(x => x.i !== id); S.coins += p; track(S, ctx.now, 'item'); return p; },
     daily(S, _, ctx) {
       const now = ctx.now, rnd = ctx.rnd, td = day(now); if (S.daily === td) throw E('Ya has abierto el cofre de hoy');
-      track(S, now, 'chest'); const y = day(now - 864e5); S.streak = S.daily === y ? Math.min(S.streak + 1, 7) : 1; S.daily = td;
-      const c = 80 + S.streak * 30, g = S.streak >= 3 ? 5 + S.streak : 0; S.coins += c; S.gems += g; S.frags += 2 + S.streak; S.ess = (S.ess || 0) + 2;
+      // calendario semanal: días 1 a 7 seguidos; el 7.º trae premio grande y luego vuelve a empezar
+      track(S, now, 'chest'); const y = day(now - 864e5); S.streak = S.daily === y ? (S.streak % 7) + 1 : 1; S.daily = td;
+      const P = dailyPrize(S.streak), c = P.c, g = P.g; S.coins += c; S.gems += g; S.frags += P.f; S.ess = (S.ess || 0) + P.e;
       const anyI = S.streak < 3 && rnd() < .5, it = addItem(S, pick(TYPES, rnd), anyI ? 'any' : pick(ELS, rnd), anyI ? 0 : randRarity(rnd, S.streak >= 7 ? [30, 40, 20, 8, 2] : [65, 25, 8, 2, 0]));
-      return { it: it.i, c, g, f: 2 + S.streak };
+      return { it: it.i, c, g, f: P.f, e: P.e, d: S.streak };
     },
     ad(S, [k], ctx) {
       if (k === 'en') { adUse(S, ctx.now, 'en'); energy(S, ctx.now); S.en = Math.min(EN_MAX, S.en + AD_EN); return `+${AD_EN} energía`; }
@@ -840,7 +843,7 @@ var CORE = (function () {
   return {
     LINES, SIG, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    dailyPrize, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();

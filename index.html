@@ -166,7 +166,14 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .crT img{width:100%;aspect-ratio:1;object-fit:contain}.crT b{display:block;font-size:12px;line-height:1.1}.crT small{display:block;font-size:10.5px;color:var(--rc);line-height:1.1}
 @keyframes crIn{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
 .stBot{margin-top:10px;padding:10px;border:2px dashed var(--line);border-radius:12px;text-align:left}.stBot p{margin:4px 0 8px;font-size:13px;opacity:.85}
-.stB{background:rgba(0,0,0,.25);border-radius:10px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}.stB b{font-size:18px}.stB span{font-size:11px;opacity:.85;line-height:1.15}.stB small{font-size:10px;opacity:.65}.stC{display:flex;align-items:flex-end;gap:3px;height:110px;background:rgba(0,0,0,.25);border-radius:10px;padding:16px 6px 4px}.stC div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}.stC i{display:block;width:100%;min-height:2px;background:linear-gradient(#ffd23f,#e0861f);border-radius:3px 3px 0 0}.stC em{position:absolute;top:-14px;font-size:9px;font-style:normal}.stC span{font-size:8px;opacity:.6;margin-top:2px}.stF{position:relative;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;margin:5px 0;border-radius:10px;background:#2a160a;border:1px solid var(--line);overflow:hidden;font-size:13px}.stF span,.stF b{position:relative;z-index:1}.stF i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c98a1f66,#ffc94a44)}
+.stB{background:rgba(0,0,0,.25);border-radius:10px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}.stB b{font-size:18px}.stB span{font-size:11px;opacity:.85;line-height:1.15}.stB small{font-size:10px;opacity:.65}.stC{display:flex;align-items:flex-end;gap:3px;height:110px;background:rgba(0,0,0,.25);border-radius:10px;padding:16px 6px 4px}.stC div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}.stC i{display:block;width:100%;min-height:2px;background:linear-gradient(#ffd23f,#e0861f);border-radius:3px 3px 0 0}.stC em{position:absolute;top:-14px;font-size:9px;font-style:normal}.stC span{font-size:8px;opacity:.6;margin-top:2px}.cal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.cd{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:12px;background:#2a160a;border:2px solid var(--line);font-size:12px;line-height:1.2}
+.cd span{font-weight:800;color:var(--mut)}.cd b{font-size:12px;white-space:nowrap}
+.cd.now{border-color:#ffc94a;box-shadow:0 0 12px #ffc94a88;background:#3d2410}.cd.now span{color:#ffe07a}
+.cd.got{opacity:.55}.cd i{position:absolute;top:2px;right:6px;font-style:normal;font-weight:800;color:#7dff8a}
+.cd.big{grid-column:span 2;background:linear-gradient(180deg,#4a2a0c,#2a160a);border-color:#ffc94a}.cd.big span{color:#ffe07a}
+.cd .icx,.cd img{height:14px;vertical-align:-2px}
+.stF{position:relative;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;margin:5px 0;border-radius:10px;background:#2a160a;border:1px solid var(--line);overflow:hidden;font-size:13px}.stF span,.stF b{position:relative;z-index:1}.stF i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c98a1f66,#ffc94a44)}
 .stR{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
 .bpBuy{white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:6px 8px;line-height:1.1}.bpBuy span{font-size:15px}.bpBuy small{font-size:14px;opacity:.95}
 .bpHead{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;text-align:center;font-weight:700;font-size:13px;margin-bottom:6px}
@@ -747,11 +754,17 @@ let shTab='of';
 const untilTomorrow=()=>fmt(864e5-now()%864e5);
 const STARS_OK=()=>online||!inTG;
 function packBtn(i){const p=PACKS[i],first=!(S.bought||{})[p.k];return`<button class="gpk" data-pack="${i}">${first?'<span class="x2">x2</span>':''}<span>💎</span><b>${p.g*(first?2:1)}</b>${first?`<span style="font-size:11px;color:#bfe0ff;text-decoration:line-through">${p.g}</span>`:''}<small>⭐ ${p.s}</small></button>`;}
+// calendario de entrada: qué día toca hoy (si fallas un día, vuelve al 1)
+function calDay(){const y=CORE.day(now()-864e5);return S.daily===today()?S.streak:(S.daily===y?(S.streak%7)+1:1);}
+function calHTML(dOk){const cur=calDay(),done=dOk?cur-1:cur;
+  return `<div class="cal">${[1,2,3,4,5,6,7].map(n=>{const P=CORE.dailyPrize(n),st=n<=done?'got':n===cur&&dOk?'now':'';
+    return `<div class="cd ${st} ${n===7?'big':''}"><span>Día ${n}</span><b>💰${P.c}</b>${P.g?`<b>💎${P.g}</b>`:''}${n===7?'<b>✨'+P.e+'</b>':''}${st==='got'?'<i>✓</i>':''}</div>`;}).join('')}</div>`;}
 function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday(now()),oOk=S.offer!==today(),st=PACKS.findIndex(p=>p.k==='start'),stOk=!(S.bought||{}).start;
   const tabs=`<div class="etabs t4">${[['of','🎁 Ofertas'],['ge','💎 Gemas'],['co','🥚 Cofres'],['mk','🏪 Mercado']].map(([k,n])=>`<button data-tab="${k}" class="${shTab===k?'on':''}">${n}${k==='of'&&dOk?' <i class="dt"></i>':''}</button>`).join('')}</div>`;
   let body='';
   if(shTab==='of'){
-    body=`<div class="card"><div class="row"><img src="sets/earth_orb5.webp" alt=""><div style="flex:1"><h3>Cofre diario</h3><p>${dOk?`Gratis cada día. Racha: ${S.streak} ${S.streak===1?'día':'días'} (más racha, mejor premio).`:'Ya lo has abierto hoy. Vuelve mañana.'}</p></div></div>
+    body=`<div class="card"><div class="row"><img src="sets/earth_orb5.webp" alt=""><div style="flex:1"><h3>Cofre diario</h3><p>${dOk?'Entra 7 días seguidos: cada día el premio es mejor y el 7.º es el grande.':'Ya lo has abierto hoy. Vuelve mañana.'}</p></div></div>
+     ${calHTML(dOk)}
      <button class="btn" style="width:100%" id="bDaily" ${dOk?'':'disabled'}>${dOk?'¡Abrir gratis!':'Mañana más'}</button></div>
     <div class="card deal"><div class="row"><img src="sets/light_orb5.webp" alt=""><div style="flex:1"><h3>Oferta del día: ${O.t}</h3><p>${O.d}</p><div class="tm">⏳ Termina en ${untilTomorrow()}</div></div></div>
      <button class="btn" style="width:100%" id="bOffer" ${oOk&&S.gems>=O.p?'':'disabled'}>${oOk?`💎 ${O.p}<span class="old">💎 ${O.was}</span>`:'Comprada hoy'}</button></div>
@@ -805,7 +818,7 @@ $('vShop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.d
   if(b.dataset.myth!=null){const l=+b.dataset.myth;if(S.cr.some(c=>c.l===l)){toast('Ya la tienes: mírala en tu Equipo');return;}
     if((S.ess||0)<CORE.ESS_CRAFT){toast(`Te faltan ${CORE.ESS_CRAFT-(S.ess||0)} esencias`);return;}
     ask(`¿Crear a ${LINES[l].n[0]} con ${CORE.ESS_CRAFT} esencias míticas?`,()=>{if(tryAct('mythCraft',[l])!==false){reveal(imgOf(l,0),COL[LINES[l].e],LINES[l].n[0],'Criatura mítica de '+EL[LINES[l].e],'Su definitiva: '+CORE.MSK[LINES[l].e].n);renderShop();}});return;}
-  if(b.id==='bDaily'){busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}`);renderShop();}).catch(e=>toast(e.message));return;}
+  if(b.id==='bDaily'){busy(G.act('daily')).then(r=>{const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),`${r.d===7?'¡Premio grande del día 7! ':''}+${r.c} monedas · +${r.f} fragmentos${r.g?` · +${r.g} gemas`:''}${r.d===7?` · +${r.e} esencias`:''}`);renderShop();}).catch(e=>toast(e.message));return;}
   if(b.id==='bOffer'){const O=CORE.offerToday(now());busy(G.act('offer')).then(r=>{if(r.it!=null){const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),O.t);}else toast(`${O.t}: ${O.d}`);renderShop();}).catch(e=>toast(e.message));return;}
   if(b.id==='bFrag'){const u='https://fragment.com/stars/buy';if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='bVip'){if(tryAct('vipDaily')!==false){toast(`💎 +${CORE.VIP_GEMS} gemas del Club VIP`);renderShop();}return;}

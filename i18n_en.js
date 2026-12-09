@@ -147,6 +147,8 @@ D['a @'] = '@'; D['Invitar amigos'] = 'Invite friends'; D['Logros'] = 'Awards'; 
 Object.keys(D).slice().forEach(function (k) { var v = D[k]; if (/^[A-ZÁÉÍÓÚ][a-záéíóúñ]+( [a-zA-Záéíóúñ]+){0,3}$/.test(k) && /^[A-Z]/.test(v) && v.length < 30 && !D['¡' + k + '!']) D['¡' + k + '!'] = v + '!'; });
 window.I18N_EN = D;
 // reglas con nombres de jugadores u otros textos variables
+Object.assign(D, { 'Día #': 'Day #', 'Entra # días seguidos: cada día el premio es mejor y el #.º es el grande.': 'Log in # days in a row: the reward gets better every day and the #th is the big one.',
+  '¡Premio grande del día #! +# monedas · +# fragmentos · +# gemas · +# esencias': 'Big day # reward! +# coins · +# fragments · +# gems · +# essences', '+# monedas · +# fragmentos': '+# coins · +# fragments', '+# monedas · +# fragmentos · +# gemas': '+# coins · +# fragments · +# gems' });
 window.I18N_RX = [
   [/^contra (.+?) · 🏆 (\d[\d.]*)$/, 'vs $1 · 🏆 $2'], [/^contra (.+?) ·$/, 'vs $1 ·'], [/^contra (.+)$/, 'vs $1'],
   [/^Turno de (.+)$/, "$1's turn"], [/^Equipo: (.+)$/, 'Team: $1'], [/^Ahora se llama (.+)$/, 'Now called $1'],
