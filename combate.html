@@ -372,6 +372,16 @@ function shot(a,t,size){return new Promise(res=>{const A=ctr(a),T=ctr(t),p=part(
   const iv=setInterval(()=>{const r=rel(p),q=part(a.k,r.left+r.width/2,r.top+r.height/2,7+Math.random()*6);
     q.animate([{opacity:.9},{opacity:0,transform:`translate(${(Math.random()-.5)*16}px,${(Math.random()-.5)*16}px) scale(.2)`}],{duration:420/speed}).onfinish=()=>q.remove();},40);
   an.onfinish=()=>{clearInterval(iv);p.remove();burst(a.k,T.x,T.y,size>24?24:14,size>24?64:44);res();};});}
+async function approach(a,t){const bd=a.el.querySelector('.body'),A=rel(a.el.querySelector('.body img')),T=rel(t.el.querySelector('.body img'));
+  const dir=a.side==='me'?1:-1,dx=(T.left+T.width/2)-(A.left+A.width/2)-dir*(T.width*.45+A.width*.3),dy=T.bottom-A.bottom,z=a.el.style.zIndex;a.el.style.zIndex=140;
+  await bd.animate([{transform:'none'},{transform:`translateX(${-dir*10}px) scale(.96,1.04)`}],{duration:160/speed,easing:'ease-out',fill:'forwards'}).finished;
+  pose(a,'a',100000);
+  await bd.animate([{transform:`translateX(${-dir*10}px)`},{transform:`translate(${dx}px,${dy}px) scale(1.05)`}],{duration:260/speed,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'}).finished;
+  return {a,bd,dx,dy,dir,z};}
+async function retreat(st){const {a,bd,dx,dy,z}=st;pose(a,'a',1);
+  await bd.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:320/speed,easing:'ease-in-out',fill:'forwards'}).finished;
+  bd.getAnimations().forEach(x=>{if(!(window.CSSAnimation&&x instanceof CSSAnimation))x.cancel();});a.el.style.zIndex=z;}
+function jab(st){const {bd,dx,dy,dir}=st;bd.animate([{transform:`translate(${dx}px,${dy}px) rotate(${dir*-6}deg)`},{transform:`translate(${dx+dir*8}px,${dy}px) rotate(${dir*8}deg)`},{transform:`translate(${dx}px,${dy}px)`}],{duration:220/speed,fill:'forwards'});}
 async function melee(a,t,p){try{return await melee0(a,t,p);}catch(e){console.error(e);return hit(a,t,p);}
   finally{const bd=a.el.querySelector('.body');bd.getAnimations().forEach(x=>{if(!(window.CSSAnimation&&x instanceof CSSAnimation))x.cancel();});}}
 async function melee0(a,t,p){
@@ -380,6 +390,7 @@ async function melee0(a,t,p){
   const dir=a.side==='me'?1:-1,dx=(T.left+T.width/2)-(A.left+A.width/2)-dir*(T.width*.45+A.width*.3),dy=(T.bottom)-(A.bottom);
   const z=a.el.style.zIndex;a.el.style.zIndex=140;
   await bd.animate([{transform:'none'},{transform:`translateX(${-dir*10}px) scale(.96,1.04)`}],{duration:160/speed,easing:'ease-out',fill:'forwards'}).finished;
+  pose(a,'a',760/speed);
   await bd.animate([{transform:`translateX(${-dir*10}px)`},{transform:`translate(${dx}px,${dy}px) scale(1.05)`}],{duration:260/speed,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'}).finished;
   strike(a,t);const r=hit(a,t,p);
   await bd.animate([{transform:`translate(${dx}px,${dy}px) rotate(${dir*-6}deg)`},{transform:`translate(${dx}px,${dy}px) rotate(${dir*8}deg)`},{transform:`translate(${dx}px,${dy}px)`}],{duration:220/speed,fill:'forwards'}).finished;
@@ -600,8 +611,8 @@ async function auroraFx(a,foes,cin){const W=scr.clientWidth,ts=foes.map(ctr);if(
   ts.forEach((T,i)=>{const w=W*.42,o=sprite('sig_aurora',`width:${w}px;left:${T.x-w/2}px;top:${T.y-w*.78}px;`);
     o.animate([{transform:'translateY(-30%) scale(.7)',opacity:0},{transform:'none',opacity:1,offset:.3},{transform:'none',opacity:1,offset:.72},{transform:'translateY(6%)',opacity:0}],{duration:1300/speed,delay:i*90/speed,fill:'backwards'}).onfinish=()=>o.remove();});
   await wait(420);shakeScr(9);ts.forEach(T=>burst('ice',T.x,T.y,24,80,true));await wait(380);}
-async function sigFx(a,t,s,n){const v=s.v,W=scr.clientWidth,T=ctr(t),A=ctr(a),me=a.side==='me',sp=v.s,small=n>0;
-  if(!small)lunge(a);await wait(small?40:140);
+async function sigFx(a,t,s,n,near){const v=s.v,W=scr.clientWidth,T=ctr(t),A=ctr(a),me=a.side==='me',sp=v.s,small=n>0;
+  if(near)jab(near);else if(!small)lunge(a);await wait(small?40:140);
   if(v.k==='proj'){const w=W*(small?.2:.24),ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI-(sp==='fire_meteor'?45:0),o=sprite(sp,`width:${w}px;left:${A.x-w/2}px;top:${A.y-w/2}px;`);
     await o.animate([{transform:`rotate(${ang}deg) scale(.5)`,opacity:1},{transform:`translate(${T.x-A.x}px,${T.y-A.y}px) rotate(${ang}deg) scale(1)`,opacity:1}],{duration:(small?300:400)/speed,easing:'ease-in'}).finished;o.remove();burst(a.k,T.x,T.y,small?10:18,55);}
   else if(v.k==='rise'){const w=W*.26,o=sprite(sp,`width:${w}px;left:${T.x-w/2}px;top:${T.y+w*.15}px;transform-origin:50% 100%;`);
@@ -652,7 +663,8 @@ async function use(a,j,t,R){
   if(j>=1)SFX.play(a.k);let cin=false;if(j>=2){SFX.play('ult');cin=await cinema(a,j);if(!cin)await cutin(a,j);SFX.play(a.k);}
   const fxs=()=>R.fx.forEach(f=>{if(f.t.dhp>0)pop(f.t,f.f==='stun'?(f.frz?'¡Congelado!':'¡Aturdido!'):f.f==='slow'?'¡Lento!':'¡Maldito!','',null);bar(f.t);});
   if(s.t==='one'){if(j===0){await melee(a,t,s.p);}
-    else if(s.v){const n=HQ.filter(h=>h.t===t||h.mir).length||1;for(let i=0;i<n;i++){await sigFx(a,t,s,i);hit(a,t,s.p);bar(t);if(i<n-1)await wait(120);}
+    else if(s.v){const n=HQ.filter(h=>h.t===t||h.mir).length||1;let st=null;if(s.v.k==='slash'&&!a.boss)try{st=await approach(a,t);}catch(e){console.error(e);}
+      try{for(let i=0;i<n;i++){await sigFx(a,t,s,i,st);hit(a,t,s.p);bar(t);if(i<n-1)await wait(120);}}finally{if(st)await retreat(st);}
       if(R.my.some(m=>m.k==='exec'))pop(t,'¡Remate!','crit red','+60 % de daño');}
     else{await oneFx(a,j,t);hit(a,t,s.p);}
     bar(t);fxs();
