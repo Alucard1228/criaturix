@@ -206,6 +206,15 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .rk li.me{background:#5a3a1c;border-color:var(--gold);box-shadow:0 0 12px #ffc94a66}
 .rk li span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk li em{font-style:normal;font-weight:600}
+#ovCine{z-index:70;background:#000;padding:0;gap:0}
+#ovCine video{width:100%;height:100%;object-fit:contain;background:#000}
+#ovCine .cnX{position:absolute;top:calc(12px + var(--tg-safe-area-inset-top,0px));right:12px;z-index:2;padding:8px 14px;border-radius:20px;border:1px solid #fff5;background:#0008;color:#fff;font:600 14px 'Baloo 2',sans-serif}
+#ovCine .cnS{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);z-index:2;padding:10px 18px;border-radius:24px;border:0;background:#ffb02e;color:#2a1405;font:700 15px 'Baloo 2',sans-serif;box-shadow:0 4px 14px #0008}
+.cnG{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cnG button{position:relative;border:0;padding:0;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:9/16;cursor:pointer}
+.cnG img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.cnG span{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 5px;background:linear-gradient(transparent,#000d);color:#fff;font:600 11px/1.15 'Baloo 2',sans-serif;text-align:left}
+.cnG button::after{content:'▶';position:absolute;top:50%;left:50%;transform:translate(-50%,-70%);width:34px;height:34px;border-radius:50%;background:#000a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;padding-left:3px;box-sizing:border-box}
 .ov{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:#0c0705ee;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);text-align:center}
 .ov[hidden]{display:none}
 .starters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
@@ -409,6 +418,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
   </nav>
   <div class="ov" id="ovStart" hidden></div>
   <div class="ov" id="ovDay" hidden style="z-index:56"></div>
+  <div class="ov" id="ovCine" hidden></div>
   <div class="ov reveal" id="ovReveal" hidden></div>
   <div class="ov" id="ovAsk" hidden style="z-index:58"><div class="askB"><p id="askM"></p><div class="grid2"><button class="btn alt" id="askNo">Cancelar</button><button class="btn" id="askOk">Aceptar</button></div></div></div>
   <div class="ov" id="ovPin" hidden><span class="gt" id="pinT" style="font-size:30px"></span><input id="pinI" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="font:600 22px Fredoka,sans-serif;text-align:center;width:160px;padding:8px;border-radius:12px;border:2px solid var(--gold);background:#1a0d06;color:#fff"><div class="grid2" style="width:240px"><button class="btn alt" id="pinX">Cancelar</button><button class="btn" id="pinOk">Entrar</button></div></div>
@@ -496,7 +506,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  levelUp(id){const ok=tryAct('levelUp',[id])!==false;if(ok)SFX.play('level');return ok;},
  evoReq:CORE.evoReq,
  canEvolve(c){return CORE.canEvolve(S,c)},
- evolve(id){const ok=tryAct('evolve',[id])!==false;if(ok)SFX.play('evolve');return ok;},
+ evolve(id){const ok=tryAct('evolve',[id])!==false;if(ok){SFX.play('evolve');const c=S.cr.find(x=>x.i===id);if(c&&c.l===0&&!cineSeen('evo_drakon'))setTimeout(()=>playCine('evo_drakon',null,true),2800);}return ok;},
  equip(cid,itemId){tryAct('equip',[cid,itemId]);},
  unequip(cid,t){tryAct('unequip',[cid,t]);},
  energy(){return CORE.energy(S,now())},
@@ -568,6 +578,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
    <div class="card"><div class="row"><img src="ui/i_wallet.webp" alt=""><div style="flex:1"><h3>Cartera para premios</h3><p>${S.wal?`Conectada: <b>${esc(shortW(S.wal))}</b>`:'Conecta tu cartera TON (Tonkeeper, Wallet de Telegram, Trust Wallet…) para recibir premios en TON si quedas entre los mejores.'}</p></div></div>
      <button class="btn ${S.wal?'alt':''}" style="width:100%" id="pfWal">${S.wal?'Desconectar cartera':'💠 Conectar cartera'}</button><div class="prob">Solo guardamos la dirección para enviarte premios. Nunca te pediremos tu frase secreta ni pagos con la cartera.</div></div>
+   <div class="card"><h3>Cine Criaturix</h3><p>Los vídeos del juego. Cada vez que salga uno nuevo, aparecerá aquí.</p><div class="cnG">${CINE.map(c=>`<button data-cine="${c.k}"><img src="cine/${c.k}.jpg" alt="" loading="lazy"><span>${c.n}</span></button>`).join('')}</div></div>
    <div class="card"><h3>Canal oficial</h3><p>Novedades, eventos, nuevas criaturas y premios: entérate el primero.</p><button class="btn" style="width:100%" id="pfCh">Unirme al canal</button></div>
    <div class="card" data-notr><h3>${ic('lang','🌐')} Idioma · Language</h3><div class="grid2"><button class="btn ${I18N.lang==='es'?'':'alt'}" id="pfLes">🇪🇸 Español</button><button class="btn ${I18N.lang==='en'?'':'alt'}" id="pfLen">🇬🇧 English</button></div></div>
    <div class="card"><h3>${ic('music','🎵')} Sonido</h3><div class="grid2"><button class="btn ${SFX.mus?'':'alt'}" id="pfMus">${SFX.mus?'🎵 Música: sí':'🔇 Música: no'}</button><button class="btn ${SFX.sfx?'':'alt'}" id="pfSfx">${SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no'}</button></div></div>
@@ -597,6 +608,7 @@ function friendly(a){const m=/^(-?[01]):([0-9a-f]{64})$/i.exec(a||'');if(!m)retu
 const shortW=a=>{const f=friendly(a);return f.length>16?f.slice(0,6)+'…'+f.slice(-6):f;};
 const refLink=()=>`https://t.me/Criaturix_bot?start=ref_${CORE.refCode(myId||0)}`;
 $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=myProf();
+  if(b.dataset.cine){playCine(b.dataset.cine);return;}
   if(b.id==='pfCh'){const u='https://t.me/criaturix_oficial';if(inTG&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfWal'){tonConnect().then(u=>{if(S.wal&&u.connected)u.disconnect();else if(S.wal){tryAct('setWallet',['']);renderProf();}else u.openModal();}).catch(er=>toast(er.message));return;}
   if(b.id==='pfLes'||b.id==='pfLen'){const l=b.id==='pfLen'?'en':'es';if(l===I18N.lang)return;try{actNow('setLang',[l]);}catch(x){}setTimeout(()=>I18N.set(l),600);return;}
@@ -744,7 +756,7 @@ function renderStory(){const v=$('vStory'),n=S.sto|0,K=CORE.ST_K,cur=Math.min(CO
           <button class="btn ${st==='now'?'':'alt'}" data-si="${i}" ${st==='lock'?'disabled':''}>${st==='won'?'Repetir':st==='now'?'¡Combatir!':'Bloqueado'}</button></div>`;}).join('')}</div>`:''}
     </div>`;}).join('');}
 $('vStory').onclick=e=>{const h=e.target.closest('[data-ch]');if(h){const c=+h.dataset.ch;stOpen=stOpen===c?-1:c;renderStory();return;}
-  const b=e.target.closest('[data-si]');if(b&&!b.disabled){G.storyMode=+b.dataset.si;show('vComb');G.storyMode=+b.dataset.si;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
+  const b=e.target.closest('[data-si]');if(b&&!b.disabled){const si=+b.dataset.si,ck=si===0?'volcan':si===4?'magmadon':null;if(ck&&!cineSeen(ck)&&si>=(S.sto|0)){playCine(ck,()=>b.click(),true);return;}G.storyMode=+b.dataset.si;show('vComb');G.storyMode=+b.dataset.si;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
 function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();if(bsPV){bsPV.stop();bsPV=null;}
   const embers=Array.from({length:16},()=>`<i style="left:${Math.random()*100}%;animation-delay:${-Math.random()*4}s;animation-duration:${3+Math.random()*3}s"></i>`).join('');
   const rew=`<div class="card"><h3>🎁 Premios</h3><div class="bsRw">
@@ -1038,7 +1050,15 @@ function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1
   gt($('rkT'),'Ranking');}
 
 // ---------- bienvenida: elegir criatura inicial ----------
-function onboarding(){const o=$('ovStart');o.hidden=false;
+const CINE=[{k:'trailer',n:'Tráiler: el coliseo'},{k:'iniciales',n:'¿Cuál eliges?'},{k:'evo_drakon',n:'Evoluciones: Drakón'},{k:'volcan',n:'Historia: el Volcán Rugiente'},{k:'magmadon',n:'Guardián: Magmadón'},{k:'jefe',n:'El jefe mundial'},{k:'fenix',n:'Fénix Aurora'},{k:'pirotecnia',n:'Dragón Pirotecnia'},{k:'navidad',n:'Navidad mágica'}];
+function cineSeen(k){try{return localStorage.getItem('cx_cine_'+k)==='1'}catch(e){return true}}
+function playCine(k,cb,once){if(once){if(cineSeen(k)){cb&&cb();return;}try{localStorage.setItem('cx_cine_'+k,'1')}catch(e){}}
+  const o=$('ovCine');o.innerHTML=`<video playsinline webkit-playsinline preload="auto" poster="cine/${k}.jpg" src="cine/${k}.mp4"></video><button class="cnX">${once?'Saltar':'Cerrar'} ✕</button>`;o.hidden=false;
+  const v=o.querySelector('video');SFX.music(null);let end=false;
+  const fin=()=>{if(end)return;end=true;try{v.pause()}catch(e){}o.hidden=true;o.innerHTML='';SFX.music('menu');cb&&cb();};
+  o.querySelector('.cnX').onclick=fin;v.onended=fin;v.onerror=fin;
+  v.play().catch(()=>{v.muted=true;v.play().then(()=>{const b=document.createElement('button');b.className='cnS';b.textContent='🔊 Activar sonido';b.onclick=()=>{v.muted=false;b.remove();};o.appendChild(b);}).catch(fin);});}
+function onboarding(){if(!cineSeen('trailer')){playCine('trailer',onboarding,true);return;}const o=$('ovStart');o.hidden=false;
   o.innerHTML=`<span class="gt" id="obT" style="font-size:40px"></span><div style="font-weight:600">Elige tu primera criatura</div>
   <div class="starters">${[0,3,6].map(l=>`<button class="starter" data-l="${l}" style="--c:${COL[LINES[l].e]}"><img src="${imgOf(l,0)}" alt=""><b>${LINES[l].n[0]}</b><small><img class="eic" src="icons/${LINES[l].e}.webp" alt="">${EL[LINES[l].e]}</small></button>`).join('')}</div>
   <div class="note">Además te regalamos dos criaturas más para formar tu primer equipo de 3.</div>`;
