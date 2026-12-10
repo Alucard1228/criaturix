@@ -628,11 +628,16 @@ async function oneFx(a,j,t){const k=a.k,W=scr.clientWidth,T=ctr(t),A=ctr(a);
     await c.animate([{transform:'scale(0) rotate(0)',opacity:0},{transform:'scale(1.1) rotate(180deg)',opacity:1,offset:.5},{transform:'scale(.9) rotate(360deg)',opacity:0}],{duration:900/speed}).finished;c.remove();burst('shadow',T.x,T.y,16,50);}
   else if(k==='shadow'&&j===2){lunge(a);await wait(150);burst('shadow',T.x,T.y,16,50);}
   else{lunge(a);await wait(150);await shot(a,t,28);}}
-function lunge(a){if(a.boss)return;const dir=a.side==='me'?1:-1;a.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${-dir*6}%) scale(1.06,.92)`,offset:.3},{transform:`translateX(${dir*24}%) scale(.94,1.08) rotate(${dir*4}deg)`,offset:.55},{transform:`translateX(${dir*10}%) scale(1.03,.97)`,offset:.75},{transform:'none'}],{duration:480/speed,easing:'ease-in-out'});}
+const ATK=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1','plant2','plant3','earth1'].map(n=>`img/${n}.webp`));
+ATK.forEach(f=>['a','h'].forEach(t=>ld(f.replace('img/','atk/').replace('.webp',`_${t}.webp`))));
+function pose(u,t,ms){if(!u||u.boss||!ATK.has(u.img)||!u.el)return;const im=u.el.querySelector('.body img');if(!im)return;clearTimeout(u.pT);
+  im.src=u.img.replace('img/','atk/').replace('.webp',`_${t}.webp`);u.pT=setTimeout(()=>{im.src=u.img;},ms);}
+function lunge(a){if(a.boss)return;pose(a,'a',520/speed);const dir=a.side==='me'?1:-1;a.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${-dir*6}%) scale(1.06,.92)`,offset:.3},{transform:`translateX(${dir*24}%) scale(.94,1.08) rotate(${dir*4}deg)`,offset:.55},{transform:`translateX(${dir*10}%) scale(1.03,.97)`,offset:.75},{transform:'none'}],{duration:480/speed,easing:'ease-in-out'});}
 let HQ=[],HL=[];
 function hit(a,t,p){const h=HQ.shift()||{d:0,crit:false,m:1,abs:0,hp:t.dhp};if(h.mir){pop(h.mir,'¡Ilusión!','','Devuelve el golpe');}if(h.t)t=h.t;
   if(h.miss){SFX.play('tap');t.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${t.side==='me'?-18:18}%)`},{transform:'none'}],{duration:360/speed});pop(t,'¡Esquiva!','','Sin daño');return h;}
   t.dhp=h.hp;bar(t);t.el.classList.remove('shake');void t.el.offsetWidth;t.el.classList.add('shake');
+  pose(t,'h',(h.crit?620:480)/speed);
   if(!t.boss){const k=t.side==='me'?-1:1;t.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${k*(h.crit?14:8)}%) scale(.92,1.06) rotate(${k*(h.crit?8:4)}deg)`,offset:.25},{transform:`translateX(${k*3}%) scale(1.04,.96)`,offset:.6},{transform:'none'}],{duration:(h.crit?520:420)/speed,easing:'ease-out'});}
   t.el.querySelector('.body img').animate([{filter:'brightness(3) saturate(0)'},{filter:'drop-shadow(0 5px 3px #0007)'}],{duration:350/speed});
   SFX.play(h.crit?'crit':'hit');pop(t,'-'+h.d,h.crit?'crit red':'red',h.crit?'¡Crítico!':h.abs?'Escudo −'+h.abs:h.m>1?'¡Súper eficaz!':h.m<1?'Poco eficaz':'');
