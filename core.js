@@ -477,6 +477,8 @@ var CORE = (function () {
   }
   // premio por pasar un combate de la historia por primera vez (además del premio normal de ganar)
   function storyPrize(i) { const c = Math.floor(i / ST_K), boss = i % ST_K === ST_K - 1; return boss ? { c: 300 + c * 100, g: 25 + c * 5, cr: 1 } : { c: 80 + c * 40, g: 5 }; }
+  // últimos rivales (para no repetir siempre el mismo)
+  function noteOpp(S) { const n = S.fight && S.fight.foe && S.fight.foe.name; if (n) S.rop = [n, ...(S.rop || []).filter(x => x !== n)].slice(0, 6); }
   function genFoe(S, rnd, opp) {
     if (opp && opp.team && opp.team.length) return { name: String(opp.name || 'Jugador').slice(0, 24), tn: opp.tn ? cleanName(opp.tn, 20) : undefined, tro: opp.tro | 0, real: 1, team: opp.team.map(c => ({ ...c, nick: c.nick ? cleanName(c.nick, 14) : undefined })), items: opp.items || [] };
     const my = fightTeam(S), n = Math.max(1, Math.min(3, my.length));
@@ -791,7 +793,7 @@ var CORE = (function () {
     // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
     foe(S, [again], ctx) {
       let lost = null; if (S.fight && S.fight.seed) { lost = A.fightEnd(S, [[], true], ctx).out; } // abandonar un combate empezado cuenta como derrota
-      const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; return { foe: S.fight.foe, lost };
+      const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; noteOpp(S); return { foe: S.fight.foe, lost };
     },
     fightStart(S, [mode, si], ctx) {
       const tour = mode === true || mode === 'tour', bossM = mode === 'boss', story = mode === 'story';
@@ -802,7 +804,7 @@ var CORE = (function () {
       let T = null, BS = null; if (bossM) { BS = bossInit(S, now); if (!BS) throw E('El jefe mundial aparece los viernes'); if (BS.att >= BOSS_ATT) throw E('Ya has usado tus 3 ataques de hoy'); }
       else if (tour) { T = tourInit(S, now); if (!T || !T.run) throw E('Entra al torneo para combatir'); if (T.run.n >= T_FIGHTS) throw E('Ya has hecho los 10 combates de esta entrada'); }
       else if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
-      const sig = teamSig(S); if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig };
+      const sig = teamSig(S); if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; if (!story && !BS) noteOpp(S);
       S.fight.boss = BS ? BS.id : null; S.fight.story = story ? si : null;
       S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now; S.fight.tour = T ? T.id : null;
       // foto del equipo al empezar: lo que cambie durante el combate no cuenta

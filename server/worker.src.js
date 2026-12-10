@@ -191,21 +191,26 @@ async function saveState(env, user, S, v, now) {
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
 // Si no hay ninguno, el juego usa un bot igualado a tu equipo.
 async function pickOpp(env, uid, S, now, skip) {
+  // Rival: a veces un jugador real de tu liga y, el resto, un jugador bot. Nunca uno de tus últimos rivales.
   const L = CORE.LEAGUE, li = CORE.league(S), lo = L[li].m, hi = (L[li + 1] ? L[li + 1].m : 1e9) - 1;
   const myPow = CORE.teamPow(S, CORE.fightTeam(S)); if (!myPow) return null;
-  for (const w of [80, 200]) {
+  const recent = new Set([...(S.rop || []), skip || ''].filter(Boolean));
+  if (Math.random() < 0.35) for (const w of [80, 200]) {
     const r = await env.DB.prepare('SELECT uid FROM players WHERE uid<>? AND uid>0 AND tro BETWEEN ? AND ? AND ts>? ORDER BY RANDOM() LIMIT 6')
       .bind(uid, Math.max(lo, S.tro - w), Math.min(hi, S.tro + w), now - 14 * 864e5).all();
     for (const p of r.results || []) {
       const row = await env.DB.prepare('SELECT data FROM saves WHERE uid=?').bind(p.uid).first(); if (!row) continue;
       let O; try { O = JSON.parse(row.data); } catch (e) { continue; }
-      if (!O || !O.cr || !O.cr.length || (skip && O.name === skip)) continue;
+      if (!O || !O.cr || !O.cr.length || recent.has(O.name)) continue;
       const sn = CORE.teamSnap(O), pow = CORE.teamPow({ items: sn.items }, sn.team);
       if (pow >= myPow * .8 && pow <= myPow * 1.25) return { name: O.name, tro: O.tro | 0, ...sn };
     }
   }
-  const b = await env.DB.prepare('SELECT name, tro FROM players WHERE uid<0 AND tro BETWEEN ? AND ? AND name<>? ORDER BY RANDOM() LIMIT 1').bind(S.tro - 150, S.tro + 150, skip || '').first();
-  return b ? { bot: 1, name: b.name, tro: b.tro } : null;
+  for (const w of [150, 400, 1500]) {
+    const r = await env.DB.prepare('SELECT name, tro FROM players WHERE uid<0 AND tro BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 8').bind(S.tro - w, S.tro + w).all();
+    const b = (r.results || []).find(x => !recent.has(x.name)); if (b) return { bot: 1, name: b.name, tro: b.tro };
+  }
+  return null;
 }
 // invitaciones: guarda quién invitó a un jugador nuevo
 async function addRef(env, invitee, code, now) {

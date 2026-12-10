@@ -479,6 +479,8 @@ var CORE = (function () {
   }
   // premio por pasar un combate de la historia por primera vez (además del premio normal de ganar)
   function storyPrize(i) { const c = Math.floor(i / ST_K), boss = i % ST_K === ST_K - 1; return boss ? { c: 300 + c * 100, g: 25 + c * 5, cr: 1 } : { c: 80 + c * 40, g: 5 }; }
+  // últimos rivales (para no repetir siempre el mismo)
+  function noteOpp(S) { const n = S.fight && S.fight.foe && S.fight.foe.name; if (n) S.rop = [n, ...(S.rop || []).filter(x => x !== n)].slice(0, 6); }
   function genFoe(S, rnd, opp) {
     if (opp && opp.team && opp.team.length) return { name: String(opp.name || 'Jugador').slice(0, 24), tn: opp.tn ? cleanName(opp.tn, 20) : undefined, tro: opp.tro | 0, real: 1, team: opp.team.map(c => ({ ...c, nick: c.nick ? cleanName(c.nick, 14) : undefined })), items: opp.items || [] };
     const my = fightTeam(S), n = Math.max(1, Math.min(3, my.length));
@@ -793,7 +795,7 @@ var CORE = (function () {
     // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
     foe(S, [again], ctx) {
       let lost = null; if (S.fight && S.fight.seed) { lost = A.fightEnd(S, [[], true], ctx).out; } // abandonar un combate empezado cuenta como derrota
-      const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; return { foe: S.fight.foe, lost };
+      const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; noteOpp(S); return { foe: S.fight.foe, lost };
     },
     fightStart(S, [mode, si], ctx) {
       const tour = mode === true || mode === 'tour', bossM = mode === 'boss', story = mode === 'story';
@@ -804,7 +806,7 @@ var CORE = (function () {
       let T = null, BS = null; if (bossM) { BS = bossInit(S, now); if (!BS) throw E('El jefe mundial aparece los viernes'); if (BS.att >= BOSS_ATT) throw E('Ya has usado tus 3 ataques de hoy'); }
       else if (tour) { T = tourInit(S, now); if (!T || !T.run) throw E('Entra al torneo para combatir'); if (T.run.n >= T_FIGHTS) throw E('Ya has hecho los 10 combates de esta entrada'); }
       else if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
-      const sig = teamSig(S); if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig };
+      const sig = teamSig(S); if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; if (!story && !BS) noteOpp(S);
       S.fight.boss = BS ? BS.id : null; S.fight.story = story ? si : null;
       S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now; S.fight.tour = T ? T.id : null;
       // foto del equipo al empezar: lo que cambie durante el combate no cuenta
@@ -1068,21 +1070,26 @@ async function saveState(env, user, S, v, now) {
 // Emparejamiento: un jugador real de tu misma liga, con copas parecidas y un equipo de poder parecido.
 // Si no hay ninguno, el juego usa un bot igualado a tu equipo.
 async function pickOpp(env, uid, S, now, skip) {
+  // Rival: a veces un jugador real de tu liga y, el resto, un jugador bot. Nunca uno de tus últimos rivales.
   const L = CORE.LEAGUE, li = CORE.league(S), lo = L[li].m, hi = (L[li + 1] ? L[li + 1].m : 1e9) - 1;
   const myPow = CORE.teamPow(S, CORE.fightTeam(S)); if (!myPow) return null;
-  for (const w of [80, 200]) {
+  const recent = new Set([...(S.rop || []), skip || ''].filter(Boolean));
+  if (Math.random() < 0.35) for (const w of [80, 200]) {
     const r = await env.DB.prepare('SELECT uid FROM players WHERE uid<>? AND uid>0 AND tro BETWEEN ? AND ? AND ts>? ORDER BY RANDOM() LIMIT 6')
       .bind(uid, Math.max(lo, S.tro - w), Math.min(hi, S.tro + w), now - 14 * 864e5).all();
     for (const p of r.results || []) {
       const row = await env.DB.prepare('SELECT data FROM saves WHERE uid=?').bind(p.uid).first(); if (!row) continue;
       let O; try { O = JSON.parse(row.data); } catch (e) { continue; }
-      if (!O || !O.cr || !O.cr.length || (skip && O.name === skip)) continue;
+      if (!O || !O.cr || !O.cr.length || recent.has(O.name)) continue;
       const sn = CORE.teamSnap(O), pow = CORE.teamPow({ items: sn.items }, sn.team);
       if (pow >= myPow * .8 && pow <= myPow * 1.25) return { name: O.name, tro: O.tro | 0, ...sn };
     }
   }
-  const b = await env.DB.prepare('SELECT name, tro FROM players WHERE uid<0 AND tro BETWEEN ? AND ? AND name<>? ORDER BY RANDOM() LIMIT 1').bind(S.tro - 150, S.tro + 150, skip || '').first();
-  return b ? { bot: 1, name: b.name, tro: b.tro } : null;
+  for (const w of [150, 400, 1500]) {
+    const r = await env.DB.prepare('SELECT name, tro FROM players WHERE uid<0 AND tro BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 8').bind(S.tro - w, S.tro + w).all();
+    const b = (r.results || []).find(x => !recent.has(x.name)); if (b) return { bot: 1, name: b.name, tro: b.tro };
+  }
+  return null;
 }
 // invitaciones: guarda quién invitó a un jugador nuevo
 async function addRef(env, invitee, code, now) {
