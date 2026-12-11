@@ -640,9 +640,10 @@ async function oneFx(a,j,t){const k=a.k,W=scr.clientWidth,T=ctr(t),A=ctr(a);
   else if(k==='shadow'&&j===2){lunge(a);await wait(150);burst('shadow',T.x,T.y,16,50);}
   else{lunge(a);await wait(150);await shot(a,t,28);}}
 const ATK=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1','plant2','plant3','earth1','earth2','earth3','fire4','fire5','fire6','fire7','fire8','fire9','water4','water5','water6','water7','water8','water9','plant4','plant5','plant6','plant7','plant8','plant9','elec1','elec2','elec3','elec4','elec5','elec6','earth4','earth5','earth6','ice1','ice2','ice3','ice4','ice5','ice6','light1','light2','light3','shadow1','shadow2','shadow3','earth7','earth8','earth9','elec7','elec8','elec9','light4','light5','light6','shadow4','shadow5','shadow6','ice7','ice8','ice9','fire10','fire11','fire12','water10','water11','water12','plant10','plant11','plant12','elec10','elec11','elec12'].map(n=>`img/${n}.webp`));
-ATK.forEach(f=>['a','h'].forEach(t=>ld(f.replace('img/','atk/').replace('.webp',`_${t}.webp`))));
+const atkSrc=(f,t)=>'atk/'+({img:'',myth:'m_',leg:'l_'}[f.split('/')[0]]||'')+f.split('/')[1].replace('.webp',`_${t}.webp`);
+ATK.forEach(f=>['a','h'].forEach(t=>ld(atkSrc(f,t))));
 function pose(u,t,ms){if(!u||u.boss||!ATK.has(u.img)||!u.el)return;const im=u.el.querySelector('.body img');if(!im)return;clearTimeout(u.pT);
-  im.src=u.img.replace('img/','atk/').replace('.webp',`_${t}.webp`);u.pT=setTimeout(()=>{im.src=u.img;},ms);}
+  im.src=atkSrc(u.img,t);u.pT=setTimeout(()=>{im.src=u.img;},ms);}
 function lunge(a){if(a.boss)return;pose(a,'a',520/speed);const dir=a.side==='me'?1:-1;a.el.querySelector('.body').animate([{transform:'none'},{transform:`translateX(${-dir*6}%) scale(1.06,.92)`,offset:.3},{transform:`translateX(${dir*24}%) scale(.94,1.08) rotate(${dir*4}deg)`,offset:.55},{transform:`translateX(${dir*10}%) scale(1.03,.97)`,offset:.75},{transform:'none'}],{duration:480/speed,easing:'ease-in-out'});}
 let HQ=[],HL=[];
 function hit(a,t,p){const h=HQ.shift()||{d:0,crit:false,m:1,abs:0,hp:t.dhp};if(h.mir){pop(h.mir,'¡Ilusión!','','Devuelve el golpe');}if(h.t)t=h.t;
