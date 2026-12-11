@@ -516,7 +516,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  levelUp(id){const ok=tryAct('levelUp',[id])!==false;if(ok)SFX.play('level');return ok;},
  evoReq:CORE.evoReq,
  canEvolve(c){return CORE.canEvolve(S,c)},
- evolve(id){const ok=tryAct('evolve',[id])!==false;if(ok){SFX.play('evolve');const c=S.cr.find(x=>x.i===id);if(c&&c.l===0&&!cineSeen('evo_drakon'))setTimeout(()=>playCine('evo_drakon',null,true),2800);}return ok;},
+ evolve(id){const ok=tryAct('evolve',[id])!==false;if(ok)SFX.play('evolve');return ok;},
  equip(cid,itemId){tryAct('equip',[cid,itemId]);},
  unequip(cid,t){tryAct('unequip',[cid,t]);},
  energy(){return CORE.energy(S,now())},

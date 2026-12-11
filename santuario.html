@@ -245,7 +245,11 @@ $('teamB').onclick=()=>{const c=cur(),t=[...S().team];if(G.busy(c.i)){G.toast('E
   else{if(t.length>=3){G.toast('Tu equipo ya tiene 3. Quita una primero.');return;}t.push(c.i);}G.setTeam(t);render();};
 $('lvB').onclick=()=>{const c=cur();if(G.levelUp(c.i)){const p=center();burst(12,p.x,p.y+p.h*.3,p.h*.4,'spark',.9);G.haptic('medium');render();}};
 $('renB').onclick=()=>{const c=cur();if(c)G.rename(c.i,()=>render());};
-$('evB').onclick=()=>{const c=cur();if(busy||!G.canEvolve(c))return;busy=true;const old=G.LINES[c.l].n[c.s];const crea=$('crea');crea.classList.add('charge');
+// vídeo de evolución (si la línea lo tiene): primero el vídeo del tramo que toca y, al acabar o saltarlo, la evolución
+const EVO_VID={0:['evo_drakon1','evo_drakon2']};
+$('evB').onclick=()=>{const c=cur();if(busy||!G.canEvolve(c))return;const v=EVO_VID[c.l]&&EVO_VID[c.l][c.s];
+  if(v&&parent.playCine){busy=true;parent.playCine(v,()=>{busy=false;doEvo();});return;}doEvo();};
+function doEvo(){const c=cur();if(busy||!G.canEvolve(c))return;busy=true;const old=G.LINES[c.l].n[c.s];const crea=$('crea');crea.classList.add('charge');
   const pil=document.createElement('div');pil.className='pillar';scr.appendChild(pil);const c0=center();let tk=0;const iv=setInterval(()=>{burst(3,c0.x,c0.y+c0.h*.3,c0.h*.35,'spark',.8);if(++tk>12)clearInterval(iv)},100);
   setTimeout(()=>{crea.classList.remove('charge');G.evolve(c.i);render();G.haptic('heavy');const fl=document.createElement('div');fl.className='flash';scr.appendChild(fl);crea.classList.add('reborn');
     const p=center();burst(40,p.x,p.y,p.h*.9,PK(el()),1.4);burst(20,p.x,p.y,p.h*.7,'spark',1.2);
