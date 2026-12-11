@@ -65,6 +65,7 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .btn.alt{color:#fff;background:linear-gradient(#5a3a22,#2e1c10);box-shadow:inset 0 0 0 2px #e8b04a,0 4px 0 #1a0d06}
 .btn.blue{color:#fff;background:linear-gradient(#6ac8ff,#2a7fe0);box-shadow:0 4px 0 #154a8a,0 6px 12px #0007}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#vProf .grid2 .btn{white-space:normal;line-height:1.1;font-size:15px;padding:6px 8px;min-width:0;overflow-wrap:anywhere}
 .prob{font-size:12px;color:var(--mut);margin-top:6px}
 .prob b{font-weight:600}
 .tag{display:inline-block;font:600 11px Fredoka,sans-serif;padding:1px 7px;border-radius:8px;background:#1a0d06;border:1px solid var(--line);color:var(--mut)}
@@ -629,7 +630,10 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
   if(b.id==='pfTut'){tutStart(0);return;}
   if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+(I18N.lang==='en'?'guide.html':'guia.html');if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfInv'){const url=refLink(),txt=`🐉 ¡Juega conmigo a Criaturix! Colecciona criaturas, hazlas evolucionar y lucha contra jugadores reales en las ligas. Entra con mi enlace y, cuando juegues ${CORE.REF_DAYS} días, los dos ganamos ${CORE.REF_GEMS} gemas 💎`;
-    if(inTG&&tg.openTelegramLink)tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`);else{try{navigator.clipboard.writeText(url);toast('Enlace copiado');}catch(x){toast(url);}}return;}
+    const sh=`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`;let copied=false;
+    try{if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>{},()=>{});copied=true;}}catch(x){}
+    let opened=false;if(inTG){try{if(tg.openTelegramLink){tg.openTelegramLink(sh);opened=true;}}catch(x){}if(!opened){try{tg.openLink(sh);opened=true;}catch(x){}}}else{try{window.open(sh,'_blank');opened=true;}catch(x){}}
+    toast(copied?'Enlace copiado: pégalo en el chat de tus amigos':'Tu enlace: '+url);return;}
   if(b.dataset.av!=null){const i=+b.dataset.av,a=CORE.AVATARS[i];
     if(CORE.avOk(S,i)){if(tryAct('setProf',[i,P.fr])!==false){renderProf();renderHome();}return;}
     if(a.ev){toast('Consíguelo con copos en el evento de Navidad');show('vEv');return;}
