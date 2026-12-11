@@ -1,0 +1,30 @@
+# Copia de seguridad de la base de datos (se lanza a mano). El archivo sale cifrado.
+name: Copia de la base de datos
+on: workflow_dispatch
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: d499aff0da5bf11e8e8c0afd596e5df4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i -g wrangler@4
+      - name: Exportar y cifrar
+        run: |
+          cat > wrangler.toml <<EOT
+          name = "criaturix"
+          compatibility_date = "2025-01-01"
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "criaturix"
+          database_id = "a9937ce8-e65b-44b2-b5b7-7ceb9a798456"
+          EOT
+          wrangler d1 export criaturix --remote --output db.sql
+          gpg --batch --import .github/backup_pub.asc
+          gpg --batch --trust-model always --encrypt -r backup@criaturix.local -o db.sql.gpg db.sql
+          rm db.sql
+      - uses: actions/upload-artifact@v4
+        with: { name: copia-db, path: db.sql.gpg, retention-days: 1 }
