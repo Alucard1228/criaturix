@@ -222,6 +222,15 @@ var CORE = (function () {
     { k: 'ess', n: '10 esencias míticas', c: 70, ess: 10, max: 5 },
     { k: 'cry', n: '1 cristal de evolución', c: 80, cry: 1, max: 3 },
     { k: 'egg', n: 'Huevo de criatura nueva', c: 120, egg: 1, max: 2 }];
+  // skins de Navidad: solo cambian el aspecto; se compran con copos (durante el evento) o con gemas
+  const SKINS = [
+    { k: 'xm_drakon', l: 0, s: 0, n: 'Drakón navideño', c: 150, g: 150 },
+    { k: 'xm_tiburex', l: 3, s: 0, n: 'Tiburex navideño', c: 150, g: 150 },
+    { k: 'xm_espinox', l: 6, s: 0, n: 'Espinox navideño', c: 150, g: 150 },
+    { k: 'xm_infernyx', l: 0, s: 2, n: 'Infernyx navideño', c: 250, g: 250 },
+    { k: 'xm_abyssor', l: 3, s: 2, n: 'Abyssor navideño', c: 250, g: 250 },
+    { k: 'xm_sylvarok', l: 6, s: 2, n: 'Sylvarok navideño', c: 250, g: 250 }];
+  const skinOf = c => { const d = c && c.sk && SKINS.find(x => x.k === c.sk); return d && d.l === c.l && d.s === c.s ? d.k : null; };
   const evOn = (now, S) => (now >= EV.from && now < EV.to) || !!(S && S.adm && S.evTest);
   function evInit(S, now) { if (!S.ev || S.ev.id !== EV.id) S.ev = { id: EV.id, cp: 0, gd: '', got: {} }; return S.ev; }
   function evAdd(S, now, k) { if (!evOn(now, S) || !EV_PTS[k]) return; evInit(S, now).cp += EV_PTS[k]; }
@@ -502,7 +511,7 @@ var CORE = (function () {
   function Battle(S, myCs, foeTeam, seed, foeItems) {
     const rnd = mulberry(seed), B = this; B.rnd = rnd; B.round = 1; B.order = null; B.oi = 0; B.done = false; B.win = null;
     const FS = { items: foeItems || [] }, mk = (c, side, i) => { if (c.boss) { const b = c.boss; return { k: b.k, l: -1, boss: true, dotRef: b.ref, myth: false, s: 2, side, i, name: b.n, lvl: b.lv, hp: b.hp, max: b.hp, atk: b.atk, def: b.def, spd: b.spd, cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; }
-      const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!(L.myth || L.leg), s: c.s, side, i, gd: c.gd, name: c.nick || L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
+      const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!(L.myth || L.leg), s: c.s, side, i, gd: c.gd, sk: skinOf(c), name: c.nick || L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
     B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
     B.maxR = (foeTeam[0] && foeTeam[0].boss && foeTeam[0].boss.rounds) || MAX_ROUNDS;
   }
@@ -758,6 +767,18 @@ var CORE = (function () {
       if (ev.cp < it.c) throw E('No tienes copos suficientes'); ev.cp -= it.c; ev.got[k] = n + 1;
       const o = own(S); if (it.av != null) o.av.push(it.av); if (it.fr != null) o.fr.push(it.fr); if (it.ar != null) { o.ar = o.ar || []; o.ar.push(it.ar); }
       grantReward(S, { gems: it.gems, ess: it.ess, cry: it.cry, egg: it.egg }, ctx.rnd); return it.n; },
+    skinBuy(S, [k, cur], ctx) {
+      const d = SKINS.find(x => x.k === k); if (!d) throw E('Esa skin no existe');
+      const o = own(S); o.sk = o.sk || []; if (o.sk.includes(k)) throw E('Ya es tuya');
+      if (cur === 'cp') { if (!evOn(ctx.now, S) && ctx.now >= EV.to + 3 * 864e5) throw E('La tienda del evento está cerrada'); const ev = evInit(S, ctx.now); if (ev.cp < d.c) throw E('No tienes copos suficientes'); ev.cp -= d.c; }
+      else { if (S.gems < d.g) throw E('No tienes gemas suficientes'); S.gems -= d.g; }
+      o.sk.push(k); return d.n; },
+    skinSet(S, [id, k], ctx) {
+      const c = cr(S, id); if (!c) throw E('Esa criatura no existe');
+      if (!k) { delete c.sk; return null; }
+      const d = SKINS.find(x => x.k === k); if (!d || !(own(S).sk || []).includes(k)) throw E('No tienes esa skin');
+      if (d.l !== c.l || d.s !== c.s) throw E('Esa skin es para ' + LINES[d.l].n[d.s]);
+      c.sk = k; return k; },
     vipDaily(S, _, ctx) { if (!isVip(S, ctx.now)) throw E('Solo para el Club VIP'); const d = day(ctx.now); if (S.vipDay === d) throw E('Ya has recogido las gemas de hoy'); S.vipDay = d; S.gems += VIP_GEMS; return VIP_GEMS; },
     mkRefresh(S, _, ctx) {
       const d = day(ctx.now); if (S.gems < MK_REFRESH) throw E('No tienes gemas suficientes');
@@ -872,7 +893,7 @@ var CORE = (function () {
   return {
     LINES, SIG, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    SKINS, skinOf, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
