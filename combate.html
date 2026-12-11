@@ -317,8 +317,10 @@ function newFoe(again){if(G.bossMode){++foeReq;$('go').disabled=false;foe=CORE.b
    .catch(e=>{G.toast(e.message);}).finally(()=>{if(n===foeReq)$('go').disabled=false;});}
 // unidades para mostrar antes de empezar (sin azar: el combate real se crea al pulsar ¡A luchar!)
 // los botones AUTO/velocidad siempre debajo de las etiquetas de arriba, aunque el nombre ocupe varias líneas
-function fitCtl(){const c=document.querySelector('.ctl'),sc=$('scr');if(!c||!sc)return;c.style.top='';const b=Math.max($('tl').getBoundingClientRect().bottom,$('tr').getBoundingClientRect().bottom)-sc.getBoundingClientRect().top+6;if(b>c.offsetTop)c.style.top=b+'px';}
+function fitCtl(){const c=document.querySelector('.ctl'),sc=c&&c.offsetParent;if(!c||!sc)return;const R=sc.getBoundingClientRect(),k=(R.height/sc.offsetHeight)||1;c.style.top='';const b=(Math.max($('tl').getBoundingClientRect().bottom,$('tr').getBoundingClientRect().bottom)-R.top)/k+6;if(b>c.offsetTop)c.style.top=b+'px';}
 addEventListener('resize',()=>setTimeout(fitCtl,50));
+try{const ro=new ResizeObserver(()=>fitCtl());addEventListener('load',()=>{['tl','tr'].forEach(id=>$(id)&&ro.observe($(id)));});}catch(e){}
+setInterval(fitCtl,1000);
 function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${G.imgC(m)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');

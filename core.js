@@ -332,7 +332,33 @@ var CORE = (function () {
     { n: 'Cohete festivo', d: 'Tres cohetes de fuegos artificiales seguidos que lo queman.', t: 'one', p: .56, hits: 3, cd: 2, fx: 'burn', v: { k: 'spot', s: 'sig_cohete' } }];
   // definitiva propia de una legendaria (si no, usa la mítica de su elemento)
   const LMSK = { 32: { n: 'Aurora Boreal', d: 'Una aurora helada cae sobre todos los rivales: mucho daño, los ralentiza y cura a tu equipo.', t: 'all', p: 1.5, cd: 5, fx: 'slow', heal: .18 } };
-  const skill = (u, j) => (j === 3 && u.myth && (LMSK[u.l] || MSK[u.k])) || (j === 1 && SIG[u.l]) || SK[u.k][j];
+  // técnicas propias de los 8 guardianes del modo historia (1.ª, 2.ª y definitiva)
+  const GSK = [
+    [{ n: 'Puño de Magma', d: 'Un puñetazo de roca fundida: mucho daño y quema. Si el rival está débil, hace un 60 % más.', t: 'one', p: 1.75, cd: 2, exec: 1, fx: 'burn', v: { k: 'slash', s: 'fire_claw' } },
+     { n: 'Erupción Rugiente', d: 'El volcán estalla bajo todos los rivales: daño y puede quemarlos.', t: 'all', p: 1.25, cd: 3, fx: 'burn', ch: .6, v: { k: 'rise', s: 'fire_volcano' } },
+     { n: 'Corazón del Volcán', d: 'Lluvia de lava sobre todos: daño enorme, los quema y se cubre con un escudo de roca.', t: 'all', p: 1.9, cd: 5, fx: 'burn', ch: 1, shield: .2, v: { k: 'rise', s: 'fire_volcano' } }],
+    [{ n: 'Colmillos Abisales', d: 'Dos mordiscos desde las profundidades que atraviesan los escudos.', t: 'one', p: .9, hits: 2, pierce: 1, cd: 2, v: { k: 'slash', s: 'water_jaws' } },
+     { n: 'Maremoto', d: 'Una ola gigante arrasa a todos los rivales y los ralentiza.', t: 'all', p: 1.2, cd: 3, fx: 'slow', ch: .8, v: { k: 'rise', s: 'water_geyser' } },
+     { n: 'Remolino del Leviatán', d: 'Un remolino enorme daña a todos, protege a su equipo y lo cura.', t: 'all', p: 1.55, cd: 5, shield: .25, heal: .15, v: { k: 'spot', s: 'water_vortex' } }],
+    [{ n: 'Látigo Milenario', d: 'Lianas antiguas que envenenan al rival y le roban vida.', t: 'one', p: 1.45, cd: 2, fx: 'poison', heal: .2, v: { k: 'slash', s: 'plant_whip' } },
+     { n: 'Savia Ancestral', d: 'La savia del bosque cura mucho a todo su equipo.', t: 'healAll', p: .32, cd: 4, v: { k: 'heal', s: 'plant_lotus' } },
+     { n: 'Ira del Bosque', d: 'Raíces gigantes brotan bajo los rivales: daño enorme, veneno y curación.', t: 'all', p: 1.75, cd: 5, fx: 'poison', ch: 1, heal: .18, v: { k: 'spot', s: 'sig_tentaculos' } }],
+    [{ n: 'Garra de Trueno', d: 'Tres zarpazos eléctricos seguidos a un rival.', t: 'one', p: .7, hits: 3, cd: 2, v: { k: 'slash', s: 'elec_claw' } },
+     { n: 'Tormenta del Grifo', d: 'Rayos sobre todos los rivales: daño y puede aturdirlos.', t: 'all', p: 1.15, cd: 4, fx: 'stun', ch: .4, v: { k: 'rise', s: 'elec_bolt' } },
+     { n: 'Cielo Desatado', d: 'El cielo entero descarga sobre los rivales: daño enorme y aturde a la mitad.', t: 'all', p: 1.85, cd: 5, fx: 'stun', ch: .5, v: { k: 'rise', s: 'elec_bolt' } }],
+    [{ n: 'Puño Sísmico', d: 'Un golpe de roca que aplasta al rival y lo aturde.', t: 'one', p: 1.4, cd: 3, fx: 'stun', v: { k: 'rise', s: 'earth_fist' } },
+     { n: 'Muralla de Cañones', d: 'Levanta un muro de roca que protege a todo su equipo.', t: 'shieldAll', p: .3, cd: 4, v: { k: 'guard', s: 'earth_wall' } },
+     { n: 'Derrumbe', d: 'Rocas gigantes caen sobre todos los rivales: daño enorme que atraviesa los escudos.', t: 'all', p: 1.8, cd: 5, pierce: 1, v: { k: 'spot', s: 'earth_rocks' } }],
+    [{ n: 'Carámbano Gigante', d: 'Un pico de hielo enorme: mucho daño y ralentiza al rival.', t: 'one', p: 1.6, cd: 2, fx: 'slow', v: { k: 'proj', s: 'ice_shard' } },
+     { n: 'Ventisca Polar', d: 'Una tormenta de nieve daña y ralentiza a todos los rivales.', t: 'all', p: 1.15, cd: 3, fx: 'slow', ch: 1, v: { k: 'spot', s: 'ice_block' } },
+     { n: 'Invierno Eterno', d: 'Congela a todos los rivales: daño y pierden su próximo turno.', t: 'all', p: 1.35, cd: 5, fx: 'stun', ch: .7, v: { k: 'spot', s: 'ice_block' } }],
+    [{ n: 'Zarpazo Solar', d: 'Garras de luz que hacen un 60 % más si el rival está débil.', t: 'one', p: 1.6, cd: 2, exec: 1, v: { k: 'slash', s: 'light_star' } },
+     { n: 'Halo Protector', d: 'Un halo de luz protege a todo su equipo y lo cura.', t: 'shieldAll', p: .25, cd: 4, heal: .12, v: { k: 'guard', s: 'light_star' } },
+     { n: 'Juicio del Sol', d: 'Un rayo de sol cae sobre todos los rivales: daño enorme y su equipo se cura.', t: 'all', p: 1.8, cd: 5, heal: .2, v: { k: 'spot', s: 'light_star' } }],
+    [{ n: 'Garra Umbría', d: 'Un zarpazo de sombra que maldice al rival: recibe más daño.', t: 'one', p: 1.45, cd: 2, fx: 'curse', v: { k: 'slash', s: 'shadow_claw' } },
+     { n: 'Velo de Sombras', d: 'Daño a todos y los maldice.', t: 'all', p: 1.1, cd: 3, fx: 'curse', ch: .8, v: { k: 'spot', s: 'shadow_curse' } },
+     { n: 'Eclipse del Dragón', d: 'La oscuridad lo cubre todo: daño enorme a todos, los maldice y se vuelve esquivo.', t: 'all', p: 1.9, cd: 5, fx: 'curse', ch: 1, dodge: 1, v: { k: 'spot', s: 'sig_sombra' } }]];
+  const skill = (u, j) => (j > 0 && u.gd != null && GSK[u.gd] && GSK[u.gd][j - 1]) || (j === 3 && u.myth && (LMSK[u.l] || MSK[u.k])) || (j === 1 && SIG[u.l]) || SK[u.k][j];
   const UNLOCK = 20, MAX_ROUNDS = 60;
 
   // ---------- utilidades ----------
@@ -464,7 +490,7 @@ var CORE = (function () {
   // ---------- combate ----------
   const mult = (a, t) => BEATS[a.k].includes(t.k) ? 1.5 : BEATS[t.k].includes(a.k) ? .75 : 1;
   const est = (a, t, p) => a.atk * p * (60 / (60 + t.def)) * mult(a, t) * (t.curse ? 1.3 : 1);
-  const unlocked = (u, j) => j < 2 || (j === 2 && u.lvl >= UNLOCK) || (j === 3 && u.s === 2);
+  const unlocked = (u, j) => j < 2 || u.gd != null || (j === 2 && u.lvl >= UNLOCK) || (j === 3 && u.s === 2);
   function fightTeam(S) { let t = S.team.map(i => cr(S, i)).filter(c => c && !busy(S, c.i)); if (!t.length) t = S.cr.filter(c => !busy(S, c.i)).slice(0, 3); return t; }
   // firma del equipo: si cambia el equipo o su equipamiento, el rival se vuelve a sortear
   function teamSig(S) { return fightTeam(S).map(c => [c.i, c.s, c.v, (c.eq || {}).rune, (c.eq || {}).orb, (c.eq || {}).pet].join('.')).join('|'); }
@@ -476,10 +502,10 @@ var CORE = (function () {
     i = Math.max(0, Math.min(ST_N - 1, i | 0)); const c = Math.floor(i / ST_K), k = i % ST_K, el = ST_CH[c], boss = k === ST_K - 1;
     let pool = NORMAL.filter(l => LINES[l].e === el); if (pool.length < 3) pool = pool.concat(NORMAL.filter(l => LINES[l].e === ST_CH[(c + 1) % ST_CH.length]));
     const lead = boss ? (MYTHS.find(l => LINES[l].e === el) ?? EPICS.find(l => LINES[l].e === el) ?? pool[0]) : null;
-    const n = boss ? 3 : Math.min(3, 1 + Math.floor(i / 2)), base = 1 + c * 6 + k, team = [];
-    const mk = (l, v) => { v = Math.max(1, Math.min(50, v)); const st = v >= LMIN[2] ? 2 : v >= LMIN[1] ? 1 : 0; return { l, s: st, v, eq: {} }; };
+    const n = boss || c > 0 ? 3 : Math.min(3, 1 + k), base = Math.round(1 + c * 7 + k * 1.5), team = [];
+    const mk = (l, v) => { v = Math.max(1, Math.min(50, v)); const st = v >= LMIN[2] ? 2 : v >= LMIN[1] ? 1 : 0; return { l, s: st, v, eq: {}, pw: c < 6 ? +(1 + Math.min(c, 4) * .03).toFixed(2) : 1 }; };
     const GN = ['Magmadón', 'Leviamar', 'Ancestrón', 'Tronagrifo', 'Excavatitán', 'Yetiglaz', 'Leonsol', 'Umbradrako'];
-    if (lead != null) team.push({ ...mk(lead, base + 3), gd: c, nick: GN[c] });
+    if (lead != null) team.push({ ...mk(lead, base + 3), gd: c, nick: GN[c], pw: c < 6 ? +(1.15 + Math.min(c, 4) * .03).toFixed(2) : 1 });
     for (let j = 0; team.length < n; j++) { const l = pool[(k + j) % pool.length]; if (l !== lead) team.push(mk(l, base)); }
     const DE = { fire: 'del', water: 'de la', plant: 'del', elec: 'de la', earth: 'de las', ice: 'de los', light: 'del', shadow: 'de las' };
     return { name: boss ? `Guardián ${DE[el]} ${ZONES[el]}` : ZONES[el], tro: 0, story: i, items: [], team };
@@ -509,7 +535,7 @@ var CORE = (function () {
   function Battle(S, myCs, foeTeam, seed, foeItems) {
     const rnd = mulberry(seed), B = this; B.rnd = rnd; B.round = 1; B.order = null; B.oi = 0; B.done = false; B.win = null;
     const FS = { items: foeItems || [] }, mk = (c, side, i) => { if (c.boss) { const b = c.boss; return { k: b.k, l: -1, boss: true, dotRef: b.ref, myth: false, s: 2, side, i, name: b.n, lvl: b.lv, hp: b.hp, max: b.hp, atk: b.atk, def: b.def, spd: b.spd, cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; }
-      const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c); return { k: L.e, l: c.l, myth: !!(L.myth || L.leg), s: c.s, side, i, gd: c.gd, sk: skinOf(c), name: c.nick || L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
+      const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c), pw = side === 'foe' && c.pw > 1 ? Math.min(2.2, c.pw) : 1; if (pw > 1) { st.hp = Math.round(st.hp * pw); st.atk = Math.round(st.atk * pw); st.def = Math.round(st.def * pw); } return { k: L.e, l: c.l, myth: !!(L.myth || L.leg), s: c.s, side, i, gd: c.gd, sk: skinOf(c), name: c.nick || L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
     B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
     B.maxR = (foeTeam[0] && foeTeam[0].boss && foeTeam[0].boss.rounds) || MAX_ROUNDS;
   }
@@ -889,7 +915,7 @@ var CORE = (function () {
   }
 
   return {
-    LINES, SIG, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
