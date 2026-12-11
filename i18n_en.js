@@ -162,6 +162,7 @@ Object.assign(D,{'🎄 Skins de Navidad':'🎄 Christmas skins','Solo cambian el
 Object.assign(D,{'📡 Conexión perdida. Reintentando… (#)':'📡 Connection lost. Retrying… (#)','🔄 Reintentar ahora':'🔄 Retry now','Conectando…':'Connecting…','Tu combate no se pierde: en cuanto vuelva la conexión se guarda el resultado.':'Your battle is not lost: the result is saved as soon as the connection is back.','Se ha guardado tu último combate: ¡victoria!':'Your last battle has been saved: victory!','Se ha guardado el resultado de tu último combate':'The result of your last battle has been saved'});
 Object.assign(D,{'🛡 Protegido':'🛡 Protected'});
 Object.assign(D,{'Enlace copiado: pégalo en el chat de tus amigos':'Link copied: paste it in your friends’ chat'});
+Object.assign(D,{'Historia: el Bosque Ancestral':'Story: the Ancient Forest','Guardián: Ancestrón':'Guardian: Ancestrón'});
 window.I18N_RX = [
   [/^Tu enlace: (.+)$/, 'Your link: $1'],
   [/^¿Comprar «(.+)» por (\d+) (copos|gemas)\?$/, function (m, a, n, c) { return 'Buy «' + a.replace(/^(.+) navideño$/, 'Christmas $1') + '» for ' + n + (c === 'copos' ? ' snowflakes' : ' gems') + '?'; }], [/^Esa skin es para (.+)$/, 'That skin is for $1'],

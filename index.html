@@ -775,7 +775,7 @@ function renderStory(){const v=$('vStory'),n=S.sto|0,K=CORE.ST_K,cur=Math.min(CO
           <button class="btn ${st==='now'?'':'alt'}" data-si="${i}" ${st==='lock'?'disabled':''}>${st==='won'?'Repetir':st==='now'?'¡Combatir!':'Bloqueado'}</button></div>`;}).join('')}</div>`:''}
     </div>`;}).join('');}
 $('vStory').onclick=e=>{const h=e.target.closest('[data-ch]');if(h){const c=+h.dataset.ch;stOpen=stOpen===c?-1:c;renderStory();return;}
-  const b=e.target.closest('[data-si]');if(b&&!b.disabled){const si=+b.dataset.si,ck={0:'volcan',4:'magmadon',5:'abisal',9:'leviamar'}[si]||null;if(ck&&!cineSeen(ck)&&si>=(S.sto|0)){playCine(ck,()=>b.click(),true);return;}G.storyMode=+b.dataset.si;show('vComb');G.storyMode=+b.dataset.si;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
+  const b=e.target.closest('[data-si]');if(b&&!b.disabled){const si=+b.dataset.si,ck={0:'volcan',4:'magmadon',5:'abisal',9:'leviamar',10:'bosque',14:'ancestron'}[si]||null;if(ck&&!cineSeen(ck)&&si>=(S.sto|0)){playCine(ck,()=>b.click(),true);return;}G.storyMode=+b.dataset.si;show('vComb');G.storyMode=+b.dataset.si;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
 function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();if(bsPV){bsPV.stop();bsPV=null;}
   const embers=Array.from({length:16},()=>`<i style="left:${Math.random()*100}%;animation-delay:${-Math.random()*4}s;animation-duration:${3+Math.random()*3}s"></i>`).join('');
   const rew=`<div class="card"><h3>🎁 Premios</h3><div class="bsRw">
@@ -1069,7 +1069,7 @@ function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1
   gt($('rkT'),'Ranking');}
 
 // ---------- bienvenida: elegir criatura inicial ----------
-const CINE=[{k:'trailer',n:'Tráiler: el coliseo'},{k:'iniciales',n:'¿Cuál eliges?'},{k:'evo_drakon',n:'Evoluciones: Drakón'},{k:'volcan',n:'Historia: el Volcán Rugiente'},{k:'magmadon',n:'Guardián: Magmadón'},{k:'abisal',n:'Historia: el Mar Abisal'},{k:'leviamar',n:'Guardián: Leviamar'},{k:'jefe',n:'El jefe mundial'},{k:'fenix',n:'Fénix Aurora'},{k:'pirotecnia',n:'Dragón Pirotecnia'},{k:'navidad',n:'Navidad mágica'}];
+const CINE=[{k:'trailer',n:'Tráiler: el coliseo'},{k:'iniciales',n:'¿Cuál eliges?'},{k:'evo_drakon',n:'Evoluciones: Drakón'},{k:'volcan',n:'Historia: el Volcán Rugiente'},{k:'magmadon',n:'Guardián: Magmadón'},{k:'abisal',n:'Historia: el Mar Abisal'},{k:'leviamar',n:'Guardián: Leviamar'},{k:'bosque',n:'Historia: el Bosque Ancestral'},{k:'ancestron',n:'Guardián: Ancestrón'},{k:'jefe',n:'El jefe mundial'},{k:'fenix',n:'Fénix Aurora'},{k:'pirotecnia',n:'Dragón Pirotecnia'},{k:'navidad',n:'Navidad mágica'}];
 function cineSeen(k){try{return localStorage.getItem('cx_cine_'+k)==='1'}catch(e){return true}}
 function playCine(k,cb,once){if(once){if(cineSeen(k)){cb&&cb();return;}try{localStorage.setItem('cx_cine_'+k,'1')}catch(e){}}
   const o=$('ovCine');o.innerHTML=`<video playsinline webkit-playsinline preload="auto" poster="cine/${k}.jpg" src="cine/${k}.mp4"></video><button class="cnX">${once?'Saltar':'Cerrar'} ✕</button>`;o.hidden=false;
