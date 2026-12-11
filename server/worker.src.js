@@ -170,6 +170,7 @@ async function saveState(env, user, S, v, now) {
       env.DB.prepare('INSERT OR IGNORE INTO ver (uid, v) VALUES (?,1)').bind(user.id),
     ]);
     if (!r[0].meta.changes) return false;
+    await newPlayerAlert(env, user);
   } else {
     const r = await env.DB.prepare('INSERT INTO ver (uid, v) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET v=v+1 WHERE v=?').bind(user.id, v + 1, v).run();
     if (!r.meta.changes) return false;
@@ -213,6 +214,18 @@ async function pickOpp(env, uid, S, now, skip) {
   return null;
 }
 // invitaciones: guarda quién invitó a un jugador nuevo
+// aviso al administrador cada vez que entra un jugador nuevo
+async function newPlayerAlert(env, user) {
+  try {
+    if (user.id === OWNER) return;
+    const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM saves').first(), n = c ? c.n : 0;
+    const rf = await env.DB.prepare('SELECT p.name AS name FROM refs r LEFT JOIN players p ON p.uid=r.referrer WHERE r.invitee=?').bind(user.id).first();
+    const nm = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Sin nombre';
+    const txt = `🆕 Nuevo jugador en Criaturix\n👤 ${nm}${user.username ? ' (@' + user.username + ')' : ''}\n🆔 ${user.id}${user.language_code ? ' · 🌐 ' + user.language_code : ''}` +
+      (rf ? `\n🤝 Invitado por ${rf.name || 'otro jugador'}` : '') + `\n👥 Ya sois ${n} jugadores`;
+    await tg(env, 'sendMessage', { chat_id: OWNER, text: txt, disable_notification: false });
+  } catch (e) { console.log('aviso nuevo jugador', e.message); }
+}
 async function addRef(env, invitee, code, now) {
   const by = CORE.refUid(code); if (!by || by === invitee) return;
   const has = await env.DB.prepare('SELECT uid FROM saves WHERE uid=?').bind(invitee).first(); if (has) return; // solo jugadores nuevos
