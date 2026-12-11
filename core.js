@@ -803,9 +803,10 @@ var CORE = (function () {
       const my = fightTeam(S); if (!my.length) throw E('No tienes criaturas para combatir');
       let T = null, BS = null; if (bossM) { BS = bossInit(S, now); if (!BS) throw E('El jefe mundial aparece los viernes'); if (BS.att >= BOSS_ATT) throw E('Ya has usado tus 3 ataques de hoy'); }
       else if (tour) { T = tourInit(S, now); if (!T || !T.run) throw E('Entra al torneo para combatir'); if (T.run.n >= T_FIGHTS) throw E('Ya has hecho los 10 combates de esta entrada'); }
+      else if (story && si === (S.sto | 0)) { /* historia: los combates nuevos no gastan energía */ }
       else if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
       const sig = teamSig(S); if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; if (!story && !BS) noteOpp(S);
-      S.fight.boss = BS ? BS.id : null; S.fight.story = story ? si : null;
+      S.fight.boss = BS ? BS.id : null; S.fight.story = story ? si : null; S.fight.free = story && si === (S.sto | 0) ? 1 : 0;
       S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now; S.fight.tour = T ? T.id : null;
       // foto del equipo al empezar: lo que cambie durante el combate no cuenta
       const its = []; my.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) its.push(JSON.parse(JSON.stringify(it))); }));
@@ -824,7 +825,7 @@ var CORE = (function () {
       }
       const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
       if (F.story != null) { // historia: sin trofeos; la primera vez da premio extra y abre el siguiente combate
-        const si = F.story; S.fight = null; const out = reward(S, win, ctx, null, true); let st = null;
+        const si = F.story; S.fight = null; const out = F.free && !win ? [] : reward(S, win, ctx, null, true); let st = null;
         if (win && si === (S.sto | 0)) { const P = storyPrize(si); S.sto = si + 1; S.coins += P.c; S.gems += P.g; st = { first: 1, n: S.sto };
           out.unshift(`¡Primera victoria! +${P.c} monedas · +${P.g} gemas`);
           if (P.cr) { const g = crGive(S, crRoll(ctx.rnd, false, 1), ctx.rnd, LEGS); st.cr = g; out.unshift(`¡Criatura ${CR_RAR[g.t].toLowerCase()} de premio!${g.dup ? ' (repetida: ' + g.dup + ')' : ''}`); } }

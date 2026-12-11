@@ -744,7 +744,7 @@ let bsPV=null;
 let stOpen=null;
 function renderStory(){const v=$('vStory'),n=S.sto|0,K=CORE.ST_K,cur=Math.min(CORE.ST_CH.length-1,Math.floor(n/K));if(stOpen==null)stOpen=cur;
   const done=n>=CORE.ST_N;
-  v.innerHTML=`<div class="card stIntro"><h3>Modo historia</h3><p>Recorre las 8 zonas del mundo de Criaturix. Cada capítulo tiene 4 combates y un guardián. La primera vez que ganas cada combate te llevas un premio extra, y cada guardián te regala una criatura rara o mejor.</p>
+  v.innerHTML=`<div class="card stIntro"><h3>Modo historia</h3><p>Recorre las 8 zonas del mundo de Criaturix. Cada capítulo tiene 4 combates y un guardián. La primera vez que ganas cada combate te llevas un premio extra, y cada guardián te regala una criatura rara o mejor. Los combates nuevos no gastan energía: avanza hasta donde te lleve tu equipo. Repetir uno ya ganado sí gasta energía.</p>
     <div class="stBar"><i style="width:${Math.round(n/CORE.ST_N*100)}%"></i><span>${n} de ${CORE.ST_N} combates${done?' · ¡Historia completada!':''}</span></div></div>`+
   CORE.ST_CH.map((el,c)=>{const lock=c*K>n,got=Math.max(0,Math.min(K,n-c*K)),open=stOpen===c&&!lock;
     return `<div class="card stCh ${lock?'lock':''} ${got>=K?'done':''}" style="--c:${COL[el]}">

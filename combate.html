@@ -320,7 +320,7 @@ function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B
 let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
   $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${m.gd!=null?`story/g${m.gd}.webp`:imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></div>`).join('');
-  const e=G.energy();$('go').innerHTML=e>0?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'⚡ Sin energía · ver opciones';}
+  const e=G.energy();$('go').innerHTML=G.storyMode!=null&&G.storyMode>=(G.S.sto|0)?'¡Combatir! <small style="font-size:15px">Gratis</small>':e>0?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'⚡ Sin energía · ver opciones';}
 function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
   $('pgrid').innerHTML=G.S.cr.filter(c=>!G.busy(c.i)).map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${imgOf(c.l,c.s)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
@@ -758,7 +758,7 @@ function end(win,quitted){
    .finally(()=>{G.navLock(false);$('again').disabled=false;B=null;foe=null;});
   function show(w,out){vicHero(w);SFX.play(w?'win':'lose');gt($('resTxt'),w?'¡Victoria!':'Derrota');$('resTxt').className='gt res'+(w?'':' red');
     $('rew').innerHTML=(out||[]).map(t=>`<span>${esc(t)}</span>`).join('');
-    if(!G.bossMode&&!G.tourMode&&G.energy()<1&&!(G.S.adm&&G.S.freeEn)){const n=document.createElement('button');n.className='big alt';n.style.cssText='margin-top:8px;font-size:15px';n.textContent=`⚡ Sin energía: mira un anuncio y gana +${CORE.AD_EN} ⚡`;n.onclick=()=>G.noEnergy(()=>{n.remove();drawPick();});$('rew').appendChild(n);}
+    if(!G.bossMode&&!G.tourMode&&!(G.storyMode!=null&&G.storyMode>=(G.S.sto|0))&&G.energy()<1&&!(G.S.adm&&G.S.freeEn)){const n=document.createElement('button');n.className='big alt';n.style.cssText='margin-top:8px;font-size:15px';n.textContent=`⚡ Sin energía: mira un anuncio y gana +${CORE.AD_EN} ⚡`;n.onclick=()=>G.noEnergy(()=>{n.remove();drawPick();});$('rew').appendChild(n);}
     if(w){const r={width:scr.clientWidth,height:scr.clientHeight};for(let i=0;i<4;i++)setTimeout(()=>burst('spark',r.width*(.2+Math.random()*.6),r.height*(.25+Math.random()*.2),20,90),i*250);}}
 }
 // pantalla de victoria: la criatura estrella del equipo celebra (pose final si tiene, si no su dibujo)
