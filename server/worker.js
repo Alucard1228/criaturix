@@ -1284,9 +1284,14 @@ export default {
         const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
         const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         const res = [];
+        const done = Array.isArray(S.aid) ? S.aid : (S.aid = []); // últimas acciones hechas: si llegan repetidas (reintento tras cortarse la conexión) no se repiten
         for (const x of acts) {
-          try { res.push({ ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp })) }); }
-          catch (e) { res.push({ err: e.game ? e.message : 'Error' }); if (!e.game) console.log(e.stack); }
+          const id = x && typeof x.id === 'string' ? x.id.slice(0, 24) : null, hit = id && done.find(d => d[0] === id);
+          if (hit) { res.push(hit[1]); continue; }
+          let r;
+          try { r = { ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp })) }; }
+          catch (e) { r = { err: e.game ? e.message : 'Error' }; if (!e.game) console.log(e.stack); }
+          res.push(r); if (id) { done.push([id, CORE.RANDOM[x.a] || !r.ok ? r : { ok: 1 }]); if (done.length > 40) done.splice(0, done.length - 40); }
         }
         if (!owner) { S.adm = false; S.freeEn = false; }
         const ok = (res.some(r => r.ok) || notes.length || v < 0) ? await saveState(env, user, S, v, now) : true;

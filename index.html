@@ -473,24 +473,30 @@ const OWNER=818929960,myId=inTG&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.in
 const ctxL=()=>({now:now(),rnd:Math.random,owner:canAdm});
 let Q=[],sending=false,flushT=0,failN=0;
 function changed(){hud();}
-function actNow(a,args){const r=CORE.apply(S,a,args||[],ctxL());if(online){Q.push({a,args:args||[]});clearTimeout(flushT);flushT=setTimeout(flush,700);}else persist();changed();return r;}
-function act(a,args){
+function actNow(a,args){const r=CORE.apply(S,a,args||[],ctxL());if(online){Q.push({id:aid(),a,args:args||[]});clearTimeout(flushT);flushT=setTimeout(flush,700);}else persist();changed();return r;}
+// cada acción lleva un identificador: si se corta la conexión se reenvía con el mismo y el servidor no la repite
+const aid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function act(a,args,opt){
   if(!CORE.RANDOM[a]){try{return Promise.resolve(actNow(a,args));}catch(e){return Promise.reject(e);}}
   if(!online){try{const r=CORE.apply(S,a,args||[],ctxL());persist();changed();return Promise.resolve(r);}catch(e){return Promise.reject(e);}}
-  return new Promise((res,rej)=>{Q.push({a,args:args||[],res,rej});clearTimeout(flushT);flush();});}
+  return new Promise((res,rej)=>{Q.push({id:aid(),a,args:args||[],res,rej,keep:!!(opt&&opt.keep),onRetry:opt&&opt.onRetry,tries:0});clearTimeout(flushT);flush();});}
+function flushNow(){failN=0;clearTimeout(flushT);flush();}
 function tryAct(a,args){try{return actNow(a,args);}catch(e){SFX.play('error');toast(e.message);return false;}}
 async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(flushT);const batch=Q.slice();
-  try{const j=await srv('/api/act',{acts:batch.map(x=>({a:x.a,args:x.args}))});failN=0;
+  try{const j=await srv('/api/act',{acts:batch.map(x=>({id:x.id,a:x.a,args:x.args}))});failN=0;
     Q=Q.slice(batch.length);off=j.now-Date.now();S=j.S;
     Q.forEach(x=>{if(!x.res){try{CORE.apply(S,x.a,x.args,ctxL());}catch(e){}}}); // lo que aún no se ha mandado se vuelve a aplicar encima
     let bad=false;batch.forEach((x,i)=>{const r=j.res[i];if(x.res){r&&r.ok?x.res(r.r):x.rej(new Error(r?r.err:'Error'));}else if(!r||r.err){bad=true;}});
     (j.notes||[]).forEach(t=>toast(t));
     if(bad||(j.notes&&j.notes.length))refreshView();changed();}
-  catch(e){failN++;Q=Q.filter(x=>{if(x.rej){x.rej(new Error('Sin conexión. Inténtalo otra vez.'));return false;}return true;});
+  catch(e){failN++;
+    // las acciones con resultado se reintentan 3 veces antes de dar error; las marcadas "keep" (fin de combate) no se rinden nunca
+    Q=Q.filter(x=>{if(!x.rej||!batch.includes(x))return true;x.tries++;if(x.onRetry)try{x.onRetry(x.tries)}catch(_){}
+      if(x.keep||x.tries<3)return true;x.rej(new Error('Sin conexión. Inténtalo otra vez.'));return false;});
     if(failN>=3&&Q.length){toast('Sin conexión con el servidor: reintentando…');}}
-  finally{sending=false;if(Q.length)flushT=setTimeout(flush,failN?Math.min(15000,1500*failN):300);}}
+  finally{sending=false;if(Q.length)flushT=setTimeout(flush,failN?Math.min(10000,1500*failN):300);}}
 // recarga la partida oficial (por ejemplo, después de pagar con Stars)
-function sync(){if(!online)return Promise.resolve();Q.push({a:'__noop',args:[],res:()=>{},rej:()=>{}});return flush();}
+function sync(){if(!online)return Promise.resolve();Q.push({id:aid(),a:'__noop',args:[],res:()=>{},rej:()=>{}});return flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(online&&S)sync();});
 function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();if(id==='vPass')renderPass();if(id==='vTour')renderTour();if(id==='vBoss')renderBoss();if(id==='vStory')renderStory();
   if(id==='vSant'||id==='vComb'){const f=v.querySelector('iframe');try{f&&f.contentWindow.onShow&&f.contentWindow.onShow();}catch(e){}}}
@@ -499,7 +505,7 @@ function claimGems(tries=1){if(!online)return;const g0=S.gems;sync().then(()=>{i
 let S=null;
 const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX,imgOf,imgC,itemImg,inTG,itemName:null,
  get S(){return S},
- act,
+ act,flushNow,
  save(){hud();},
  cr(id){return CORE.cr(S,id)},
  item(id){return CORE.item(S,id)},
@@ -1213,6 +1219,11 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hStory').onclick=()=>show('vStory');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
 G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
+// si la app se cerró sin poder mandar el final de un combate, se manda ahora (así no cuenta como derrota)
+function fightRecover(){let p=null;try{p=JSON.parse(localStorage.getItem('cx_fend')||'null');}catch(e){}if(!p)return;
+  if(!S.fight||S.fight.seed!==p.seed){try{localStorage.removeItem('cx_fend')}catch(e){}return;}
+  act('fightEnd',[p.ch,!!p.q],{keep:true}).then(r=>{try{localStorage.removeItem('cx_fend')}catch(e){}toast(r.win?'Se ha guardado tu último combate: ¡victoria!':'Se ha guardado el resultado de tu último combate');hud();}).catch(()=>{});}
+G.fendSave=p=>{try{p?localStorage.setItem('cx_fend',JSON.stringify(p)):localStorage.removeItem('cx_fend')}catch(e){}};
 function start(){if(S.lang&&S.lang!==I18N.lang&&new URLSearchParams(location.search).get('lang')!==S.lang){try{localStorage.setItem('lang',S.lang);}catch(e){}location.replace(location.pathname+'?lang='+S.lang+location.hash);return;}{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);else setTimeout(dayPopup,900);}
 // aviso de los premios de fin de temporada
 // ---------- tutorial guiado ----------
@@ -1287,7 +1298,7 @@ preload(go);
 let boot=()=>{};
 // carga la partida: del servidor dentro de Telegram, o de este navegador para pruebas
 function loadGame(){
-  if(online){srv('/api/state').then(j=>{off=j.now-Date.now();S=j.S;(j.notes||[]).forEach(t=>setTimeout(()=>toast(t),2500));boot=()=>{if(!S.cr.length)onboarding();else start();};go();})
+  if(online){srv('/api/state').then(j=>{off=j.now-Date.now();S=j.S;(j.notes||[]).forEach(t=>setTimeout(()=>toast(t),2500));boot=()=>{if(!S.cr.length)onboarding();else{start();fightRecover();}};go();})
     .catch(()=>{$('spMsg').textContent='No se pudo conectar con el servidor. Reintentando…';setTimeout(loadGame,3000);});return;}
   store.get(v=>{S=v&&v.v===1?v:CORE.fresh(now());if(!S.salt)S.salt=Math.floor(Math.random()*1e9).toString(36);if(!S.name&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)S.name=tg.initDataUnsafe.user.first_name||'';CORE.expInit(S);
     boot=()=>{if(!S.cr.length)onboarding();else start();};go();});}
