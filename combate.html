@@ -316,6 +316,9 @@ function newFoe(again){if(G.bossMode){++foeReq;$('go').disabled=false;foe=CORE.b
   return G.act('foe',again?[true]:[]).then(r=>{if(n!==foeReq)return;if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');foe=r.foe;loadMy();setup();})
    .catch(e=>{G.toast(e.message);}).finally(()=>{if(n===foeReq)$('go').disabled=false;});}
 // unidades para mostrar antes de empezar (sin azar: el combate real se crea al pulsar ¡A luchar!)
+// los botones AUTO/velocidad siempre debajo de las etiquetas de arriba, aunque el nombre ocupe varias líneas
+function fitCtl(){const c=document.querySelector('.ctl'),sc=$('scr');if(!c||!sc)return;c.style.top='';const b=Math.max($('tl').getBoundingClientRect().bottom,$('tr').getBoundingClientRect().bottom)-sc.getBoundingClientRect().top+6;if(b>c.offsetTop)c.style.top=b+'px';}
+addEventListener('resize',()=>setTimeout(fitCtl,50));
 function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${imgOf(m.l,m.s)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
@@ -346,6 +349,7 @@ function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=C
       bossPV=PVid(cv,{onShow:()=>{im.style.opacity=0;cv.style.opacity=1;},onFail:()=>{im.style.opacity=1;cv.remove();}});
       if(bossPV){u.pv=bossPV;bossPV.preload('cine/boss_atk');bossPV.play('cine/boss_idle',true);}else cv.remove();}});
   $('tr').innerHTML=esc(foe.name)+`<small>${foe.boss?'Jefe mundial':foe.story!=null?`Historia · Capítulo ${Math.floor(foe.story/CORE.ST_K)+1} · Combate ${foe.story%CORE.ST_K+1}`:`${foe.tn?'🛡️ '+esc(foe.tn)+' · ':''}🏆 ${foe.tro|0}`}</small>`;$('myName').textContent=G.S.name||'Tú';$('myTro').textContent=(G.S.teamName?'🛡️ '+G.S.teamName+' · ':'')+'🏆 '+G.S.tro;$('vsFoe').textContent=foe.boss?`JEFE MUNDIAL · ${CORE.BOSS_ROUNDS} rondas para hacer todo el daño posible`:foe.story!=null?`HISTORIA · contra ${foe.name}`:`${G.tourMode&&G.S.tour&&G.S.tour.run?`TORNEO ${G.S.tour.run.n+1}/10 · `:''}contra ${foe.name} · 🏆 ${foe.tro|0}`;$('turn').innerHTML='';gt($('vsTxt'),'VS');gt($('turn'),'');
+  fitCtl();setTimeout(fitCtl,350);
   $('ovs').hidden=false;$('ove').hidden=true;$('acts').classList.add('off');fit();
 }
 function bar(u){if(u.boss){const lb=u.el.querySelector('.hp b');if(lb)lb.innerHTML=`<img class="eic" src="icons/fire.webp" alt="">${esc(u.name)} · daño ${(u.max-u.dhp).toLocaleString('es')}`;}
