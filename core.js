@@ -505,7 +505,7 @@ var CORE = (function () {
     const n = boss || c > 0 ? 3 : Math.min(3, 1 + k), base = Math.round(1 + c * 7 + k * 1.5), team = [];
     const mk = (l, v) => { v = Math.max(1, Math.min(50, v)); const st = v >= LMIN[2] ? 2 : v >= LMIN[1] ? 1 : 0; return { l, s: st, v, eq: {}, pw: c < 6 ? +(1 + Math.min(c, 4) * .03).toFixed(2) : 1 }; };
     const GN = ['Magmadón', 'Leviamar', 'Ancestrón', 'Tronagrifo', 'Excavatitán', 'Yetiglaz', 'Leonsol', 'Umbradrako'];
-    if (lead != null) team.push({ ...mk(lead, base + 3), gd: c, nick: GN[c], pw: c < 6 ? +(1.15 + Math.min(c, 4) * .03).toFixed(2) : 1 });
+    if (lead != null) team.push({ ...mk(lead, base + (c ? 3 : 0)), gd: c, nick: GN[c], pw: c === 0 ? 1 : c < 6 ? +(1.15 + Math.min(c, 4) * .03).toFixed(2) : 1 });
     for (let j = 0; team.length < n; j++) { const l = pool[(k + j) % pool.length]; if (l !== lead) team.push(mk(l, base)); }
     const DE = { fire: 'del', water: 'de la', plant: 'del', elec: 'de la', earth: 'de las', ice: 'de los', light: 'del', shadow: 'de las' };
     return { name: boss ? `Guardián ${DE[el]} ${ZONES[el]}` : ZONES[el], tro: 0, story: i, items: [], team };
