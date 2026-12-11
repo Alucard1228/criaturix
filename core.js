@@ -568,13 +568,15 @@ var CORE = (function () {
     }
   };
   // decisión válida: si no lo es, decide la IA
+  // el guardián de la historia está protegido por sus guardaespaldas: no se le puede atacar hasta que caigan
+  Battle.prototype.prot = function (u) { return u.gd != null && this.units.some(v => v.side === u.side && v !== u && v.gd == null && v.hp > 0); };
   Battle.prototype.valid = function (u, j, ti) {
     if (!(j >= 0 && j < 4) || u.cd[j] || !unlocked(u, j)) return null;
     const s = skill(u, j); if (s.t !== 'one') return { j, t: null };
-    const t = this.units[ti]; if (!t || t.side === u.side || t.hp <= 0) return null; return { j, t };
+    const t = this.units[ti]; if (!t || t.side === u.side || t.hp <= 0 || this.prot(t)) return null; return { j, t };
   };
   Battle.prototype.ai = function (a) {
-    const foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
+    const foes = this.units.filter(u => u.side !== a.side && u.hp > 0 && !this.prot(u)), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
     let best = { v: -1 };
     const fxv = (s, t, d) => { if (t.hp <= d) return 0; if (s.fx === 'burn') return t.max * .08 * 2; if (s.fx === 'poison') return t.max * .06 * 3; if (s.fx === 'stun') return t.stun ? 0 : t.atk * 1.4 * (s.ch ?? 1); if (s.fx === 'slow') return t.slow ? 0 : t.spd * .5; if (s.fx === 'curse') return t.curse ? 0 : t.max * .12; return 0; };
     [0, 1, 2, 3].forEach(j => {
@@ -593,7 +595,7 @@ var CORE = (function () {
   };
   // usa un poder. Devuelve todo lo que ha pasado para poder animarlo.
   Battle.prototype.use = function (a, j, t) {
-    const rnd = this.rnd, s = skill(a, j), foes = this.units.filter(u => u.side !== a.side && u.hp > 0), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
+    const rnd = this.rnd, s = skill(a, j), foes = this.units.filter(u => u.side !== a.side && u.hp > 0 && !this.prot(u)), allies = this.units.filter(u => u.side === a.side && u.hp > 0);
     a.cd = a.cd.map((c, i) => i === j ? s.cd : Math.max(0, c - 1));
     const R = { a, j, s, t, hits: [], heals: [], shields: [], fx: [], kos: [], my: [] };
     const hit = (t, p, pierce) => {
