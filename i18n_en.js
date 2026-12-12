@@ -163,7 +163,7 @@ Object.assign(D,{'📡 Conexión perdida. Reintentando… (#)':'📡 Connection 
 Object.assign(D,{'🛡 Protegido':'🛡 Protected'});
 Object.assign(D,{'Enlace copiado: pégalo en el chat de tus amigos':'Link copied: paste it in your friends’ chat'});
 Object.assign(D,{'Historia: el Bosque Ancestral':'Story: the Ancient Forest','Guardián: Ancestrón':'Guardian: Ancestrón'});
-Object.assign(D,{'Mar Abisal':'Abyssal Sea','Bosque Ancestral':'Ancient Forest','Pico de la Tormenta':'Storm Peak','Mina de Cristal':'Crystal Mine'});
+Object.assign(D,{'Mar Abisal':'Abyssal Sea','Bosque Ancestral':'Ancient Forest','Pico de la Tormenta':'Storm Peak','Mina de Cristal':'Crystal Mine','Coliseo de las Estrellas':'Star Colosseum','Misiones de redes':'Social missions','Completa las misiones de redes en Logros':'Complete the social missions in Awards'});
 Object.assign(D,{'Magmadón derrotado':'Magmadón defeated'});
 Object.assign(D,{'Leviamar derrotado':'Leviamar defeated'});
 Object.assign(D,{'Ancestrón derrotado':'Ancestrón defeated'});

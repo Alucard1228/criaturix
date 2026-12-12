@@ -599,7 +599,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
    <div class="card deal"><h3>${ic('invite','📨')} Invita a tus amigos</h3><p>Cuando un amigo entre con tu enlace y juegue ${CORE.REF_DAYS} días, <b>los dos ganáis ${CORE.REF_GEMS} gemas</b>. Con ${CORE.REF_BIG} amigos: arena «Templo celeste» y 50 esencias míticas.</p>
      <p>Amigos que ya juegan: <b>${S.refN||0}</b>${S.refAll?` de ${S.refAll} invitados`:''}</p><div class="bar"><i style="width:${Math.min(100,(S.refN||0)/CORE.REF_BIG*100)}%"></i></div>
      <button class="btn" style="width:100%;margin-top:8px" id="pfInv">${ic('invite','📨')} Invitar amigos</button><div class="prob" style="word-break:break-all">${refLink()}</div></div>
-   <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':`💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}`}</em>`}</button>`;}).join('')}</div>
+   <div class="card"><h3>Arena de combate</h3><div class="pg ar">${CORE.ARENAS.map((a,i)=>{const ok=CORE.arOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${(P.ar|0)===i?' on':''}${ok?'':' lock'}" data-ar="${i}"><img src="bg/${a.k}.webp" alt=""><span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':a.soc?'Misiones de redes':`💎 ${a.g}${a.lg?` · o Liga ${LEAGUE[a.lg].n}`:''}`}</em>`}</button>`;}).join('')}</div>
    <div class="note">Tu arena se ve en todos tus combates.</div></div>`;
   gt($('pfN'),S.name||'Tú');}
 // confirmación dentro del juego (la ventanita de Telegram falla en algunas versiones y entonces no pasaba nada)
@@ -651,6 +651,7 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
   if(b.dataset.ar!=null){const i=+b.dataset.ar,a=CORE.ARENAS[i];
     if(CORE.arOk(S,i)){if(tryAct('setArena',[i])!==false){toast(`Arena: ${a.n}`);renderProf();}return;}
     if(a.ev){toast('Consíguela con copos en el evento de Navidad');show('vEv');return;}
+    if(a.soc){toast('Completa las misiones de redes en Logros');show('vAch');return;}
     if(S.gems<a.g){toast(a.lg?`Llega a la liga ${LEAGUE[a.lg].n} o consigue ${a.g} gemas`:'No tienes gemas suficientes');return;}
     ask(`¿Comprar la arena «${a.n}» por ${a.g} gemas?`,()=>{if(tryAct('buyAr',[i])!==false){toast('¡Arena nueva!');renderProf();}});}};
 $('hProf').onclick=()=>show('vProf');
