@@ -168,6 +168,7 @@ Object.assign(D,{'Magmadón derrotado':'Magmadón defeated'});
 Object.assign(D,{'Leviamar derrotado':'Leviamar defeated'});
 Object.assign(D,{'Ancestrón derrotado':'Ancestrón defeated'});
 Object.assign(D,{'Tronagrifo derrotado':'Tronagrifo defeated'});
+Object.assign(D,{'Excavatitán derrotado':'Excavatitán defeated'});
 window.I18N_RX = [
   [/^Tu enlace: (.+)$/, 'Your link: $1'],
   [/^¿Comprar «(.+)» por (\d+) (copos|gemas)\?$/, function (m, a, n, c) { return 'Buy «' + a.replace(/^(.+) navideño$/, 'Christmas $1') + '» for ' + n + (c === 'copos' ? ' snowflakes' : ' gems') + '?'; }], [/^Esa skin es para (.+)$/, 'That skin is for $1'],
