@@ -324,11 +324,13 @@ addEventListener('resize',()=>setTimeout(fitCtl,50));
 try{const ro=new ResizeObserver(()=>fitCtl());addEventListener('load',()=>{['tl','tr'].forEach(id=>$(id)&&ro.observe($(id)));});}catch(e){}
 function protUI(){units.forEach(u=>{if(!u.el||u.gd==null)return;const p=!!(B?B.prot(u):units.some(v=>v.side===u.side&&v!==u&&v.gd==null&&v.hp>0)&&u.hp>0);u.el.classList.toggle('prot',p);let t=u.el.querySelector('.pb');if(p&&!t){t=document.createElement('span');t.className='pb';t.textContent='🛡 Protegido';u.el.appendChild(t);}if(!p&&t)t.remove();});}
 setInterval(()=>{fitCtl();protUI();},400);
+// combates que no gastan energía: jefe, torneo, historia nueva y modo admin
+const freeF=()=>!!(G.bossMode||G.tourMode||(G.storyMode!=null&&G.storyMode>=(G.S.sto|0))||(G.S.adm&&G.S.freeEn));
 function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${G.imgC(m)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
   $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${m.gd!=null?`story/g${m.gd}.webp`:G.imgC(m)}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></div>`).join('');
-  const e=G.energy();$('go').innerHTML=G.storyMode!=null&&G.storyMode>=(G.S.sto|0)?'¡Combatir! <small style="font-size:15px">Gratis</small>':e>0?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'⚡ Sin energía · ver opciones';}
+  const e=G.energy();$('go').innerHTML=G.tourMode?'¡Combatir! <small style="font-size:15px">Torneo</small>':G.storyMode!=null&&G.storyMode>=(G.S.sto|0)?'¡Combatir! <small style="font-size:15px">Gratis</small>':e>0||freeF()?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'⚡ Sin energía · ver opciones';}
 function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
   $('pgrid').innerHTML=G.S.cr.filter(c=>!G.busy(c.i)).map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${G.imgC(c)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
@@ -772,7 +774,7 @@ function end(win,quitted){
    .finally(()=>{G.navLock(false);$('again').disabled=false;B=null;foe=null;});
   function show(w,out){vicHero(w);SFX.play(w?'win':'lose');gt($('resTxt'),w?'¡Victoria!':'Derrota');$('resTxt').className='gt res'+(w?'':' red');
     $('rew').innerHTML=(out||[]).map(t=>`<span>${esc(t)}</span>`).join('');
-    if(!G.bossMode&&!G.tourMode&&!(G.storyMode!=null&&G.storyMode>=(G.S.sto|0))&&G.energy()<1&&!(G.S.adm&&G.S.freeEn)){const n=document.createElement('button');n.className='big alt';n.style.cssText='margin-top:8px;font-size:15px';n.textContent=`⚡ Sin energía: mira un anuncio y gana +${CORE.AD_EN} ⚡`;n.onclick=()=>G.noEnergy(()=>{n.remove();drawPick();});$('rew').appendChild(n);}
+    if(!freeF()&&G.energy()<1){const n=document.createElement('button');n.className='big alt';n.style.cssText='margin-top:8px;font-size:15px';n.textContent=`⚡ Sin energía: mira un anuncio y gana +${CORE.AD_EN} ⚡`;n.onclick=()=>G.noEnergy(()=>{n.remove();drawPick();});$('rew').appendChild(n);}
     if(w){const r={width:scr.clientWidth,height:scr.clientHeight};for(let i=0;i<4;i++)setTimeout(()=>burst('spark',r.width*(.2+Math.random()*.6),r.height*(.25+Math.random()*.2),20,90),i*250);}}
 }
 // pantalla de victoria: la criatura estrella del equipo celebra (pose final si tiene, si no su dibujo)
@@ -789,7 +791,7 @@ $('ovPause').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='pQuit'){gt($('psT'),'¿Abandonar?');$('pBx').innerHTML='<div class="pwarn">Si sales ahora, el combate cuenta como <b>derrota</b>: perderás trofeos y la energía gastada.</div><button class="big alt" id="pYes" style="color:#ff9a8a">Sí, abandonar</button><button class="big" id="pNo">Seguir luchando</button>';return;}
   if(b.id==='pYes'){quit=true;paused=false;document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}});$('ovPause').hidden=true;$('acts').classList.add('off');
     if(pendingChoice){pendingChoice('quit');}setTimeout(()=>end(false,true),150);}};
-$('go').onclick=()=>{if(running||!foe||$('go').disabled)return;if(!G.bossMode&&!G.tourMode&&G.energy()<1&&!(G.S.adm&&G.S.freeEn)){G.noEnergy(()=>drawPick());return;}$('go').disabled=true;
+$('go').onclick=()=>{if(running||!foe||$('go').disabled)return;if(!freeF()&&G.energy()<1){G.noEnergy(()=>drawPick());return;}$('go').disabled=true;
   G.act('fightStart',G.bossMode?['boss']:G.tourMode?[true]:G.storyMode!=null?['story',G.storyMode]:[]).then(r=>{if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');const F=G.S.fight;foe=F.foe;
     B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed,F.foe.items);CH=[];setup();G.navLock(true);battle();})
    .catch(e=>{if(/energía/.test(e.message))G.noEnergy(()=>drawPick());else G.toast(e.message);}).finally(()=>{$('go').disabled=false;});};
