@@ -379,10 +379,12 @@ var CORE = (function () {
   const cr = (S, id) => S.cr.find(c => c.i === id);
   const item = (S, id) => id == null ? undefined : S.items.find(x => x.i === id);
   function itemBonus(it) { if (!it) return 0; const lv = it.lv || 1; if (it.e === 'any') return it.t === 'pet' ? ANY_P : ANY_I; return it.t === 'pet' ? PBON[it.r] + .0015 * (lv - 1) : IBON[it.r] + .002 * (lv - 1); }
+  // equilibrio por línea (vida y ataque), ajustado con simulaciones para que ninguna criatura domine
+  const BAL = {"0":[0.984,1.028,1.122],"1":[0.951,0.951,1.023],"2":[1.009,1.032,1.173],"3":[1.077,1.012,1.002],"4":[0.943,0.902,0.969],"5":[1.07,0.981,0.935],"6":[1.131,1.112,0.982],"7":[1.159,1.088,0.77],"8":[1.153,1.165,1.037],"9":[0.911,1.014,1.123],"10":[0.946,1.013,1.125],"11":[0.952,0.982,1.055],"12":[0.976,0.962,0.996],"13":[1.051,1.029,0.863],"14":[1.154,1.17,1.06],"15":[1.109,1.001,0.951],"16":[0.912,0.93,1.056],"17":[0.996,0.969,0.884],"18":[1.047,0.992,1.034],"19":[0.884,0.834,0.809],"20":[1.034,1.026,0.877],"21":[0.868,0.954,1.029],"22":[1.14,1.06,0.79],"23":[1.003,1.012,1.045],"24":[1.043,1.074,1.166],"25":[1.084,1.043,0.977],"26":[1.018,1.004,1.144],"27":[1.133,1.119,0.989],"28":[0.895,0.963,1.032],"29":[0.875,0.83,0.834],"30":[1.015,1.01,0.902],"31":[0.866,0.909,1.043],"32":[1.005,0.955,0.907],"33":[0.839,0.852,0.952]};
   function stats(S, c) {
-    const L = LINES[c.l], b = BASE[L.e], r = ROLE[L.r], m = SMUL[c.s] * (1 + (c.v - LMIN[c.s]) * .035), tm = TIER_MUL[tierOf(c.l)];
+    const L = LINES[c.l], b = BASE[L.e], r = ROLE[L.r], m = SMUL[c.s] * (1 + (c.v - LMIN[c.s]) * .035), tm = TIER_MUL[tierOf(c.l)], q = (BAL[c.l] && BAL[c.l][c.s]) || 1;
     const eq = c.eq || {}, ka = 1 + itemBonus(item(S, eq.rune)), kd = 1 + itemBonus(item(S, eq.orb)), ks = 1 + itemBonus(item(S, eq.pet));
-    return { hp: Math.round(b.hp * r.hp * m * kd * tm), atk: Math.round(b.atk * r.atk * m * ka * tm), def: Math.round(b.def * r.def * m * kd * tm), spd: Math.round(b.spd * r.spd * m * ks) };
+    return { hp: Math.round(b.hp * r.hp * m * kd * tm * q), atk: Math.round(b.atk * r.atk * m * ka * tm * q), def: Math.round(b.def * r.def * m * kd * tm), spd: Math.round(b.spd * r.spd * m * ks) };
   }
   function power(S, c) { const s = stats(S, c); return Math.round(s.hp * .6 + s.atk * 4 + s.def * 3 + s.spd * 2.5); }
   function league(S, t) { t = t ?? S.tro; let i = 0; LEAGUE.forEach((L, j) => { if (t >= L.m) i = j; }); return i; }
@@ -920,7 +922,7 @@ var CORE = (function () {
   return {
     LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    SKINS, skinOf, ST_AR, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    SKINS, skinOf, ST_AR, BAL, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
