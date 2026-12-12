@@ -70,6 +70,7 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .prob b{font-weight:600}
 .tag{display:inline-block;font:600 11px Fredoka,sans-serif;padding:1px 7px;border-radius:8px;background:#1a0d06;border:1px solid var(--line);color:var(--mut)}
 .lg{display:flex;align-items:center;gap:12px}
+.socR{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #fff2}.socR.done{opacity:.6}.socT{flex:1;min-width:0}.socT b{display:block;font-size:14px;line-height:1.2}.socT small{opacity:.8;font-size:12px}.socB{display:flex;gap:6px;flex-shrink:0}.socB .btn{padding:7px 12px;font-size:13px;width:auto;min-width:0}
 .lg .medal{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:radial-gradient(#fff6,var(--lc) 60%);border:3px solid #1a0d06;box-shadow:0 0 14px var(--lc)}
 .bar{height:10px;border-radius:10px;background:#1a0d06;border:2px solid #1a0d06;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe07a,#ffb21e)}
@@ -583,7 +584,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
      <button class="pfTeam" id="pfTeam">🛡️ ${S.teamName?esc(S.teamName):'Ponle nombre a tu equipo'} ✏️</button>
      <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div>
-     <div class="pfBtns"><button class="btn ${CORE.achCount(S)?'':'alt'}" id="pfAch">${ic('ach','🏅')}<span>Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}</span>${CORE.achCount(S)?'<i class="dot"></i>':''}</button><button class="btn alt" id="pfTut">${ic('tut','🎓')}<span>Tutorial</span></button><button class="btn alt" id="pfGuide">${ic('guide','📖')}<span>Guía</span></button></div></div>
+     <div class="pfBtns"><button class="btn ${CORE.achCount(S)||CORE.socLeft(S)?'':'alt'}" id="pfAch">${ic('ach','🏅')}<span>Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}</span>${CORE.achCount(S)||CORE.socLeft(S)?'<i class="dot"></i>':''}</button><button class="btn alt" id="pfTut">${ic('tut','🎓')}<span>Tutorial</span></button><button class="btn alt" id="pfGuide">${ic('guide','📖')}<span>Guía</span></button></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':'💎 '+a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);if(!ok&&(f.pio||f.ev&&!CORE.evOn(now(),S)))return'';return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
@@ -719,12 +720,27 @@ const ic=(n,e,sz)=>ICONS_READY?`<img class="icx" src="ui/i_${n}.webp" alt="" sty
 function renderAch(){const v=$('vAch'),A=CORE.ACH,tot=A.reduce((n,a)=>n+a.g.length,0),got=A.reduce((n,a)=>n+CORE.achDone(S,a),0);
   const list=A.map(a=>({a,d:CORE.achDone(S,a),val:CORE.achVal(S,a.k),r:CORE.achReady(S,a)})).sort((x,y)=>(y.r-x.r)||((x.d>=x.a.g.length)-(y.d>=y.a.g.length)));
   v.innerHTML=`<div class="card gold"><h3>🏅 Logros</h3><p>Retos para siempre: cada uno tiene varios escalones y cada escalón da su premio.</p><div class="bpBar"><i style="width:${Math.round(got/tot*100)}%"></i></div><div class="note">${got} de ${tot} conseguidos</div></div>
+   ${socHTML()}
    ${list.map(({a,d,val,r})=>{const max=d>=a.g.length,goal=a.g[Math.min(d,a.g.length-1)],pc=max?100:Math.min(100,Math.round(val/goal*100));
      return`<div class="card achC${r?' deal':''}"><div class="row"><div class="achI">${a.i}</div><div style="flex:1"><h3>${esc(CORE.achTxt(a,goal))}</h3>
        <div class="achS">${a.g.map((_,i)=>`<i class="${i<d?'on':''}"></i>`).join('')}</div>
        <div class="bpBar"><i style="width:${pc}%"></i></div><div class="note" style="text-align:left">${max?'¡Completado!':`${Math.min(val,goal).toLocaleString('es')} / ${goal.toLocaleString('es')} · Premio: ${esc(CORE.rewTxt(a.r[d]))}`}</div></div></div>
        ${r?`<button class="btn" style="width:100%;margin-top:6px" data-ach="${a.k}">¡Recoger premio!</button>`:''}</div>`;}).join('')}`;}
-$('vAch').onclick=e=>{const b=e.target.closest('[data-ach]');if(!b)return;const k=b.dataset.ach,a=CORE.ACH.find(x=>x.k===k);
+// misiones de redes sociales (permanentes, una vez cada una)
+let socT=0;
+function socHTML(){const ok=(S.soc&&S.soc.ok)||[],go=(S.soc&&S.soc.go)||{},n=ok.length,T=CORE.SOCIAL.length,arI=CORE.ARENAS.findIndex(a=>a.soc);
+  clearTimeout(socT);const left=CORE.SOCIAL.filter(x=>x.k!=='tg'&&!ok.includes(x.k)&&go[x.k]).map(x=>go[x.k]+CORE.SOC_WAIT-now()).filter(t=>t>0);
+  if(left.length)socT=setTimeout(()=>{if(!$('vAch').hidden)renderAch();},Math.min(...left)+300);
+  return`<div class="card socC"><h3>Síguenos en redes</h3><p>Misiones para siempre: ${CORE.SOC_GEMS} gemas por cada una. Si las completas todas, ganas ${arI>=0?`la arena exclusiva <b>${esc(CORE.ARENAS[arI].n)}</b>`:'un fondo de batalla exclusivo'}.</p>
+   <div class="bpBar"><i style="width:${Math.round(n/T*100)}%"></i></div><div class="note">${n} de ${T} completadas</div>
+   ${CORE.SOCIAL.map(x=>{const done=ok.includes(x.k),ready=x.k==='tg'?!!go.tg:go[x.k]&&now()-go[x.k]>=CORE.SOC_WAIT,wait=!done&&go[x.k]&&!ready;
+     return`<div class="socR${done?' done':''}"><div class="socT"><b>${esc(x.n)}</b><small>${done?'¡Completada!':`Premio: ${CORE.SOC_GEMS} gemas`}</small></div>
+      ${done?'':`<div class="socB"><button class="btn${ready?' alt':''}" data-sgo="${x.k}">${ready?'Abrir':'Ir'}</button>${ready?`<button class="btn" data-scl="${x.k}">Reclamar</button>`:wait?'<button class="btn alt" disabled>Espera…</button>':''}</div>`}</div>`;}).join('')}</div>`;}
+function openUrl(u){if(inTG){try{if(/^https:\/\/t\.me\//.test(u)&&tg.openTelegramLink){tg.openTelegramLink(u);return;}}catch(x){}try{tg.openLink(u);return;}catch(x){}}window.open(u,'_blank');}
+$('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.SOCIAL.find(y=>y.k===g.dataset.sgo);openUrl(x.u);tryAct('socGo',[x.k]);renderAch();return;}
+  const c=e.target.closest('[data-scl]');if(c){const k=c.dataset.scl,x=CORE.SOCIAL.find(y=>y.k===k);c.disabled=true;
+    act('socClaim',[k]).then(r=>{const ar=CORE.ARENAS.find(a=>a.soc);reveal('ui/it1.webp','#ffd23f','¡Misión completada!',x.n,`Premio: ${r.gems} gemas`+(r.all?(ar?` · ¡Arena «${ar.n}» desbloqueada!`:' · ¡Todas completadas!'):''));hud();renderAch();renderHome();}).catch(err=>{SFX.play('error');toast(err.message);renderAch();});return;}
+  const b=e.target.closest('[data-ach]');if(!b)return;const k=b.dataset.ach,a=CORE.ACH.find(x=>x.k===k);
   const t=tryAct('achClaim',[k]);if(t!==false){reveal('ui/it1.webp','#ffd23f','¡Logro conseguido!',CORE.achTxt(a,a.g[CORE.achDone(S,a)-1]),'Premio: '+t);hud();renderAch();renderHome();}};
 
 // ---------- evento de Navidad ----------
@@ -1211,7 +1227,7 @@ $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textCo
 // ---------- inicio: el equipo de 3 en pose ----------
 function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
   gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
-  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${CORE.isVip(S,now())?'👑 ':''}${esc(S.name||'Tú')}</small>${CORE.achCount(S)?'<span class="dot"></span>':''}`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
+  {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${CORE.isVip(S,now())?'👑 ':''}${esc(S.name||'Tú')}</small>${CORE.achCount(S)||CORE.socLeft(S)?'<span class="dot"></span>':''}`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
    const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;
    const bid=CORE.bossId(now(),S),BB=S.boss&&S.boss.id===bid?S.boss:null;$('hBoss').innerHTML=`<img src="ui/boss1.webp" alt=""><small>${bid?'¡Jefe!':'Jefe'}</small>${bid&&(!BB||BB.att<CORE.BOSS_ATT)?'<span class="dot"></span>':''}`;
    {const n=S.sto|0;$('hStory').innerHTML=`<img src="ui/r_map.webp" alt=""><small>Historia</small>${n<CORE.ST_N?'<span class="dot"></span>':''}`;}

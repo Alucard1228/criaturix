@@ -200,6 +200,17 @@ var CORE = (function () {
   const achReady = (S, a) => { const d = achDone(S, a); return d < a.g.length && achVal(S, a.k) >= a.g[d]; };
   const achTxt = (a, g) => g === 1 && a.t1 ? a.t1 : a.t.replace('#', g.toLocaleString('es'));
   const achCount = S => ACH.filter(a => achReady(S, a)).length;
+  // misiones permanentes de redes sociales: una vez cada una; al completarlas todas, fondo de batalla exclusivo
+  const SOCIAL = [
+    { k: 'tg', n: 'Únete al canal oficial de Telegram', b: 'Telegram', u: 'https://t.me/criaturix_oficial' },
+    { k: 'yt', n: 'Suscríbete al canal de YouTube', b: 'YouTube', u: 'https://youtube.com/@criaturix_bot' },
+    { k: 'ig', n: 'Síguenos en Instagram', b: 'Instagram', u: 'https://www.instagram.com/criaturix_game' },
+    { k: 'x', n: 'Síguenos en X', b: 'X', u: 'https://x.com/Criaturix_game' },
+    { k: 'fb', n: 'Síguenos en Facebook', b: 'Facebook', u: 'https://www.facebook.com/profile.php?id=61597355496712' }];
+  const SOC_GEMS = 50, SOC_WAIT = 8000;
+  const socInit = S => { if (!S.soc) S.soc = { go: {}, ok: [] }; S.soc.go = S.soc.go || {}; S.soc.ok = S.soc.ok || []; return S.soc; };
+  const socAll = S => !!S.soc && SOCIAL.every(x => (S.soc.ok || []).includes(x.k));
+  const socLeft = S => SOCIAL.filter(x => !(S.soc && (S.soc.ok || []).includes(x.k))).length;
   const rewTxt = r => [r.gems && `${r.gems} gemas`, r.coins && `${r.coins} monedas`, r.frags && `${r.frags} fragmentos`, r.cry && `${r.cry} cristal${r.cry > 1 ? 'es' : ''}`, r.ess && `${r.ess} esencias míticas`].filter(Boolean).join(' · ');
 
   // ---------- evento de Navidad (15 de diciembre - 6 de enero, hora UTC) ----------
@@ -470,7 +481,7 @@ var CORE = (function () {
   const own = S => (S.own = S.own || { av: [], fr: [] });
   const avOk = (S, i) => !!AVATARS[i] && ((!AVATARS[i].g && !AVATARS[i].ev) || own(S).av.includes(i));
   const frOk = (S, i, now) => { const f = FRAMES[i]; if (f && f.vip) return isVip(S, now || Date.now()); if (!f || f.soon) return false; if (f.ev || f.pio) return own(S).fr.includes(i); if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
-  const arOk = (S, i) => { const a = ARENAS[i]; if (!a) return false; if (a.ev) return (own(S).ar || []).includes(i); if (!a.g) return true; return (own(S).ar || []).includes(i) || (!!a.lg && ((S.maxLg || 0) >= a.lg || league(S) >= a.lg)); };
+  const arOk = (S, i) => { const a = ARENAS[i]; if (!a) return false; if (a.ev) return (own(S).ar || []).includes(i); if (a.soc) return socAll(S); if (!a.g) return true; return (own(S).ar || []).includes(i) || (!!a.lg && ((S.maxLg || 0) >= a.lg || league(S) >= a.lg)); };
   const mkGot = (S, now) => (S.mk && S.mk.d === day(now)) ? S.mk.got : [];
   // da el contenido de un pack pagado con Stars (lo llama el servidor al confirmarse el pago)
   function grantPack(S, i, rnd) {
@@ -675,7 +686,7 @@ var CORE = (function () {
 
   // ---------- acciones (lo único que puede cambiar la partida) ----------
   // RANDOM: necesitan el azar del servidor. El resto el juego las aplica al momento y el servidor las repite.
-  const RANDOM = { crChest: 1, evGift: 1, evBuy: 1, starter: 1, daily: 1, buy: 1, offer: 1, bpClaim: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
+  const RANDOM = { socClaim: 1, crChest: 1, evGift: 1, evBuy: 1, starter: 1, daily: 1, buy: 1, offer: 1, bpClaim: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
   const A = {
     starter(S, [l], ctx) {
       if (S.cr.length) throw E('Ya tienes criaturas'); if (![0, 3, 6].includes(l)) throw E('Criatura no válida');
@@ -756,6 +767,14 @@ var CORE = (function () {
     },
     buyAv(S, [i]) { const a = AVATARS[i]; if (!a || !a.g) throw E('No se puede comprar'); if (own(S).av.includes(i)) throw E('Ya es tuyo'); if (S.gems < a.g) throw E('No tienes gemas suficientes'); S.gems -= a.g; own(S).av.push(i); S.prof = { ...(S.prof || { fr: 0 }), av: i }; return true; },
     buyFr(S, [i]) { const f = FRAMES[i]; if (!f || !f.g) throw E('No se puede comprar'); if (own(S).fr.includes(i)) throw E('Ya es tuyo'); if (S.gems < f.g) throw E('No tienes gemas suficientes'); S.gems -= f.g; own(S).fr.push(i); S.prof = { ...(S.prof || { av: 0 }), fr: i }; return true; },
+    socGo(S, [k], ctx) { const x = SOCIAL.find(y => y.k === k); if (!x) throw E('No existe'); const o = socInit(S); if (!o.ok.includes(k) && !o.go[k]) o.go[k] = ctx.now; return true; },
+    socClaim(S, [k], ctx) {
+      const x = SOCIAL.find(y => y.k === k); if (!x) throw E('No existe'); const o = socInit(S); if (o.ok.includes(k)) throw E('Ya has recogido este premio');
+      if (k === 'tg') { if (ctx.tgMember === false) throw E('Aún no estás en el canal. Únete y vuelve a intentarlo.'); }
+      else if (!o.go[k] || ctx.now - o.go[k] < SOC_WAIT) throw E('Primero abre el enlace y síguenos');
+      o.ok.push(k); S.gems += SOC_GEMS; const all = socAll(S); if (all) { const i = ARENAS.findIndex(a => a.soc); if (i >= 0) S.prof = { ...(S.prof || { av: 0, fr: 0 }), ar: i }; }
+      return { gems: SOC_GEMS, all };
+    },
     setArena(S, [i]) { if (!arOk(S, i)) throw E('Esa arena aún no es tuya'); S.prof = { ...(S.prof || { av: 0, fr: 0 }), ar: i }; return true; },
     buyAr(S, [i]) { const a = ARENAS[i]; if (!a || !a.g) throw E('No se puede comprar'); if (arOk(S, i)) throw E('Ya es tuya'); if (S.gems < a.g) throw E('No tienes gemas suficientes'); S.gems -= a.g; const o = own(S); o.ar = o.ar || []; o.ar.push(i); S.prof = { ...(S.prof || { av: 0, fr: 0 }), ar: i }; return true; },
     // crea una mítica con 100 esencias míticas
@@ -922,7 +941,7 @@ var CORE = (function () {
   return {
     LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    SKINS, skinOf, ST_AR, BAL, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    SKINS, skinOf, ST_AR, BAL, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();

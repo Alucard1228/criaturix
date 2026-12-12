@@ -169,7 +169,11 @@ Object.assign(D,{'Leviamar derrotado':'Leviamar defeated'});
 Object.assign(D,{'Ancestrón derrotado':'Ancestrón defeated'});
 Object.assign(D,{'Tronagrifo derrotado':'Tronagrifo defeated'});
 Object.assign(D,{'Excavatitán derrotado':'Excavatitán defeated'});
+Object.assign(D,{'Síguenos en redes':'Follow us','Únete al canal oficial de Telegram':'Join the official Telegram channel','Suscríbete al canal de YouTube':'Subscribe on YouTube','Síguenos en Instagram':'Follow us on Instagram','Síguenos en X':'Follow us on X','Síguenos en Facebook':'Follow us on Facebook','Ir':'Go','Abrir':'Open','Reclamar':'Claim','Espera…':'Wait…','¡Completada!':'Done!','Premio: 50 gemas':'Reward: 50 gems','¡Misión completada!':'Mission complete!','Aún no estás en el canal. Únete y vuelve a intentarlo.':'You are not in the channel yet. Join and try again.','Primero abre el enlace y síguenos':'First open the link and follow us','Ya has recogido este premio':'You already claimed this reward'});
 window.I18N_RX = [
+  [/^Misiones para siempre: (\d+) gemas por cada una\. Si las completas todas, ganas (?:la arena exclusiva (.+)|un fondo de batalla exclusivo)\.$/, function (m, n, a) { return 'Permanent missions: ' + n + ' gems each. Complete them all to win ' + (a ? 'the exclusive arena ' + a : 'an exclusive battle background') + '.'; }],
+  [/^(\d+) de (\d+) completadas$/, '$1 of $2 done'],
+  [/^Premio: (\d+) gemas(.*)$/, function (m, n, x) { return 'Reward: ' + n + ' gems' + x.replace('¡Todas completadas!', 'All done!').replace(/¡Arena «(.+)» desbloqueada!/, 'Arena «$1» unlocked!'); }],
   [/^Tu enlace: (.+)$/, 'Your link: $1'],
   [/^¿Comprar «(.+)» por (\d+) (copos|gemas)\?$/, function (m, a, n, c) { return 'Buy «' + a.replace(/^(.+) navideño$/, 'Christmas $1') + '» for ' + n + (c === 'copos' ? ' snowflakes' : ' gems') + '?'; }], [/^Esa skin es para (.+)$/, 'That skin is for $1'],
   [/^HISTORIA · contra (.+)$/, 'STORY · vs {t:$1}'], [/^Guardián (?:del|de la|de las|de los) (.+)$/, 'Guardian of {t:$1}'], [/^Historia · Capítulo (\d+) · Combate (\d+)$/, 'Story · Chapter $1 · Battle $2'],
