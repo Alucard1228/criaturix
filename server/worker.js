@@ -216,6 +216,8 @@ var CORE = (function () {
   const rewTxt = r => [r.gems && `${r.gems} gemas`, r.coins && `${r.coins} monedas`, r.frags && `${r.frags} fragmentos`, r.cry && `${r.cry} cristal${r.cry > 1 ? 'es' : ''}`, r.ess && `${r.ess} esencias míticas`].filter(Boolean).join(' · ');
 
   // ---------- evento de Navidad (15 de diciembre - 6 de enero, hora UTC) ----------
+  // Temporada 1 (enero de 2027): premios en dinero (dólares, pagados en TON) para el top 3 de Leyenda y Diamante
+  const S1 = { from: Date.UTC(2027, 0, 1), to: Date.UTC(2027, 1, 1), usd: { 4: [20, 12, 8], 3: [5, 3, 2] } };
   const EV = { id: 'xmas26', n: 'Navidad mágica', from: Date.UTC(2026, 11, 15), to: Date.UTC(2027, 0, 7) };
   const EV_PTS = { win: 3, loss: 1, exp: 2, task: 5 }, EV_GIFT = 15;
   // regalo diario: cada día uno distinto; el 25 de diciembre y el 1 de enero, regalo grande
@@ -943,7 +945,7 @@ var CORE = (function () {
   return {
     LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    SKINS, skinOf, ST_AR, BAL, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
@@ -1264,6 +1266,12 @@ async function notify(env) {
   if (today.endsWith('-12-25') && now < CORE.EV.to) await once('ev-25' + today, '🎁 <b>¡Feliz Navidad!</b>\nHoy el regalo diario es especial: 40 copos, 100 gemas y 10 esencias. ¡Entra a abrirlo!', "🎁 <b>Merry Christmas!</b>\nToday's daily gift is special: 40 snowflakes, 100 gems and 10 essences. Come and open it!");
   if (today === CORE.day(CORE.EV.to - 864e5)) await once('ev-end', '⏳ <b>Hoy es el último día de la Navidad mágica</b>\nAbre tu último regalo. Tienes hasta el 9 de enero para gastar tus copos de nieve en la tienda del evento.', '⏳ <b>Today is the last day of Magical Christmas</b>\nOpen your last gift. You have until January 9 to spend your snowflakes in the event shop.');
   if (d.getUTCDate() === last) await once('szn' + today, '⏳ <b>La temporada termina hoy.</b>\nÚltima oportunidad para subir de liga y completar el pase de batalla antes del reinicio.', '⏳ <b>The season ends today.</b>\nLast chance to move up a league and complete the battle pass before the reset.');
+  // avisos de la Temporada 1: uno por semana hasta que empieza, y el día del inicio
+  const S1T = '\n\n<b>Premios en dinero (pagados en TON) para el top 3:</b>\nLiga Leyenda: 20 $ · 12 $ · 8 $\nLiga Diamante: 5 $ · 3 $ · 2 $\n\nAdemás de los premios normales de liga. Mira el podio en el Ranking.';
+  const S1E = '\n\n<b>Cash prizes (paid in TON) for the top 3:</b>\nLegend league: $20 · $12 · $8\nDiamond league: $5 · $3 · $2\n\nOn top of the normal league rewards. Check the podium in the Ranking.';
+  if (today === '2026-12-18') await once('s1-a', '<b>¡La Temporada 1 de Criaturix empieza el 1 de enero!</b>\nQuedan 2 semanas: sube de liga, evoluciona a tu equipo y prepárate para competir.' + S1T, '<b>Criaturix Season 1 starts on January 1!</b>\n2 weeks to go: climb the leagues, evolve your team and get ready to compete.' + S1E);
+  if (today === '2026-12-25') await once('s1-b', '<b>Queda 1 semana para la Temporada 1</b>\nEl 1 de enero empieza la primera temporada oficial con premios en dinero para los mejores.' + S1T, '<b>1 week until Season 1</b>\nOn January 1 the first official season starts, with cash prizes for the best.' + S1E);
+  if (today === '2027-01-01') await once('s1-c', '<b>¡Empieza la Temporada 1!</b>\nDesde hoy hasta el 31 de enero, los 3 primeros de Leyenda y de Diamante ganan dinero. ¡A por el podio!' + S1T, '<b>Season 1 starts now!</b>\nFrom today until January 31, the top 3 in Legend and Diamond win money. Go for the podium!' + S1E);
   await env.DB.prepare('DELETE FROM outbox WHERE ts<?').bind(now - 20 * 3600e3).run();
   const sent = [], blocked = [], done = [];
   const send = async (uid, text, lang) => {
