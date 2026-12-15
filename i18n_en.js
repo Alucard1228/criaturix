@@ -170,7 +170,15 @@ Object.assign(D,{'Ancestrón derrotado':'Ancestrón defeated'});
 Object.assign(D,{'Tronagrifo derrotado':'Tronagrifo defeated'});
 Object.assign(D,{'Excavatitán derrotado':'Excavatitán defeated'});
 Object.assign(D,{'Síguenos en redes':'Follow us','Únete al canal oficial de Telegram':'Join the official Telegram channel','Suscríbete al canal de YouTube':'Subscribe on YouTube','Síguenos en Instagram':'Follow us on Instagram','Síguenos en X':'Follow us on X','Síguenos en Facebook':'Follow us on Facebook','Ir':'Go','Abrir':'Open','Reclamar':'Claim','Espera…':'Wait…','¡Completada!':'Done!','Premio: 50 gemas':'Reward: 50 gems','¡Misión completada!':'Mission complete!','Aún no estás en el canal. Únete y vuelve a intentarlo.':'You are not in the channel yet. Join and try again.','Primero abre el enlace y síguenos':'First open the link and follow us','Ya has recogido este premio':'You already claimed this reward'});
+Object.assign(D,{'¡Libre!':'Free!','Puede ser tuyo':'Could be yours','¡Eres el número 1 de tu liga! Defiende tu corona.':'You are number 1 in your league! Defend your crown.','¡Hay un hueco libre en el podio! Gana un combate y es tuyo.':'There is a free spot on the podium! Win a battle and it is yours.'});
 window.I18N_RX = [
+  [/^Podio (.+)$/, function (m, l) { return ({'Bronce':'Bronze','Plata':'Silver','Oro':'Gold','Diamante':'Diamond','Leyenda':'Legend'}[l] || l) + ' podium'; }],
+  [/^Consigue ([\d.,]+) trofeos más para llegar a (.+) y luchar por este podio\.$/, function (m, n, l) { return 'Get ' + n + ' more trophies to reach ' + ({'Bronce':'Bronze','Plata':'Silver','Oro':'Gold','Diamante':'Diamond','Leyenda':'Legend'}[l] || l) + ' and fight for this podium.'; }],
+  [/^Ya superaste esta liga\. ¡Ahora a por el podio de (.+)!$/, function (m, l) { return 'You already passed this league. Now go for the ' + ({'Bronce':'Bronze','Plata':'Silver','Oro':'Gold','Diamante':'Diamond','Leyenda':'Legend'}[l] || l) + ' podium!'; }],
+  [/^¡Estás en el podio! Te faltan ([\d.,]+) trofeos para ser el número 1\.$/, 'You are on the podium! $1 more trophies to be number 1.'],
+  [/^Te faltan ([\d.,]+) trofeos para subir al podio\.$/, '$1 more trophies to reach the podium.'],
+  [/^Todavía no hay nadie en (.+)\. ¡Sé el primero!$/, function (m, l) { return 'Nobody in ' + ({'Bronce':'Bronze','Plata':'Silver','Oro':'Gold','Diamante':'Diamond','Leyenda':'Legend'}[l] || l) + ' yet. Be the first!'; }],
+  [/^(\d+) trofeos · puesto (\d+) general$/, '$1 trophies · overall rank $2'],
   [/^Misiones para siempre: (\d+) gemas por cada una\. Si las completas todas, ganas (?:la arena exclusiva (.+)|un fondo de batalla exclusivo)\.$/, function (m, n, a) { return 'Permanent missions: ' + n + ' gems each. Complete them all to win ' + (a ? 'the exclusive arena ' + a : 'an exclusive battle background') + '.'; }],
   [/^(\d+) de (\d+) completadas$/, '$1 of $2 done'],
   [/^Premio: (\d+) gemas(.*)$/, function (m, n, x) { return 'Reward: ' + n + ' gems' + x.replace('¡Todas completadas!', 'All done!').replace(/¡Arena «(.+)» desbloqueada!/, 'Arena «$1» unlocked!'); }],

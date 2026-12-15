@@ -1324,7 +1324,11 @@ export default {
     if (path === '/' ) return json({ juego: 'Criaturix', estado: 'funcionando' });
 
     if (path === '/api/top') {
-      const r = await env.DB.prepare('SELECT name, tro, av, fr FROM players ORDER BY tro DESC LIMIT 50').all();
+      // ?lg=0..4 → solo los jugadores de esa liga (para el podio por ligas)
+      const lg = parseInt(url.searchParams.get('lg'), 10), L = CORE.LEAGUE;
+      const r = lg >= 0 && lg < L.length
+        ? await env.DB.prepare('SELECT name, tro, av, fr FROM players WHERE tro >= ? AND tro < ? ORDER BY tro DESC LIMIT 50').bind(L[lg].m, lg + 1 < L.length ? L[lg + 1].m : 1e9).all()
+        : await env.DB.prepare('SELECT name, tro, av, fr FROM players ORDER BY tro DESC LIMIT 50').all();
       const b = await env.DB.prepare("SELECT v FROM cfg WHERE k='bote'").first();
       return json({ top: r.results, bote: b ? b.v : '' });
     }

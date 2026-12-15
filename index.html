@@ -30,13 +30,13 @@ button:disabled{opacity:.45;cursor:default}
 .res small{font-size:10px;color:var(--mut);font-weight:500}
 .views{position:relative;flex:1;z-index:1}
 /* barra de arriba dentro de cada modo: botón para volver al inicio */
-.topbar{position:relative;z-index:2;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:5px 8px;background:linear-gradient(#3a2414,#1e110a);border-bottom:2px solid #1a0d06;box-shadow:0 2px 8px #0007}
+.topbar{position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 8px;background:linear-gradient(#3a2414,#1e110a);border-bottom:2px solid #1a0d06;box-shadow:0 2px 8px #0007}
 .topbar[hidden],.topbar.hide{display:none}
 .topbar .bk{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 14px 0 10px;border-radius:12px;background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00;font-weight:700;font-size:15px;border:2px solid #a8650c;box-shadow:0 3px 0 #7a4a08}
 .topbar .bk:active{transform:translateY(2px);box-shadow:0 1px 0 #7a4a08}
 .topbar .bk i{font-style:normal;font-size:20px;line-height:1}
-.topbar .tt{text-align:center;font-size:22px}
-.topbar .tbr{display:flex;gap:4px;justify-content:flex-end;min-width:86px}
+.topbar .tt{text-align:center;font-size:22px;min-width:0;white-space:nowrap;overflow:hidden}
+.topbar .tbr{display:flex;gap:4px;justify-content:flex-end;min-width:0}
 .topbar .tbr span{display:flex;align-items:center;gap:3px;background:#1a0d06cc;border:2px solid var(--line);border-radius:10px;padding:2px 7px;font-weight:600;font-size:13px;white-space:nowrap}
 .res[hidden]{display:none}
 .view.page>h2.gt:first-child{display:none}
@@ -75,6 +75,18 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 .bar{height:10px;border-radius:10px;background:#1a0d06;border:2px solid #1a0d06;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe07a,#ffb21e)}
 .rk{list-style:none;margin:0;padding:0}
+.lgT{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 0 8px}.lgT button{min-height:46px;border-radius:12px;background:#1a0d06cc;border:2px solid var(--line);font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:2px}.lgT button span{font-size:10.5px;font-weight:600}.lgT button.on{border-color:var(--lc);background:linear-gradient(#5a3a1c,#2a160a);box-shadow:0 0 10px var(--lc)}
+.podC{border-radius:16px;padding:10px 8px 8px;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--lc) 35%,transparent),transparent 70%),linear-gradient(#3a2414,#1e110a);border:2px solid var(--lc);margin-bottom:10px;text-align:center}
+.podC h3{margin:0 0 6px;font-family:"Lilita One",sans-serif;font-weight:400;color:var(--lc);text-shadow:0 2px 0 #0008}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:6px}
+.pd{display:flex;flex-direction:column;align-items:center;min-width:0}.pd .avt{margin-bottom:2px}.pd.p1 .avt{filter:drop-shadow(0 0 10px #ffd23f)}
+.pN{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pd.p1 .pN{font-size:15px;color:#ffe680}.pd small{font-size:12px;font-weight:600;opacity:.9}
+.pB{width:100%;margin-top:4px;border-radius:10px 10px 4px 4px;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;border:2px solid #0006;box-shadow:inset 0 3px 0 #fff4}
+.pB span{font-family:"Lilita One",sans-serif;font-size:26px;color:#fff;text-shadow:0 2px 0 #0009}
+.p1 .pB{height:74px;background:linear-gradient(#ffe07a,#d18a10)}.p2 .pB{height:52px;background:linear-gradient(#eef1f5,#98a2b0)}.p3 .pB{height:38px;background:linear-gradient(#f0a868,#a2561e)}
+.pd.me .pN{color:#7ff0a0}.pd.free{opacity:.75}.pAv{width:58px;height:58px;border-radius:50%;border:2px dashed #fff8;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin-bottom:2px}.pAv i{font-style:normal}.p1 .pAv{width:74px;height:74px}
+.pMsg{margin-top:8px;font-size:13px;font-weight:600;color:#ffe9b0}
+.rk{counter-reset:none}
 .szn{display:grid;gap:3px;margin-top:4px}
 #tutO{position:fixed;inset:0;z-index:9000}#tutO[hidden]{display:none}#tutO.free{pointer-events:none}#tutO.free .tb{pointer-events:auto}
 #tutO .th{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px #000a,0 0 0 3px var(--gold),0 0 22px 6px #ffc94a88;transition:all .3s ease;pointer-events:none}
@@ -204,7 +216,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .pg.ar{grid-template-columns:repeat(3,1fr)}.pg.ar img{width:100%;aspect-ratio:9/13;object-fit:cover;border-radius:10px}.pc2.lock img{filter:grayscale(1) brightness(.55)}
 .rk li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;margin-bottom:5px;background:#1a0d06aa;border:1px solid #4a3020}
 .rk li b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:18px;text-align:center;color:var(--mut)}
-.rk li:nth-child(1) b{color:#ffd23f}.rk li:nth-child(2) b{color:#d8dde6}.rk li:nth-child(3) b{color:#e0924a}
+
 .rk li.me{background:#5a3a1c;border-color:var(--gold);box-shadow:0 0 12px #ffc94a66}
 .rk li span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk li em{font-style:normal;font-weight:600}
@@ -315,7 +327,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 
 /* mapa de expediciones */
 .etabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
-.etabs.t4{grid-template-columns:repeat(4,1fr);gap:4px}.etabs.t4 button{font-size:12.5px;min-height:44px;line-height:1.1;padding:2px}
+.etabs.t4{grid-template-columns:repeat(4,1fr);gap:4px}.etabs.t4 button{font-size:12.5px;min-height:44px;line-height:1.1;padding:2px}@media (max-width:350px){.etabs.t4 button{font-size:11px}}
 .x2{position:absolute;top:-8px;right:-6px;background:#ff3d5a;color:#fff;font:700 12px Fredoka,sans-serif;padding:2px 7px;border-radius:10px;box-shadow:0 2px 0 #7a0016;transform:rotate(8deg)}
 .gpk{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:16px;background:linear-gradient(#2a5a9a,#163a6a);border:2px solid #6ab0ff;font-weight:700}
 .gpk b{font-size:20px}.gpk small{font-weight:600;color:#ffe680;font-size:14px}
@@ -562,11 +574,16 @@ const myProf=()=>S.prof||{av:0,fr:0};
 let curV='vHome';
 // lo que se ve arriba a la derecha en cada modo
 const TBR={vAch:['gems','coins'],vEv:['gems'],vBoss:['coins'],vTour:['gems'],vPass:['gems'],vProf:['gems'],vSant:['coins','frags'],vComb:['en','tro'],vExp:['coins','frags'],vShop:['coins','gems','ess'],vRank:['tro']};
+// título de la barra de arriba: se encoge solo si no cabe entero
+function fitTT(){const t=$('tbT');if(!t||$('topbar').hidden)return;let f=22;t.style.fontSize='';
+  if(innerWidth<=380)f=18;t.style.fontSize=f+'px';while(t.scrollWidth>t.clientWidth+1&&f>12){f--;t.style.fontSize=f+'px';}}
+addEventListener('resize',()=>fitTT());
+const kNum=n=>n>=100000?Math.floor(n/1000)+'k':n>=10000?(Math.floor(n/100)/10).toLocaleString('es')+'k':n.toLocaleString('es');
 function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
-  el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${S.coins.toLocaleString('es')}</span>`:x==='gems'?`<span>💎 ${S.gems.toLocaleString('es')}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');}
+  el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${kNum(S.coins)}</span>`:x==='gems'?`<span>💎 ${kNum(S.gems)}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');fitTT();}
 const VNAME={vAch:'Logros',vEv:'Navidad',vBoss:'Jefe mundial',vStory:'Historia',vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
-function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;G.storyMode=null;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home)gt($('tbT'),VNAME[v]||'');
+function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;G.storyMode=null;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home){gt($('tbT'),VNAME[v]||'');fitTT();setTimeout(fitTT,80);}
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);if(v!=='vBoss'&&bsPV){bsPV.stop();bsPV=null;}SFX.music(v==='vComb'?'battle':'menu');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
@@ -1063,27 +1080,39 @@ function claimChest(){G.act('chest').then(r=>{renderExp();expTick();const it=G.i
 const BOTS=['Kaito_99','LunaMaster','Rex del Norte','SombraZ','Mika_Pro','ElDragón77','Nerea_GG','TitoBoom','Valkiria','Zeta','Pixelito','Draco_Rey','Aitana','MrFénix','Nova','Gael_7','Iris','Tormenta','Bruno','Kira'];
 function botsFor(){let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;return BOTS.map(n=>({n,t:Math.round(Math.max(0,S.tro+(r()-.45)*600+(r()<.15?900:0))),av:Math.floor(r()*8),fr:Math.floor(r()*3)}));}
 let rkData=null;
-function renderRank(){if(online){if(!rkData){$('vRank').innerHTML='<div class="note" style="margin-top:40px">Cargando ranking…</div>';}
-    flush();setTimeout(()=>Promise.all([fetch(API+'/api/top').then(r=>r.json()),srv('/api/rank')]).then(([a,b])=>{rkData={top:a.top||[],pos:b.pos,bote:a.bote||''};drawRank();}).catch(()=>{if(!rkData)drawRank();}),600);
-    if(rkData)drawRank();return;}
+let rkLg=null,rkTop={};
+function renderRank(){if(rkLg==null)rkLg=G.league();
+  if(online){const lg=rkLg;if(!rkData||!rkTop[lg]){if(!rkData)$('vRank').innerHTML='<div class="note" style="margin-top:40px">Cargando ranking…</div>';}
+    flush();setTimeout(()=>Promise.all([fetch(API+'/api/top?lg='+lg).then(r=>r.json()),srv('/api/rank')]).then(([a,b])=>{rkTop[lg]=a.top||[];rkData={pos:b.pos,bote:a.bote||''};if(lg===rkLg)drawRank();}).catch(()=>{if(!rkData)drawRank();}),rkData?0:600);
+    if(rkData&&rkTop[lg])drawRank();return;}
   drawRank();}
-function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];const real=online&&rkData;
-  const me={n:S.name||'Tú',t:S.tro,me:1,av:myProf().av,fr:myProf().fr};let list,pos;
-  if(real){list=rkData.top.map(x=>({n:x.name,t:x.tro,av:x.av|0,fr:x.fr|0}));let k=list.findIndex(x=>x.n===me.n&&x.t===me.t);if(k<0){list.push(me);list.sort((a,b)=>b.t-a.t);k=list.indexOf(me);}else list[k]=me;
-    pos=k<list.length&&list[k]===me&&rkData.top.length<50?k:(rkData.pos?rkData.pos-1:k);list=list.slice(0,Math.max(10,k+1));}
-  else{list=[...botsFor(),me].sort((a,b)=>b.t-a.t);pos=list.indexOf(me);}
-  const shown=list.slice(0,10);if(!shown.includes(me))shown.push(me);
+function podSlot(x,n,L){if(!x)return`<div class="pd p${n} free"><span class="pAv"><i>?</i></span><b class="pN">¡Libre!</b><small>Puede ser tuyo</small><div class="pB"><span>${n}</span></div></div>`;
+  return`<div class="pd p${n}${x.me?' me':''}">${avatarHTML(x.av|0,x.fr|0,n===1?74:58)}<b class="pN">${esc(x.n)}</b><small>🏆 ${x.t}</small><div class="pB"><span>${n}</span></div></div>`;}
+function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];const real=online&&rkData&&rkTop[rkLg];
+  const me={n:S.name||'Tú',t:S.tro,me:1,av:myProf().av,fr:myProf().fr};const VL=LEAGUE[rkLg],lo=VL.m,hi=LEAGUE[rkLg+1]?LEAGUE[rkLg+1].m:1e9,inL=rkLg===li;
+  let list;if(real)list=rkTop[rkLg].map(x=>({n:x.name,t:x.tro,av:x.av|0,fr:x.fr|0}));else list=botsFor().filter(x=>x.t>=lo&&x.t<hi);
+  if(inL){const k=list.findIndex(x=>x.n===me.n&&x.t===me.t);if(k>=0)list[k]=me;else list.push(me);}
+  list.sort((a,b)=>b.t-a.t);const pos=real?(rkData.pos?rkData.pos-1:0):[...botsFor(),me].sort((a,b)=>b.t-a.t).indexOf(me);
+  const mi=list.indexOf(me),top3=list.slice(0,3),rest=list.slice(3,10);if(mi>=10)rest.push(me);
+  let msg;if(!inL&&rkLg>li)msg=`Consigue ${(lo-S.tro).toLocaleString('es')} trofeos más para llegar a ${VL.n} y luchar por este podio.`;
+  else if(!inL)msg=`Ya superaste esta liga. ¡Ahora a por el podio de ${L.n}!`;
+  else if(mi>=0&&mi<3)msg=mi===0?'¡Eres el número 1 de tu liga! Defiende tu corona.':`¡Estás en el podio! Te faltan ${(list[0].t-S.tro+1).toLocaleString('es')} trofeos para ser el número 1.`;
+  else msg=top3.length<3?'¡Hay un hueco libre en el podio! Gana un combate y es tuyo.':`Te faltan ${(top3[2].t-S.tro+1).toLocaleString('es')} trofeos para subir al podio.`;
   v.innerHTML=`<h2 class="gt" id="rkT"></h2>
   ${real&&rkData.bote?`<div class="card deal"><div class="row"><img src="ui/it1.webp" alt=""><div style="flex:1"><h3>Bote de la temporada</h3><p><b style="color:#ffe680;font-size:18px">${esc(rkData.bote)}</b><br>Para los 10 primeros de la liga Leyenda al terminar el mes.</p></div></div></div>`:''}
-  <div class="card"><div class="lg" style="--lc:${L.c}"><div class="medal">${L.i}</div><div style="flex:1"><h3>${CORE.division(S).name}</h3><p style="margin:0">${S.tro} trofeos · puesto ${pos+1}</p>
+  <div class="lgT">${LEAGUE.map((x,i)=>`<button data-rl="${i}" class="${i===rkLg?'on':''}" style="--lc:${x.c}">${x.i}<span>${x.n}</span></button>`).join('')}</div>
+  <div class="podC" style="--lc:${VL.c}"><h3>Podio ${VL.n}</h3><div class="pod">${podSlot(top3[1],2,VL)}${podSlot(top3[0],1,VL)}${podSlot(top3[2],3,VL)}</div><div class="pMsg">${msg}</div></div>
+  <div class="card"><div class="lg" style="--lc:${L.c}"><div class="medal">${L.i}</div><div style="flex:1"><h3>${CORE.division(S).name}</h3><p style="margin:0">${S.tro} trofeos · puesto ${pos+1} general</p>
    ${nx?`<div class="bar"><i style="width:${Math.min(100,(S.tro-L.m)/(nx.m-L.m)*100)}%"></i></div><div class="note" style="text-align:left">${nx.m-S.tro} trofeos para ${nx.n}</div>`:'<div class="note" style="text-align:left">¡Máxima liga!</div>'}</div></div>
    <div class="note" style="text-align:left;margin-top:6px">⏳ La temporada termina en ${fmt(CORE.bpEnd(now())-now())}. Premios según tu liga final:</div>
    <div class="szn">${CORE.SZN.map((r,i)=>`<span class="${i===li?'on':''}">${LEAGUE[i].i} ${r.coins.toLocaleString('es')} 💰 · ${r.gems} 💎${r.ess?` · ${r.ess} esencias`:''}${r.item?' · objeto épico':''}</span>`).join('')}</div>
    <div class="prob">Al empezar el mes, las copas bajan un poco según tu liga (Plata a 300, Oro a 600, Diamante a 1.200, Leyenda a 2.200). Los marcos y arenas de liga son tuyos para siempre. Subir de división (III → II → I) da 100 monedas y 5 gemas.</div></div>
-  <ol class="rk">${shown.map(x=>`<li class="${x.me?'me':''}"><b>${x.me?pos+1:list.indexOf(x)+1}</b>${avatarHTML(x.av|0,x.fr|0,38)}<span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
+  <ol class="rk">${rest.map(x=>`<li class="${x.me?'me':''}"><b>${list.indexOf(x)+1}</b>${avatarHTML(x.av|0,x.fr|0,38)}<span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
+  ${list.length?'':`<div class="note">Todavía no hay nadie en ${VL.n}. ¡Sé el primero!</div>`}
   <div class="card" style="margin-top:12px"><h3>Tus números</h3><p style="margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div>
   <div class="note">${real?'Ranking real de todos los jugadores.':'Ranking de prueba: los rivales reales llegan al conectar el servidor.'}</div>`;
-  gt($('rkT'),'Ranking');}
+  gt($('rkT'),'Ranking');
+  v.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{rkLg=+b.dataset.rl;SFX.play('tap');renderRank();});}
 
 // ---------- bienvenida: elegir criatura inicial ----------
 const CINE=[{k:'trailer',n:'Tráiler: el coliseo'},{k:'iniciales',n:'¿Cuál eliges?'},{k:'evo_drakon',n:'Evoluciones: Drakón'},{k:'volcan',n:'Historia: el Volcán Rugiente'},{k:'magmadon',n:'Guardián: Magmadón'},{k:'abisal',n:'Historia: el Mar Abisal'},{k:'leviamar',n:'Guardián: Leviamar'},{k:'bosque',n:'Historia: el Bosque Ancestral'},{k:'ancestron',n:'Guardián: Ancestrón'},{k:'tormenta',n:'Historia: el Pico de la Tormenta'},{k:'mina',n:'Historia: la Mina de Cristal'},{k:'glaciar',n:'Historia: el Glaciar Eterno'},{k:'templo',n:'Historia: el Templo del Sol'},{k:'abismo',n:'Historia: el Abismo'},{k:'gwin0',n:'Magmadón derrotado'},{k:'gwin1',n:'Leviamar derrotado'},{k:'gwin2',n:'Ancestrón derrotado'},{k:'gwin3',n:'Tronagrifo derrotado'},{k:'gwin4',n:'Excavatitán derrotado'},{k:'gwin5',n:'Yetiglaz derrotado'},{k:'gwin6',n:'Leonsol derrotado'},{k:'gwin7',n:'Umbradrako derrotado'},{k:'jefe',n:'El jefe mundial'},{k:'fenix',n:'Fénix Aurora'},{k:'pirotecnia',n:'Dragón Pirotecnia'},{k:'navidad',n:'Navidad mágica'}];
