@@ -1091,11 +1091,28 @@ async function onUpdate(u, env) {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? 'Las gemas son contenido digital del juego, sin valor en dinero y no reembolsables salvo error. Comprar es opcional: todo el juego se puede jugar gratis.' : 'Gems are digital in-game content, with no money value and non-refundable except in case of error. Buying is optional: the whole game can be played for free.' });
   } else if (t === '/privacidad' || t === '/privacy') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '🔒 Política de privacidad de Criaturix:' : '🔒 Criaturix privacy policy:', reply_markup: { inline_keyboard: [[{ text: es ? '🔒 Abrir' : '🔒 Open', url: GAME_URL + 'privacidad.html' + (es ? '' : '#en') }]] } });
+  } else if (m.chat.type === 'private' && m.from.id === OWNER && m.reply_to_message && /· ID (\d+)/.test(m.reply_to_message.text || '')) {
+    // el dueño responde (deslizar → Responder) a la línea "↑ De … · ID 123": el bot se lo manda a ese jugador
+    const to = +(m.reply_to_message.text.match(/· ID (\d+)/)[1]);
+    const r = m.text ? await tg(env, 'sendMessage', { chat_id: to, text: '💬 Soporte de Criaturix:\n\n' + m.text }) : await tg(env, 'copyMessage', { chat_id: to, from_chat_id: m.chat.id, message_id: m.message_id });
+    await tg(env, 'sendMessage', { chat_id: OWNER, text: r && r.ok ? '✅ Respuesta enviada.' : '❌ No se pudo enviar (puede que el jugador haya bloqueado el bot).' });
   } else if (m.chat.type === 'private' && m.from.id !== OWNER && (m.text || m.photo || m.document) && !(m.text || '').startsWith('/')) {
-    // mensajes de los jugadores (soporte, borrar datos, pagos): se reenvían al dueño
-    await tg(env, 'forwardMessage', { chat_id: OWNER, from_chat_id: m.chat.id, message_id: m.message_id });
-    await tg(env, 'sendMessage', { chat_id: OWNER, text: `↑ De ${m.from.first_name || ''} ${m.from.username ? '@' + m.from.username : ''} · ID ${m.from.id}` });
-    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '📩 ¡Mensaje recibido! Te responderemos lo antes posible.' : '📩 Message received! We will reply as soon as possible.' });
+    // mensajes de los jugadores (soporte, borrar datos, pagos): se reenvían al dueño,
+    // salvo los muy cortos o sin sentido (p. ej. "bdbd") y como mucho 5 por jugador cada hora, para no llenarte de spam
+    const txt = (m.text || '').trim(), junk = m.text && (txt.length < 6 || txt.split(/\s+/).length < 2 && !/[?¿]/.test(txt));
+    const k = 'sup:' + m.from.id, h = Math.floor(Date.now() / 3600e3);
+    const row = await env.DB.prepare('SELECT v FROM cfg WHERE k=?').bind(k).first();
+    let c = { h, n: 0 }; try { if (row) { const o = JSON.parse(row.v); if (o.h === h) c = o; } } catch (e) {}
+    if (junk) {
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '¡Hola! 👋 Para jugar pulsa el botón de abajo o escribe /start.\nSi necesitas ayuda, escribe tu duda en un mensaje (por ejemplo: "No me llegaron las gemas de mi compra") y te responderemos.' : 'Hi! 👋 To play, tap the button below or type /start.\nIf you need help, write your question in one message (for example: "I did not get the gems from my purchase") and we will reply.' });
+    } else if (c.n >= 5) {
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? 'Ya hemos recibido tus mensajes. Te responderemos lo antes posible 🙏' : 'We already got your messages. We will reply as soon as possible 🙏' });
+    } else {
+      c.n++; await env.DB.prepare('INSERT OR REPLACE INTO cfg (k, v) VALUES (?, ?)').bind(k, JSON.stringify(c)).run();
+      await tg(env, 'forwardMessage', { chat_id: OWNER, from_chat_id: m.chat.id, message_id: m.message_id });
+      await tg(env, 'sendMessage', { chat_id: OWNER, text: `↑ De ${m.from.first_name || ''} ${m.from.username ? '@' + m.from.username : ''} · ID ${m.from.id}\n(Para responderle, responde a ESTE mensaje)` });
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '📩 ¡Mensaje recibido! Te responderemos lo antes posible.' : '📩 Message received! We will reply as soon as possible.' });
+    }
   }
 }
 
