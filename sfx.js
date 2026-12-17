@@ -1,4 +1,4 @@
-// Música y efectos de sonido de Criaturix. Todo se genera en el navegador (sin archivos de audio), así que no pesa nada.
+// Música y efectos de sonido de Criaturix. Si hay archivos en sfx/ (mp3) se usan esos; si no, se generan en el navegador.
 // Uso: SFX.play('hit'), SFX.music('menu' | 'battle' | null). Los ajustes se guardan en el dispositivo.
 (function () {
   if (window.parent !== window) { try { if (window.parent.SFX) { window.SFX = window.parent.SFX; return; } } catch (e) {} }
@@ -58,21 +58,45 @@
     error: function (t) { tone('square', 180, 140, t, .14, .12); tone('square', 140, 110, t + .12, .16, .12); },
     open: function (t) { hiss(t, .25, .3, 'bandpass', 800, 3000, 1); arp([76, 83, 88], t + .2, .06, 'triangle', .22, .3); },
   };
+  // ---------- sonidos de verdad: si existe sfx/<nombre>.mp3 se usa ese archivo; si no, el sonido generado ----------
+  var FILES = ['tap', 'hit', 'crit', 'heal', 'shield', 'ko', 'fire', 'water', 'plant', 'elec', 'earth', 'ice', 'light', 'shadow', 'ult', 'boom', 'coin', 'reward', 'level', 'evolve', 'win', 'lose', 'error', 'open', 'music_menu', 'music_battle'];
+  var VOL = { tap: .5, hit: .8, crit: .9, coin: .6, error: .6, open: .7 }, BUF = {}, base = '';
+  try { var sc = document.currentScript && document.currentScript.src; if (sc) base = sc.replace(/sfx\.js.*$/, ''); } catch (e) {}
+  var loading = false;
+  function loadFiles() {
+    if (loading || !ctx) return; loading = true;
+    FILES.forEach(function (k) {
+      fetch(base + 'sfx/' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+        .then(function (a) { return new Promise(function (ok, ko) { ctx.decodeAudioData(a, ok, ko); }); })
+        .then(function (b) { BUF[k] = b; if (k === 'music_' + cur) startMusic(cur); }).catch(function () {});
+    });
+  }
+  function playBuf(k, t) { var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = BUF[k]; g.gain.value = VOL[k] || 1; src.connect(g); g.connect(sfxBus); src.start(t); }
   function play(k) {
-    if (!st.sfx || hidden || !S[k]) return; if (!init() || ctx.state !== 'running') return;
+    if (!st.sfx || hidden || !(S[k] || BUF[k])) return; if (!init() || ctx.state !== 'running') return; loadFiles();
     var now = ctx.currentTime; if (LAST[k] && now - LAST[k] < .045) return; LAST[k] = now;
-    try { S[k](now + .005); } catch (e) {}
+    try { if (BUF[k]) playBuf(k, now + .005); else S[k](now + .005); } catch (e) {}
   }
   // ---------- música: dos bucles tranquilos (menú y combate) ----------
   var SONGS = {
     menu: { bpm: 92, bass: [45, 45, 41, 41, 43, 43, 40, 40], chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], mel: [69, -1, 72, 71, 69, -1, 67, -1, 65, -1, 69, 67, 65, 64, -1, -1, 67, -1, 71, 72, 74, -1, 72, 71, 69, -1, 67, 64, 69, -1, -1, -1], wave: 'triangle' },
     battle: { bpm: 132, bass: [40, 40, 40, 43, 45, 45, 47, 43], chords: [[52, 55, 59], [55, 59, 62], [57, 60, 64], [55, 59, 62]], mel: [76, 74, 76, -1, 79, -1, 76, 74, 72, 71, 72, -1, 74, -1, -1, -1, 76, 74, 76, -1, 81, -1, 79, 76, 74, 72, 71, -1, 71, -1, -1, -1], wave: 'square' },
   };
+  var musSrc = null, musG = null;
   function startMusic(k) {
-    stopMusic(); if (!k || !st.mus || !init()) return; cur = k; step = 0; nextT = ctx.currentTime + .1;
-    timer = setInterval(sched, 60);
+    stopMusic(); if (!k || !st.mus || !init()) return; cur = k; loadFiles();
+    var b = BUF['music_' + k];
+    if (b) { // música de verdad en bucle, con entrada suave
+      musSrc = ctx.createBufferSource(); musG = ctx.createGain(); musSrc.buffer = b; musSrc.loop = true;
+      musG.gain.setValueAtTime(0.0001, ctx.currentTime); musG.gain.exponentialRampToValueAtTime(1.6, ctx.currentTime + 1.2);
+      musSrc.connect(musG); musG.connect(musBus); musSrc.start(); return;
+    }
+    step = 0; nextT = ctx.currentTime + .1; timer = setInterval(sched, 60);
   }
-  function stopMusic() { if (timer) clearInterval(timer); timer = null; cur = null; }
+  function stopMusic() {
+    if (timer) clearInterval(timer); timer = null; cur = null;
+    if (musSrc) { var s0 = musSrc, g0 = musG; try { g0.gain.setValueAtTime(g0.gain.value, ctx.currentTime); g0.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + .5); s0.stop(ctx.currentTime + .55); } catch (e) {} musSrc = musG = null; }
+  }
   function sched() {
     if (!ctx || ctx.state !== 'running' || !cur) return; var s = SONGS[cur], dt = 60 / s.bpm / 2;
     while (nextT < ctx.currentTime + .25) {
