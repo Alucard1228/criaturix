@@ -1,0 +1,5 @@
+Sonidos de Criaturix (todos con licencia CC0, dominio público, uso libre en juegos comerciales):
+- Efectos: Kenney (kenney.nl) — Interface Sounds, Impact Sounds, RPG Audio, Sci-fi Sounds, Music Jingles.
+- Fanfarrias de victoria y derrota: "Happy and sad tuba fanfare" (OpenGameArt, CC0).
+- Música del menú: HoliznaCC0 — "Adventure Begins Loop" (Happy Chiptunes, CC0).
+- Música de combate: "16-bit Battle Theme I" (OpenGameArt, CC0).
