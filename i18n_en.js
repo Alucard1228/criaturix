@@ -172,6 +172,8 @@ Object.assign(D,{'Excavatitán derrotado':'Excavatitán defeated'});
 Object.assign(D,{'Síguenos en redes':'Follow us','Únete al canal oficial de Telegram':'Join the official Telegram channel','Suscríbete al canal de YouTube':'Subscribe on YouTube','Síguenos en Instagram':'Follow us on Instagram','Síguenos en X':'Follow us on X','Síguenos en Facebook':'Follow us on Facebook','Ir':'Go','Abrir':'Open','Reclamar':'Claim','Espera…':'Wait…','¡Completada!':'Done!','Premio: 50 gemas':'Reward: 50 gems','¡Misión completada!':'Mission complete!','Aún no estás en el canal. Únete y vuelve a intentarlo.':'You are not in the channel yet. Join and try again.','Primero abre el enlace y síguenos':'First open the link and follow us','Ya has recogido este premio':'You already claimed this reward'});
 Object.assign(D,{'Premios en dinero, pagados en TON, para el top 3 al terminar enero:':'Cash prizes, paid in TON, for the top 3 when January ends:','Además de los premios normales de liga. Antes de pagar se revisa que no haya trampas (normas en la guía).':'On top of the normal league rewards. Results are checked for cheating before paying (rules in the guide).','¡Libre!':'Free!','Puede ser tuyo':'Could be yours','¡Eres el número 1 de tu liga! Defiende tu corona.':'You are number 1 in your league! Defend your crown.','¡Hay un hueco libre en el podio! Gana un combate y es tuyo.':'There is a free spot on the podium! Win a battle and it is yours.'});
 window.I18N_RX = [
+  [/^Aviso: (.+)$/, 'Notice: $1'],
+  [/^Arreglado: (.+)$/, 'Fixed: $1'],
   [/^Temporada 1 en (.+) · 50 \$ en TON$/, 'Season 1 in $1 · $50 in TON'],
   [/^Temporada 1 · 50 \$ en TON · termina en (.+)$/, 'Season 1 · $50 in TON · ends in $1'],
   [/^Temporada 1 · empieza en (.+)$/, 'Season 1 · starts in $1'],

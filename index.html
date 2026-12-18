@@ -322,6 +322,8 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .mon.empty .fig{opacity:.35;font-size:60px;align-items:center}
 .hbtns{position:absolute;left:12px;right:12px;bottom:14px;z-index:3;display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
 .hbtns .btn{min-height:52px;font-size:18px}
+.hav{position:absolute;left:12px;right:12px;bottom:122px;z-index:3;border-radius:12px;padding:7px 10px;font-weight:700;font-size:13px;line-height:1.25;text-align:center;border:2px solid #ffb02e;background:#3a2200e8;color:#ffe2a8}.hexp:not([hidden])~.hav{bottom:164px}.hav.ok{border-color:#4fd67a;background:#0d3a1ce8;color:#c9ffd9}
+.helpB select,.helpB textarea{width:100%;margin:6px 0;border-radius:10px;border:2px solid var(--line);background:#1a0d06;color:#fff;padding:8px;font:inherit;font-size:14px}.helpB textarea{resize:none}.helpB h3{margin:0 0 4px;text-align:center}.helpB p{margin:0 0 4px;font-size:13px;text-align:center}
 .hs1{bottom:80px;border-color:#c06bff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hExp:not([hidden])+.hs1{bottom:122px}
 .hs1x{background:linear-gradient(90deg,#2a0f3acc,#1a0d06d0,#2a0f3acc)}
 .hexp{position:absolute;left:12px;right:12px;bottom:80px;z-index:3;text-align:center;font-weight:600;font-size:13px;background:#1a0d06d0;border:2px solid var(--gold);border-radius:12px;padding:6px;cursor:pointer}
@@ -413,6 +415,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
         <div class="hbtns"><button class="btn" id="hFight"><img class="bi" src="ui/ico3.webp" alt="">¡A combatir!</button><button class="btn alt" id="hTeam"><img class="bi" src="ui/ico2.webp" alt="">Equipo</button></div>
         <div class="hexp" id="hExp" hidden></div>
         <div class="hexp hs1" id="hS1" hidden></div>
+        <div class="hav" id="hAv" hidden></div>
       </div>
     </div>
     <div class="view" id="vSant"><iframe id="fSant" title="Santuario" src="about:blank"></iframe></div>
@@ -442,6 +445,10 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
   <div class="ov" id="ovDay" hidden style="z-index:56"></div>
   <div class="ov" id="ovCine" hidden></div>
   <div class="ov reveal" id="ovReveal" hidden></div>
+  <div class="ov" id="ovHelp" hidden style="z-index:57"><div class="askB helpB"><h3 class="gt" id="helpT"></h3><p>Cuéntanos qué ha pasado y te responderemos por el chat del bot.</p>
+   <select id="helpCat"><option>Combate</option><option>Compras y pagos</option><option>Mi cuenta o progreso</option><option>Sugerencia</option><option>Otro</option></select>
+   <textarea id="helpTxt" maxlength="1000" rows="5" placeholder="Ejemplo: al pulsar Combatir la pantalla se queda congelada"></textarea>
+   <div class="grid2"><button class="btn alt" id="helpNo">Cancelar</button><button class="btn" id="helpOk">Enviar</button></div></div></div>
   <div class="ov" id="ovAsk" hidden style="z-index:58"><div class="askB"><p id="askM"></p><div class="grid2"><button class="btn alt" id="askNo">Cancelar</button><button class="btn" id="askOk">Aceptar</button></div></div></div>
   <div class="ov" id="ovPin" hidden><span class="gt" id="pinT" style="font-size:30px"></span><input id="pinI" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="font:600 22px Fredoka,sans-serif;text-align:center;width:160px;padding:8px;border-radius:12px;border:2px solid var(--gold);background:#1a0d06;color:#fff"><div class="grid2" style="width:240px"><button class="btn alt" id="pinX">Cancelar</button><button class="btn" id="pinOk">Entrar</button></div></div>
 </div>
@@ -606,7 +613,7 @@ function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
      <button class="pfTeam" id="pfTeam">🛡️ ${S.teamName?esc(S.teamName):'Ponle nombre a tu equipo'} ✏️</button>
      <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div>
-     <div class="pfBtns"><button class="btn ${CORE.achCount(S)||CORE.socLeft(S)?'':'alt'}" id="pfAch">${ic('ach','🏅')}<span>Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}</span>${CORE.achCount(S)||CORE.socLeft(S)?'<i class="dot"></i>':''}</button><button class="btn alt" id="pfTut">${ic('tut','🎓')}<span>Tutorial</span></button><button class="btn alt" id="pfGuide">${ic('guide','📖')}<span>Guía</span></button></div></div>
+     <div class="pfBtns"><button class="btn ${CORE.achCount(S)||CORE.socLeft(S)?'':'alt'}" id="pfAch">${ic('ach','🏅')}<span>Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}</span>${CORE.achCount(S)||CORE.socLeft(S)?'<i class="dot"></i>':''}</button><button class="btn alt" id="pfHelp"><span>Ayuda y soporte</span></button><button class="btn alt" id="pfTut">${ic('tut','🎓')}<span>Tutorial</span></button><button class="btn alt" id="pfGuide">${ic('guide','📖')}<span>Guía</span></button></div></div>
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':'💎 '+a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);if(!ok&&(f.pio||f.ev&&!CORE.evOn(now(),S)))return'';return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
@@ -650,6 +657,7 @@ $('vProf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const P=m
   if(b.id==='pfNoti'){if(tryAct('setNoti',[S.noti===0?1:0])!==false){toast(S.noti===0?'Avisos desactivados':'Avisos activados');renderProf();}return;}
   if(b.id==='pfTeam'){askText('Nombre de tu equipo',S.teamName||'',20,'p. ej. Los Dragones',n=>{if(tryAct('setTeamName',[n])!==false){toast(n?'Equipo: '+n:'Nombre quitado');renderProf();}});return;}
   if(b.id==='pfAch'){show('vAch');return;}
+  if(b.id==='pfHelp'){openHelp();return;}
   if(b.id==='pfTut'){tutStart(0);return;}
   if(b.id==='pfGuide'){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+(I18N.lang==='en'?'guide.html':'guia.html');if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');return;}
   if(b.id==='pfInv'){const url=refLink(),txt=`🐉 ¡Juega conmigo a Criaturix! Colecciona criaturas, hazlas evolucionar y lucha contra jugadores reales en las ligas. Entra con mi enlace y, cuando juegues ${CORE.REF_DAYS} días, los dos ganamos ${CORE.REF_GEMS} gemas 💎`;
@@ -768,6 +776,16 @@ $('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.
 
 // ---------- evento de Navidad ----------
 const SNOW='<img src="ui/r_snow.webp" alt="copos" onerror="this.replaceWith(\'❄️\')">';
+// ayuda y soporte
+function openHelp(){gt($('helpT'),'Ayuda y soporte');$('helpTxt').value='';$('ovHelp').hidden=false;setTimeout(()=>$('helpTxt').focus(),100);}
+$('helpNo').onclick=()=>{$('ovHelp').hidden=true;};
+$('helpOk').onclick=()=>{const t=$('helpTxt').value.trim();if(t.length<8){toast('Cuéntanos un poco más (al menos una frase).');return;}
+  if(!online){toast('Solo dentro de Telegram');return;}const b=$('helpOk');b.disabled=true;
+  srv('/api/support',{text:t,cat:$('helpCat').value}).then(()=>{$('ovHelp').hidden=true;toast('¡Enviado! Te responderemos por el chat del bot.');}).catch(er=>toast(er.message)).finally(()=>{b.disabled=false;});};
+// aviso de estado del juego (problemas conocidos o arreglados)
+let avData=null;
+function avHome(){const b=$('hAv');if(!b)return;b.hidden=!avData;if(!avData)return;b.className='hav'+(avData.kind==='ok'?' ok':'');b.textContent=(avData.kind==='ok'?'Arreglado: ':'Aviso: ')+avData.t;}
+function avLoad(){if(!online)return;fetch(API+'/api/status').then(r=>r.json()).then(d=>{avData=d.aviso||null;avHome();}).catch(()=>{});}
 // aviso de la Temporada 1 en el inicio
 function s1Home(){const b=$('hS1'),T=CORE.S1,t=now();if(!b)return;const pre=t<T.from,on=t>=T.from&&t<T.to;b.hidden=!(pre||on);if(b.hidden)return;
   b.textContent=pre?`Temporada 1 en ${fmt(T.from-t)} · 50 $ en TON`:`Temporada 1 · 50 $ en TON · termina en ${fmt(T.to-t)}`;}
@@ -1273,7 +1291,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
    const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;
    const bid=CORE.bossId(now(),S),BB=S.boss&&S.boss.id===bid?S.boss:null;$('hBoss').innerHTML=`<img src="ui/boss1.webp" alt=""><small>${bid?'¡Jefe!':'Jefe'}</small>${bid&&(!BB||BB.att<CORE.BOSS_ATT)?'<span class="dot"></span>':''}`;
    {const n=S.sto|0;$('hStory').innerHTML=`<img src="ui/r_map.webp" alt=""><small>Historia</small>${n<CORE.ST_N?'<span class="dot"></span>':''}`;}
-   evHome();s1Home();}
+   evHome();s1Home();avHome();}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
@@ -1286,7 +1304,7 @@ function fightRecover(){let p=null;try{p=JSON.parse(localStorage.getItem('cx_fen
   if(!S.fight||S.fight.seed!==p.seed){try{localStorage.removeItem('cx_fend')}catch(e){}return;}
   act('fightEnd',[p.ch,!!p.q],{keep:true}).then(r=>{try{localStorage.removeItem('cx_fend')}catch(e){}toast(r.win?'Se ha guardado tu último combate: ¡victoria!':'Se ha guardado el resultado de tu último combate');hud();}).catch(()=>{});}
 G.fendSave=p=>{try{p?localStorage.setItem('cx_fend',JSON.stringify(p)):localStorage.removeItem('cx_fend')}catch(e){}};
-function start(){if(S.lang&&S.lang!==I18N.lang&&new URLSearchParams(location.search).get('lang')!==S.lang){try{localStorage.setItem('lang',S.lang);}catch(e){}location.replace(location.pathname+'?lang='+S.lang+location.hash);return;}{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);else setTimeout(()=>{const T=CORE.S1,t=now();if(t>=T.from&&t<T.to&&!cineSeen('temporada1'))playCine('temporada1',dayPopup,true);else dayPopup();},900);}
+function start(){if(S.lang&&S.lang!==I18N.lang&&new URLSearchParams(location.search).get('lang')!==S.lang){try{localStorage.setItem('lang',S.lang);}catch(e){}location.replace(location.pathname+'?lang='+S.lang+location.hash);return;}{const z=-new Date().getTimezoneOffset();if(S.tz!==z)try{actNow('setTz',[z]);}catch(e){}}expInit();hud();admUI();expTick();show('vHome');avLoad();setInterval(avLoad,10*60e3);sznPopup();if(S.tut!=null&&S.tut!==99&&S.games===0&&!S.tutPaid)setTimeout(()=>tutStart(0),1200);else setTimeout(()=>{const T=CORE.S1,t=now();if(t>=T.from&&t<T.to&&!cineSeen('temporada1'))playCine('temporada1',dayPopup,true);else dayPopup();},900);}
 // aviso de los premios de fin de temporada
 // ---------- tutorial guiado ----------
 const TUT=[

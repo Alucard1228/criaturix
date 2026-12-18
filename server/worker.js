@@ -1083,6 +1083,12 @@ async function onUpdate(u, env) {
     await hello(es ? '\n\n🤝 <b>¡Un amigo te ha invitado!</b> Juega 3 días y los dos ganaréis 100 gemas.' : '\n\n🤝 <b>A friend invited you!</b> Play 3 days and you will both get 100 gems.'); return; }
   if (t.split(' ')[0] === '/start') {
     await hello();
+  } else if (m.from.id === OWNER && /^\/(aviso|arreglado)(\s|$)/.test(t)) {
+    // /aviso <texto>: los jugadores ven un aviso de problema en el juego · /arreglado <texto>: aviso verde 48 h · /aviso off: quitarlo
+    const ok = t.startsWith('/arreglado'), txt = t.replace(/^\/\S+\s*/, '').trim().slice(0, 160);
+    if (!ok && (txt === 'off' || txt === '')) { await env.DB.prepare("DELETE FROM cfg WHERE k='aviso'").run(); await tg(env, 'sendMessage', { chat_id: OWNER, text: '✅ Aviso quitado del juego.' }); }
+    else { await env.DB.prepare('INSERT OR REPLACE INTO cfg (k, v) VALUES (?, ?)').bind('aviso', JSON.stringify({ t: txt || 'Ya está solucionado. ¡Gracias por la paciencia!', kind: ok ? 'ok' : 'warn', ts: Date.now() })).run();
+      await tg(env, 'sendMessage', { chat_id: OWNER, text: ok ? '✅ Aviso verde puesto en el juego (48 horas).' : '⚠️ Aviso de problema puesto en el juego. Cuando esté arreglado escribe /arreglado y lo que se arregló.' }); }
   } else if (t === '/guia' || t === '/guide') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '📖 Guía oficial de Criaturix: reglas, premios, transparencia y hoja de ruta.' : '📖 Official Criaturix guide: rules, prizes, transparency and roadmap.', reply_markup: { inline_keyboard: [[{ text: es ? '📖 Abrir la guía' : '📖 Open the guide', url: GU }], [{ text: es ? '🎮 Jugar' : '🎮 Play', web_app: { url: GAME_URL } }]] } });
   } else if (t === '/paysupport') {
@@ -1357,6 +1363,13 @@ export default {
       const b = await env.DB.prepare("SELECT v FROM cfg WHERE k='bote'").first();
       return json({ top: r.results, bote: b ? b.v : '' });
     }
+    if (path === '/api/status') {
+      // aviso de estado del juego para los jugadores (lo pone el dueño con /aviso o /arreglado en el bot)
+      const a = await env.DB.prepare("SELECT v FROM cfg WHERE k='aviso'").first();
+      let v = null; try { v = a ? JSON.parse(a.v) : null; } catch (e) {}
+      if (v && v.kind === 'ok' && Date.now() - v.ts > 48 * 3600e3) v = null;
+      return json({ aviso: v });
+    }
 
     if (req.method !== 'POST') return json({ error: 'ruta desconocida' }, 404);
     let body = {};
@@ -1364,6 +1377,21 @@ export default {
     const user = await userFrom(body.initData, env);
     if (!user) return json({ error: 'no autorizado' }, 401);
     const uid = user.id;
+
+    // ayuda y soporte desde el juego: le llega al dueño por el bot y puede responder desde ahí
+    if (path === '/api/support') {
+      const txt = String(body.text || '').trim().slice(0, 1000), cat = String(body.cat || 'Otro').slice(0, 30);
+      if (txt.length < 8) return json({ error: 'Cuéntanos un poco más (al menos una frase).' }, 400);
+      const k = 'sup:' + uid, h = Math.floor(Date.now() / 3600e3);
+      const row = await env.DB.prepare('SELECT v FROM cfg WHERE k=?').bind(k).first();
+      let c = { h, n: 0 }; try { if (row) { const o2 = JSON.parse(row.v); if (o2.h === h) c = o2; } } catch (e) {}
+      if (c.n >= 5) return json({ error: 'Ya hemos recibido tus mensajes. Te responderemos lo antes posible.' }, 429);
+      c.n++; await env.DB.prepare('INSERT OR REPLACE INTO cfg (k, v) VALUES (?, ?)').bind(k, JSON.stringify(c)).run();
+      const pl = await env.DB.prepare('SELECT name, tro FROM players WHERE uid=?').bind(uid).first().catch(() => null);
+      let r = null; try { r = await tg(env, 'sendMessage', { chat_id: OWNER, text: `🆘 Soporte desde el juego · ${cat}\n\n${txt}\n\n↑ De ${user.first_name || ''} ${user.username ? '@' + user.username : ''}${pl ? ' · ' + pl.name + ' · ' + pl.tro + ' trofeos' : ''} · ID ${uid}\n(Para responderle, responde a ESTE mensaje)` }); } catch (e) {}
+      if (!r || !r.ok) return json({ error: 'No se pudo enviar ahora mismo. Inténtalo en unos minutos o escribe directamente al bot.' }, 502);
+      return json({ ok: true });
+    }
 
     // la partida oficial: la guarda y la cambia solo el servidor
     if (path === '/api/state' || path === '/api/act') {
