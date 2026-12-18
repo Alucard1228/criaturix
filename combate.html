@@ -674,7 +674,7 @@ async function use(a,j,t,R){
   HQ=R.hits.slice();HL=R.heals.slice();
   a.el.classList.add('act');
   if(j===1){banner('¡'+s.n+'!');await wait(450);}
-  if(j>=1)let cin=false;if(j>=2){cin=await cinema(a,j);if(!cin)await cutin(a,j);}
+  let cin=false;if(j>=2){cin=await cinema(a,j);if(!cin)await cutin(a,j);}
   const fxs=()=>R.fx.forEach(f=>{if(f.t.dhp>0)pop(f.t,f.f==='stun'?(f.frz?'¡Congelado!':'¡Aturdido!'):f.f==='slow'?'¡Lento!':'¡Maldito!','',null);bar(f.t);});
   if(s.t==='one'){if(j===0){await melee(a,t,s.p);}
     else if(s.v){const n=HQ.filter(h=>h.t===t||h.mir).length||1;let st=null;if(s.v.k==='slash'&&!a.boss)try{st=await approach(a,t);}catch(e){console.error(e);}
