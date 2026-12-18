@@ -245,7 +245,7 @@ $('teamB').onclick=()=>{const c=cur(),t=[...S().team];if(G.busy(c.i)){G.toast('E
 $('lvB').onclick=()=>{const c=cur();if(G.levelUp(c.i)){const p=center();burst(12,p.x,p.y+p.h*.3,p.h*.4,'spark',.9);G.haptic('medium');render();}};
 $('renB').onclick=()=>{const c=cur();if(c)G.rename(c.i,()=>render());};
 // vídeo de evolución (si la línea lo tiene): primero el vídeo del tramo que toca y, al acabar o saltarlo, la evolución
-const EVO_VID={0:['evo_drakon1','evo_drakon2']};
+const EVO_VID={0:['evo_drakon1','evo_drakon2'],3:['evo_tiburex1','evo_tiburex2'],9:['evo_voltcub1','evo_voltcub2'],11:['evo_rocabu1','evo_rocabu2']};
 $('evB').onclick=()=>{const c=cur();if(busy||!G.canEvolve(c))return;const v=EVO_VID[c.l]&&EVO_VID[c.l][c.s];
   if(v&&parent.playCine){busy=true;parent.playCine(v,()=>{busy=false;doEvo();});return;}doEvo();};
 function doEvo(){const c=cur();if(busy||!G.canEvolve(c))return;busy=true;const old=G.LINES[c.l].n[c.s];const crea=$('crea');crea.classList.add('charge');
