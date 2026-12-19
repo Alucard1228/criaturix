@@ -180,7 +180,7 @@ function barUI(){const b=$('bar');
  on('bBuild',openShop);on('bAtk',startAttack);on('bMore',openMore);on('bArmy',openArmy);
  on('bNo',()=>{ghost=null;setMode('home');});on('bOk',()=>{if(mode==='walls'||mode==='demol'){setMode('home');return;}placeOk(false);});on('bOk2',()=>placeOk(true));
  on('bRot',()=>{ghost.d=ghost.d==='i'?'j':'i';});}
-function setMode(m){mode=m;grid=m==='place'||m==='walls';wline=null;$('panel').hidden=true;sel=null;barUI();topUI();}
+function setMode(m){mode=m;if(m!=='place')MOVING=new Set();grid=m==='place'||m==='walls';wline=null;$('panel').hidden=true;sel=null;barUI();topUI();}
 // ---------- tienda ----------
 function shopImg(t){const C=CAT[t];return t==='muro'?'aldea/muros/piedra_sube_izq.webp':t==='canon'?'aldea/img/canon_frente_0.webp':`aldea/img/${C.img}_0.webp`;}
 function openShop(){const lv=thLv(),p=$('panel');p.hidden=false;sel=null;
@@ -220,7 +220,12 @@ function addWalls(L,quiet){const g=occ();let n=0;for(const [i,j] of L){if(i<1||j
  if(n){SFX.play('coin');save();}barUI();topUI();return n;}
 function wallTap(t){const i=Math.floor(t.i),j=Math.floor(t.j),g=occ(),id=g[i*N+j];
  if(id){const b=V.b.find(x=>x.id===id);if(b.t==='muro'){V.b=V.b.filter(x=>x!==b);V.res.p+=Math.round(cost('muro',b.lv).p/2);save();barUI();topUI();}return;}addWalls([[i,j]]);}
-function surround(b){const r=rect(b),L=[];for(let i=r.i0-1;i<=r.i1;i++){L.push([i,r.j0-1]);L.push([i,r.j1]);}for(let j=r.j0;j<r.j1;j++){L.push([r.i0-1,j]);L.push([r.i1,j]);}
+function surround(b){const R2=ringOf(b,2),others=V.b.filter(x=>x!==b&&!CAT[x.t].wall&&!CAT[x.t].trap).map(x=>ringOf(x));
+ const R1=ringOf(b),WS=new Set(V.b.filter(w=>CAT[w.t].wall).map(w=>w.i+','+w.j)),near=k=>R1.has(k)||R2.has(k);
+ // solo restos sueltos: si el muro sigue hacia fuera (una muralla grande) no se toca
+ const loose=w=>[[1,0],[-1,0],[0,1],[0,-1]].every(([a,c])=>{const k=(w.i+a)+','+(w.j+c);return !WS.has(k)||near(k);});
+ V.b.filter(w=>CAT[w.t].wall&&R2.has(w.i+','+w.j)&&loose(w)&&!others.some(o=>o.has(w.i+','+w.j))).forEach(w=>{V.b=V.b.filter(x=>x!==w);V.res.p+=cost('muro',w.lv).p;});
+ const r=rect(b),L=[];for(let i=r.i0-1;i<=r.i1;i++){L.push([i,r.j0-1]);L.push([i,r.j1]);}for(let j=r.j0;j<r.j1;j++){L.push([r.i0-1,j]);L.push([r.i1,j]);}
  const n=addWalls(L),q=n?tidyWalls():0;toast(n?`${n-q} muros puestos alrededor`:count('muro')>=maxOf('muro')?'Máximo de muros. Mejora el Ayuntamiento.':'No se pudo poner ningún muro');}
 // dos filas de muro pegadas en paralelo (dos recintos juntos): se quita la del medio y se devuelve la piedra; las puntas se quedan para que todo siga cerrado
 function tidyWalls(){const W=new Map();V.b.forEach(x=>{if(CAT[x.t].wall)W.set(x.i+','+x.j,x);});const h=(i,j)=>W.has(i+','+j),rm=new Set();
@@ -229,10 +234,19 @@ function tidyWalls(){const W=new Map();V.b.forEach(x=>{if(CAT[x.t].wall)W.set(x.
   else if(h(i-1,j)&&h(i+1,j)&&h(i,j+1)&&h(i-1,j+1)&&h(i+1,j+1))rm.add(x);});
  if(!rm.size)return 0;rm.forEach(x=>V.res.p+=cost('muro',1).p);V.b=V.b.filter(x=>!rm.has(x));save();barUI();topUI();return rm.size;}
 // ---------- ocupación ----------
-function occ(skipId){const g=new Int32Array(N*N);V.b.forEach(b=>{if(b.id===skipId)return;cells(b).forEach(([i,j])=>g[i*N+j]=b.id);});return g;}
+// muros del recinto propio de un edificio (los que comparte con otro recinto se quedan donde están)
+const ringOf=(b,d)=>{d=d||1;const r=rect(b),S=new Set();for(let i=r.i0-d;i<r.i1+d;i++)for(let j=r.j0-d;j<r.j1+d;j++)if(i<r.i0-d+1||i>=r.i1+d-1||j<r.j0-d+1||j>=r.j1+d-1)S.add(i+','+j);return S;};
+function ringWalls(b){const R=ringOf(b),others=V.b.filter(x=>x!==b&&!CAT[x.t].wall&&!CAT[x.t].trap).map(x=>ringOf(x));
+ return V.b.filter(w=>CAT[w.t].wall&&R.has(w.i+','+w.j)&&!others.some(o=>o.has(w.i+','+w.j)));}
+let MOVING=new Set();
+const startMove=b=>{ghost={t:b.t,i:b.i,j:b.j,d:b.d||'i',id:b.id};MOVING=new Set(CAT[b.t].wall?[]:ringWalls(b).map(w=>w.id));setMode('place');};
+function occ(skipId){const g=new Int32Array(N*N);V.b.forEach(b=>{if(b.id===skipId||MOVING.has(b.id))return;cells(b).forEach(([i,j])=>g[i*N+j]=b.id);});return g;}
 function fits(gb,skip){const g=occ(skip);return cells(gb).every(([i,j])=>i>=1&&j>=1&&i<N-1&&j<N-1&&!g[i*N+j]);}
 function placeOk(again){const g=ghost;if(!fits(g,g.id)){toast('No cabe ahí');return;}
- if(g.id){const b=V.b.find(x=>x.id===g.id);b.i=g.i;b.j=g.j;if(b.t==='muro')b.d=g.d;ghost=null;save();setMode('home');return;}
+ if(g.id){const b=V.b.find(x=>x.id===g.id),di=g.i-b.i,dj=g.j-b.j;b.i=g.i;b.j=g.j;if(b.t==='muro')b.d=g.d;
+  if(MOVING.size){const mv=V.b.filter(w=>MOVING.has(w.id));MOVING=new Set();V.b=V.b.filter(w=>!mv.includes(w));const og=occ();V.b.push(...mv);
+   mv.forEach(w=>{const ni=w.i+di,nj=w.j+dj;if(ni>=1&&nj>=1&&ni<N-1&&nj<N-1&&!og[ni*N+nj]){w.i=ni;w.j=nj;og[ni*N+nj]=w.id;}else{V.b=V.b.filter(x=>x!==w);V.res.p+=cost('muro',w.lv).p;}});}
+  ghost=null;save();setMode('home');return;}
  const C=CAT[g.t],c=cost(g.t,1);if(!afford(c)){toast('Te faltan recursos');return;}pay(c);
  const b={id:V.nid++,t:g.t,i:g.i,j:g.j,lv:0,last:Date.now()};if(C.wall)b.d=g.d;const tt=btime(g.t,1);if(tt)b.up={to:1,end:Date.now()+tt*1000};else b.lv=1;V.b.push(b);
  SFX.play('coin');save();
@@ -255,7 +269,7 @@ function openInfo(b){sel=b;const C=CAT[b.t],p=$('panel');p.hidden=false;const nl
  const f=$('iFast');if(f)f.onclick=()=>{b.up.end=Date.now();tick();openInfo(b);};
  const ar=$('iArmy');if(ar)ar.onclick=openArmy;const iw=$('iWall');if(iw)iw.onclick=()=>{surround(b);openInfo(b);};
  const dm=$('iDem');if(dm)dm.onclick=()=>{demolish(b);p.hidden=true;sel=null;};
- $('iMove').onclick=()=>{ghost={t:b.t,i:b.i,j:b.j,d:b.d||'i',id:b.id};setMode('place');};
+ $('iMove').onclick=()=>startMove(b);
  const rw=$('iRow');if(rw)rw.onclick=()=>{let n=0;V.b.filter(x=>x.t==='muro'&&x.lv===b.lv).forEach(x=>{if(x.lv+1>thLv())return;const c=cost('muro',x.lv+1);if(afford(c)){pay(c);x.lv++;n++;}});save();toast(n?`${n} muros mejorados`:(b.lv+1>thLv()?'Mejora el Ayuntamiento':'No alcanza'));openInfo(b);topUI();};}
 // quitar un edificio o muro: devuelve la mitad de lo que costó su nivel (el Ayuntamiento no se puede quitar)
 function demolish(b){if(!b||b.t==='ayto'){toast('El Ayuntamiento no se puede quitar');return;}const c=cost(b.t,Math.max(1,b.up?b.up.to:b.lv)),cp=caps();
@@ -278,7 +292,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
  drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,g:onG?{i:ghost.i,j:ghost.j,w}:null};
  // mantener pulsado un edificio o muro: se levanta para moverlo arrastrando
  if(mode==='home'&&ptrs.size===1){const hb=hit(w);clearTimeout(hold);if(hb)hold=setTimeout(()=>{if(moved>=6||!drag||ptrs.size!==1)return;
-  ghost={t:hb.t,i:hb.i,j:hb.j,d:hb.d||'i',id:hb.id};setMode('place');drag.g={i:ghost.i,j:ghost.j,w};skipTap=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  startMove(hb);drag.g={i:ghost.i,j:ghost.j,w};skipTap=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   toast('Arrástralo y pulsa ✓ Colocar');},450);}
  if(mode==='attack'&&BT){clearTimeout(hold);clearInterval(hold);const sx=e.clientX,sy=e.clientY;hold=setTimeout(()=>{hold=setInterval(()=>{if(moved<10)BT.tap(s2w(sx,sy),true);},160);},350);}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -340,7 +354,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(ground.complete){const a=w2s(0,0);cx.drawImage(ground,a.x,a.y,756*cam.z,1344*cam.z);}
  if(mode==='attack'&&BT){BT.step(dt);BT.draw();requestAnimationFrame(frame);return;}
  if(grid)drawGrid();
- const items=[];const walls=V.b.filter(b=>b.t==='muro'&&b.lv>0&&!(ghost&&ghost.id===b.id));items.push(...wallDraw(walls));
+ const items=[];const walls=V.b.filter(b=>b.t==='muro'&&b.lv>0&&!(ghost&&ghost.id===b.id)&&!MOVING.has(b.id));items.push(...wallDraw(walls));
  V.b.forEach(b=>{if(b.t==='muro'||(ghost&&ghost.id===b.id))return;const s=CAT[b.t].s;
   items.push({y:pt(b.i+s/2,b.j+s/2).y+TH*.25,f:()=>{if(grid)diamond(b.i,b.j,s,'#00000030');const r=bSprite(b,{alpha:b.lv===0?.55:null});if(!r)return;
    if(b===sel){const s2=w2s(r.x,r.y);cx.save();cx.strokeStyle='#ffe066';cx.lineWidth=3;cx.setLineDash([6,4]);cx.strokeRect(s2.x-r.w*cam.z/2,s2.y,r.w*cam.z,r.h*cam.z);cx.restore();}
@@ -352,7 +366,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(wline){const g=occ();lineCells(wline.a,wline.b).forEach(([i,j])=>diamond(i,j,1,g[i*N+j]?'#ff3b3b77':'#3ddc5a88'));}
  if(ghost){const ok=fits(ghost,ghost.id),r=rect(ghost);quad(r,ok?'#3ddc5a66':'#ff3b3b77');
   if(ghost.t==='muro'){wallDraw([{...ghost,lv:ghost.id?V.b.find(x=>x.id===ghost.id).lv:1}],.85).sort((a,b)=>a.y-b.y).forEach(o=>o.f());}
-  else bSprite({t:ghost.t,i:ghost.i,j:ghost.j,lv:ghost.id?V.b.find(x=>x.id===ghost.id).lv:1},{alpha:.8});}
+  else{const ob=ghost.id&&V.b.find(x=>x.id===ghost.id),di=ob?ghost.i-ob.i:0,dj=ob?ghost.j-ob.j:0,mw=V.b.filter(w=>MOVING.has(w.id)).map(w=>({...w,i:w.i+di,j:w.j+dj}));
+   const it=wallDraw(mw,.85);it.push({y:pt(ghost.i+CAT[ghost.t].s/2,ghost.j+CAT[ghost.t].s/2).y+TH*.25,f:()=>bSprite({t:ghost.t,i:ghost.i,j:ghost.j,lv:ob?ob.lv:1},{alpha:.8})});it.sort((a,b)=>a.y-b.y).forEach(o=>o.f());}}
  fxDraw(dt);requestAnimationFrame(frame);}
 function label(x,y,t,col){cx.save();cx.font='600 13px Fredoka,sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='#000a';cx.strokeText(t,x,y);cx.fillStyle=col;cx.fillText(t,x,y);cx.restore();}
 function fxDraw(dt){for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t>1){fx.splice(k,1);continue;}
