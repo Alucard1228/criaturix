@@ -1,0 +1,27 @@
+[
+  {
+    "id": "2026-12-19-a",
+    "fecha": "2026-12-19",
+    "icono": "🛠️",
+    "titulo": "Novedades y arreglos de Criaturix",
+    "foto": "bg/banner.jpg",
+    "puntos": [
+      "El juego abre mucho más rápido con mala conexión y ya no se queda atascado en la pantalla de carga.",
+      "Al abrir el juego ya no suena la música antigua antes de la nueva.",
+      "Vampiro Umbral ya mira hacia el lado correcto en los combates.",
+      "La misión de unirse al canal ya no cierra el juego en el ordenador.",
+      "Nuevo: misión diaria fija «Mira 5 anuncios», con 200 monedas y 10 gemas de premio.",
+      "Nuevo: al ganar un combate puedes duplicar las monedas viendo un anuncio.",
+      "7 criaturas más tienen su vídeo de evolución: Espinox, Ignibug, Pulpín, Hongui, Pyrito, Ajolín y Pandi."
+    ],
+    "en": [
+      "Faster loading on slow connections",
+      "Old music no longer plays at start",
+      "Vampiro Umbral now faces the right way",
+      "The channel mission no longer closes the game on desktop",
+      "New daily mission: watch 5 ads for 200 coins and 10 gems",
+      "Double your coins after a win with an ad",
+      "7 more creatures with evolution videos"
+    ]
+  }
+]

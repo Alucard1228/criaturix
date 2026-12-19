@@ -255,7 +255,7 @@ var CORE = (function () {
   const refUid = code => { const n = parseInt(String(code || ''), 36); return n > 13 && (n - 13) % 7 === 0 ? (n - 13) / 7 : 0; };
   const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
-  const ADS = { en: 5, coins: 10, exp: 6 }, AD_EN = 2;
+  const ADS = { en: 5, coins: 10, exp: 6, dbl: 5 }, AD_EN = 2, AD_TASK = 5;
   const ZONES = { fire: 'Volcán Rugiente', water: 'Cueva Marina', plant: 'Bosque Susurrante', elec: 'Torre de la Tormenta', earth: 'Minas de Cristal', ice: 'Picos Helados', light: 'Templo del Alba', shadow: 'Ruinas Sombrías' };
   const DURS = [2, 4, 6], SMB = [1, 1.25, 1.5], MAST_MAX = 10;
   const TASKS = [{ k: 'win', n: 3, t: 'Gana 3 combates' }, { k: 'fight', n: 5, t: 'Juega 5 combates' }, { k: 'expSend', n: 2, t: 'Manda 2 expediciones' }, { k: 'expClaim', n: 2, t: 'Recoge 2 expediciones' }, { k: 'lvl', n: 3, t: 'Sube 3 niveles a tus criaturas' }, { k: 'chest', n: 1, t: 'Abre el cofre diario' }, { k: 'win', n: 5, t: 'Gana 5 combates' }, { k: 'item', n: 1, t: 'Evoluciona o vende un objeto' }];
@@ -470,7 +470,8 @@ var CORE = (function () {
     }
   }
   function track(S, now, k, n) { stAdd(S, k, n || 1); dailyInit(S, now); S.exp.daily.tasks.forEach(t => { if (t.k === k && !t.done) { t.p = Math.min(t.n, t.p + (n || 1)); if (t.p >= t.n) t.done = true; } }); }
-  function adUse(S, now, k) { const d = day(now); if (!S.ads || S.ads.d !== d) S.ads = { d, en: 0, coins: 0, exp: 0 }; if (S.ads[k] >= ADS[k]) throw E('Has visto todos los anuncios de hoy. Vuelve mañana.'); S.ads[k]++; }
+  function adUse(S, now, k) { const d = day(now); if (!S.ads || S.ads.d !== d) S.ads = { d, en: 0, coins: 0, exp: 0, dbl: 0 }; if ((S.ads[k] || 0) >= ADS[k]) throw E('Has visto todos los anuncios de hoy. Vuelve mañana.'); S.ads[k] = (S.ads[k] || 0) + 1;
+    dailyInit(S, now); S.exp.daily.adn = (S.exp.daily.adn || 0) + 1; } // cada anuncio visto cuenta para la misión fija de anuncios
   const offerToday = now => OFFERS[Math.floor(seedR('o' + day(now))() * OFFERS.length)];
   function market(S, now) {
     const d = day(now), n = S.mk && S.mk.d === d ? S.mk.n : 0, r = seedR('m' + d + (S.salt || '') + ':' + n), out = [];
@@ -503,7 +504,7 @@ var CORE = (function () {
     if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
     return `${p.t}: ${parts.join(' · ')}. ¡Gracias por tu compra!`;
   }
-  const adsLeft = (S, now, k) => (!S.ads || S.ads.d !== day(now)) ? ADS[k] : Math.max(0, ADS[k] - S.ads[k]);
+  const adsLeft = (S, now, k) => (!S.ads || S.ads.d !== day(now)) ? ADS[k] : Math.max(0, ADS[k] - (S.ads[k] || 0));
 
   // ---------- combate ----------
   const mult = (a, t) => BEATS[a.k].includes(t.k) ? 1.5 : BEATS[t.k].includes(a.k) ? .75 : 1;
@@ -672,11 +673,11 @@ var CORE = (function () {
   // ---------- premios de combate ----------
   function reward(S, win, ctx, foeTro, tour) {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
-    const rnd = ctx.rnd, now = ctx.now; S.games++; if (!tour) { S.sg = (S.sg || 0) + 1; if (win) S.sw = (S.sw || 0) + 1; } track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
+    const rnd = ctx.rnd, now = ctx.now; S.dbl = 0; S.games++; if (!tour) { S.sg = (S.sg || 0) + 1; if (win) S.sw = (S.sw || 0) + 1; } track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
     const out = []; const lg = league(S);
     { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
     if (win) {
-      S.wins++; const c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd);
+      S.wins++; const c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.dbl = c;
       if (!tour) { const t = Math.max(8, 18 + rint(5, rnd) + adj); S.tro += t; S.maxLg = Math.max(S.maxLg || 0, league(S)); out.push(`+${t} trofeos`);
         const k = divKey(S); if (S.bestDiv == null) S.bestDiv = k; else if (k > S.bestDiv) { S.bestDiv = k; S.coins += 100; S.gems += 5; out.push(`¡Subes a ${division(S).name}! +100 monedas · +5 gemas`); } }
       S.coins += c; S.frags += f; out.push(`+${c} monedas`, `+${f} fragmentos`);
@@ -731,6 +732,7 @@ var CORE = (function () {
     ad(S, [k], ctx) {
       if (k === 'en') { adUse(S, ctx.now, 'en'); energy(S, ctx.now); S.en = Math.min(EN_MAX, S.en + AD_EN); return `+${AD_EN} energía`; }
       if (k === 'coins') { adUse(S, ctx.now, 'coins'); S.coins += 30; return '+30 monedas'; }
+      if (k === 'dbl') { const c = S.dbl | 0; if (!c) throw E('No hay premio que duplicar'); adUse(S, ctx.now, 'dbl'); S.dbl = 0; S.coins += c; return `+${c} monedas extra`; }
       throw E('Anuncio no válido');
     },
     crChest(S, [n], ctx) {
@@ -863,6 +865,7 @@ var CORE = (function () {
       S.exp.act = S.exp.act.filter(y => y !== x); if (!S.team.length) S.team = cs.slice(0, 3).map(m => m.i); track(S, now, 'expClaim'); bpAdd(S, now, 'exp');
       return out;
     },
+    claimAds(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily; if ((d.adn || 0) < AD_TASK || d.adg) throw E('Misión no completada'); d.adg = true; S.coins += 200; S.gems += 10; return true; },
     claimTask(S, [i], ctx) { dailyInit(S, ctx.now); const t = S.exp.daily.tasks[i]; if (!t || !t.done || t.got) throw E('Misión no completada'); t.got = true; S.coins += 150; S.gems += 5; bpAdd(S, ctx.now, 'task'); return true; },
     chest(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily, rnd = ctx.rnd; if (d.chest || !d.tasks.every(t => t.got)) throw E('Completa las 3 misiones'); d.chest = true; S.frags += 15; S.gems += 10; S.ess = (S.ess || 0) + 3; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, [40, 38, 17, 5, 0])); return { it: it.i }; },
     // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
@@ -943,7 +946,7 @@ var CORE = (function () {
   }
 
   return {
-    LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
@@ -957,6 +960,29 @@ if (typeof module !== 'undefined') module.exports = CORE;
 
 const GAME_URL = 'https://alucard1228.github.io/criaturix/';
 const GUIDE_URL = GAME_URL + 'guia.html', GUIDE_EN = GAME_URL + 'guide.html';
+// ---------- canal oficial: noticias del juego ----------
+const CHAN = '@criaturix_oficial', CHAN_KB = { inline_keyboard: [[{ text: '🎮 Jugar a Criaturix', url: 'https://t.me/Criaturix_bot' }]] };
+// publica una sola vez por clave; si Telegram falla, se vuelve a intentar en la siguiente vuelta
+async function chanPost(env, k, text, photo) {
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO cfg (k, v) VALUES (?, ?)').bind('c_' + k, String(Date.now())).run(); if (!r.meta.changes) return false;
+  let ok = null; if (photo && text.length <= 1024) ok = await tg(env, 'sendPhoto', { chat_id: CHAN, photo, caption: text, parse_mode: 'HTML', reply_markup: CHAN_KB });
+  if (!ok || !ok.ok) ok = await tg(env, 'sendMessage', { chat_id: CHAN, text, parse_mode: 'HTML', reply_markup: CHAN_KB, link_preview_options: { is_disabled: true } });
+  if (!ok || !ok.ok) { await env.DB.prepare('DELETE FROM cfg WHERE k=?').bind('c_' + k).run(); return false; } return true;
+}
+// novedades y arreglos: se escriben en novedades.json (en la web del juego) y el bot las publica solas en el canal
+async function chanNews(env, now) {
+  const r0 = await env.DB.prepare("SELECT v FROM cfg WHERE k='nv_t'").first(); if (r0 && now - Number(r0.v) < 3600e3) return;
+  await env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('nv_t', ?)").bind(String(now)).run();
+  let L = []; try { const res = await fetch(GAME_URL + 'novedades.json?t=' + now); if (res.ok) L = await res.json(); } catch (e) { return; }
+  for (const n of (Array.isArray(L) ? L : [])) {
+    if (!n || !n.id || !n.fecha || now - Date.parse(n.fecha) > 3 * 864e5) continue;
+    const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    let t = `${n.icono || '🛠️'} <b>${esc(n.titulo || 'Novedades y arreglos')}</b>\n\n` + (n.puntos || []).map(x => '• ' + esc(x)).join('\n');
+    if (n.en && n.en.length) t += '\n\n🇬🇧 ' + n.en.map(x => esc(x)).join(' · ');
+    t += '\n\n¡Gracias por jugar y por avisarnos de los fallos! 💛';
+    if (await chanPost(env, 'nv_' + n.id, t.slice(0, 4000), n.foto ? GAME_URL + n.foto : null)) return; // una por vuelta
+  }
+}
 // idioma de cada jugador: español si su Telegram está en español; si no, inglés
 const isEs = lc => /^es/i.test(lc || '');
 const WELCOME = `<b>⚔️ CRIATURIX ⚔️</b>
@@ -1089,6 +1115,13 @@ async function onUpdate(u, env) {
     if (!ok && (txt === 'off' || txt === '')) { await env.DB.prepare("DELETE FROM cfg WHERE k='aviso'").run(); await tg(env, 'sendMessage', { chat_id: OWNER, text: '✅ Aviso quitado del juego.' }); }
     else { await env.DB.prepare('INSERT OR REPLACE INTO cfg (k, v) VALUES (?, ?)').bind('aviso', JSON.stringify({ t: txt || 'Ya está solucionado. ¡Gracias por la paciencia!', kind: ok ? 'ok' : 'warn', ts: Date.now() })).run();
       await tg(env, 'sendMessage', { chat_id: OWNER, text: ok ? '✅ Aviso verde puesto en el juego (48 horas).' : '⚠️ Aviso de problema puesto en el juego. Cuando esté arreglado escribe /arreglado y lo que se arregló.' }); }
+  } else if (m.from.id === OWNER && m.chat.type === 'private' && (/^\/canal(\s|$)/.test(t) || /^\/canal(\s|$)/.test(m.caption || ''))) {
+    // /canal <texto>: publica en el canal oficial (también con una foto: mándala con el texto /canal ... como pie)
+    const txt = (m.text || m.caption || '').replace(/^\/canal\s*/, '').trim();
+    if (!txt && !m.photo) { await tg(env, 'sendMessage', { chat_id: OWNER, text: 'Escribe /canal y el texto a publicar. Para publicar con foto, manda la foto con «/canal texto» como pie.' }); return; }
+    const r = m.photo ? await tg(env, 'sendPhoto', { chat_id: CHAN, photo: m.photo[m.photo.length - 1].file_id, caption: txt.slice(0, 1024), reply_markup: CHAN_KB })
+      : await tg(env, 'sendMessage', { chat_id: CHAN, text: txt.slice(0, 4000), reply_markup: CHAN_KB });
+    await tg(env, 'sendMessage', { chat_id: OWNER, text: r && r.ok ? '✅ Publicado en el canal.' : '❌ No se pudo publicar en el canal.' });
   } else if (t === '/guia' || t === '/guide') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '📖 Guía oficial de Criaturix: reglas, premios, transparencia y hoja de ruta.' : '📖 Official Criaturix guide: rules, prizes, transparency and roadmap.', reply_markup: { inline_keyboard: [[{ text: es ? '📖 Abrir la guía' : '📖 Open the guide', url: GU }], [{ text: es ? '🎮 Jugar' : '🎮 Play', web_app: { url: GAME_URL } }]] } });
   } else if (t === '/paysupport') {
@@ -1295,6 +1328,18 @@ async function notify(env) {
   if (today === '2026-12-18') await once('s1-a', '<b>¡La Temporada 1 de Criaturix empieza el 1 de enero!</b>\nQuedan 2 semanas: sube de liga, evoluciona a tu equipo y prepárate para competir.' + S1T, '<b>Criaturix Season 1 starts on January 1!</b>\n2 weeks to go: climb the leagues, evolve your team and get ready to compete.' + S1E);
   if (today === '2026-12-25') await once('s1-b', '<b>Queda 1 semana para la Temporada 1</b>\nEl 1 de enero empieza la primera temporada oficial con premios en dinero para los mejores.' + S1T, '<b>1 week until Season 1</b>\nOn January 1 the first official season starts, with cash prizes for the best.' + S1E);
   if (today === '2027-01-01') await once('s1-c', '<b>¡Empieza la Temporada 1!</b>\nDesde hoy hasta el 31 de enero, los 3 primeros de Leyenda y de Diamante ganan dinero. ¡A por el podio!' + S1T, '<b>Season 1 starts now!</b>\nFrom today until January 31, the top 3 in Legend and Diamond win money. Go for the podium!' + S1E);
+  if (d.getUTCHours() >= 13) {
+    const B = GAME_URL + 'bg/banner.jpg';
+    if (w === 5) await chanPost(env, 'boss' + today, `🌋 <b>¡Hoy es viernes de jefe mundial!</b>\nEl ${CORE.BOSS_NAME} ha despertado. Todos atacamos al mismo jefe: tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.\n\n🇬🇧 World boss Friday: everyone attacks the same boss. The top damage dealers win prizes.`, B);
+    if (w === 6) await chanPost(env, 'tour' + today, `🏆 <b>¡Empieza el torneo del fin de semana!</b>\nSábado y domingo: ${CORE.T_FIGHTS} combates para hacer tu mejor marca. Los mejores ganan premio.\n\n🇬🇧 The weekend tournament starts: ${CORE.T_FIGHTS} battles to set your best score.`, B);
+    if (w === 0) await chanPost(env, 'tour-end' + today, '⏳ <b>Último día del torneo</b>\nHoy termina el torneo del fin de semana. ¡Aún estás a tiempo de mejorar tu marca!\n\n🇬🇧 Last day of the weekend tournament.', null);
+    if (d.getUTCDate() === last - 3) await chanPost(env, 'bp-pre' + today, '📜 <b>En 4 días llega un pase de batalla nuevo</b>\nEl día 1 se reinicia la temporada: pase nuevo con premios nuevos, ligas de nuevo y más gemas, cofres y criaturas por subir de nivel. ¡Termina el pase actual antes de que acabe!\n\n🇬🇧 A new battle pass arrives in 4 days. Finish the current one before it ends!', B);
+    if (d.getUTCDate() === last) await chanPost(env, 'szn' + today, '⏳ <b>La temporada termina hoy</b>\nÚltima oportunidad para subir de liga y completar el pase de batalla antes del reinicio.\n\n🇬🇧 The season ends today: last chance to climb and finish the battle pass.', B);
+    if (d.getUTCDate() === 1) await chanPost(env, 'bp-new' + today, '🎉 <b>¡Nueva temporada y nuevo pase de batalla!</b>\nYa está aquí: sube niveles combatiendo y completando misiones para ganar gemas, cofres y premios exclusivos.\n\n🇬🇧 New season and new battle pass are here!', B);
+    if (today === '2026-12-25') await chanPost(env, 's1-b', '<b>Queda 1 semana para la Temporada 1</b>\nEl 1 de enero empieza la primera temporada oficial con premios en dinero para los mejores.' + S1T, GAME_URL + 'cine/temporada1.jpg');
+    if (today === '2027-01-01') await chanPost(env, 's1-c', '<b>¡Empieza la Temporada 1!</b>\nDesde hoy hasta el 31 de enero, los 3 primeros de Leyenda y de Diamante ganan dinero. ¡A por el podio!' + S1T, GAME_URL + 'cine/temporada1.jpg');
+    await chanNews(env, now).catch(e => console.log('news', e));
+  }
   await env.DB.prepare('DELETE FROM outbox WHERE ts<?').bind(now - 20 * 3600e3).run();
   const sent = [], blocked = [], done = [];
   const send = async (uid, text, lang) => {
