@@ -311,6 +311,7 @@ function drawImg(im,x,y,w,h,flip,alpha){if(!im.complete||!im.naturalWidth)return
 function quad(r,col){const a=w2s(pt(r.i0,r.j0).x,pt(r.i0,r.j0).y),b=w2s(pt(r.i1,r.j0).x,pt(r.i1,r.j0).y),c=w2s(pt(r.i1,r.j1).x,pt(r.i1,r.j1).y),d=w2s(pt(r.i0,r.j1).x,pt(r.i0,r.j1).y);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.lineTo(c.x,c.y);cx.lineTo(d.x,d.y);cx.closePath();cx.fillStyle=col;cx.fill();}
 const diamond=(i,j,s,col)=>quad({i0:i,j0:j,i1:i+s,j1:j+s},col);
 function drawGrid(){cx.save();cx.strokeStyle='#ffffff38';cx.lineWidth=1;cx.beginPath();for(let k=0;k<=N;k++){let a=w2s(pt(k,0).x,pt(k,0).y),b=w2s(pt(k,N).x,pt(k,N).y);cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);a=w2s(pt(0,k).x,pt(0,k).y);b=w2s(pt(N,k).x,pt(N,k).y);cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);}cx.stroke();cx.restore();}
+// orden de dibujo: el edificio va por la mitad de su cuadro, así los muros de delante se pintan encima y los de detrás debajo
 let SPR=.8;// tamaño del dibujo respecto a su cuadro (más pequeño para que quepa dentro de los muros)
 function bSprite(b,opt){opt=opt||{};const C=CAT[b.t],s=C.s,lv=Math.max(1,b.lv);const base=pt(b.i+s,b.j+s);let w=2*s*TW*SPR,name;
  if(b.t==='canon'){name=(opt.up?'canon_espalda_':'canon_frente_')+lvF(lv);w*=.8;}
@@ -341,7 +342,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(grid)drawGrid();
  const items=[];const walls=V.b.filter(b=>b.t==='muro'&&b.lv>0&&!(ghost&&ghost.id===b.id));items.push(...wallDraw(walls));
  V.b.forEach(b=>{if(b.t==='muro'||(ghost&&ghost.id===b.id))return;const s=CAT[b.t].s;
-  items.push({y:pt(b.i+s,b.j+s).y,f:()=>{if(grid)diamond(b.i,b.j,s,'#00000030');const r=bSprite(b,{alpha:b.lv===0?.55:null});if(!r)return;
+  items.push({y:pt(b.i+s/2,b.j+s/2).y+TH*.25,f:()=>{if(grid)diamond(b.i,b.j,s,'#00000030');const r=bSprite(b,{alpha:b.lv===0?.55:null});if(!r)return;
    if(b===sel){const s2=w2s(r.x,r.y);cx.save();cx.strokeStyle='#ffe066';cx.lineWidth=3;cx.setLineDash([6,4]);cx.strokeRect(s2.x-r.w*cam.z/2,s2.y,r.w*cam.z,r.h*cam.z);cx.restore();}
    if(b.up){const ph=Math.floor(now/350)%3,cim=A('constructor_'+ph),cw=TW*1.6;if(cim.naturalWidth){const p=pt(b.i+s,b.j+s*.4);drawImg(cim,p.x-cw/2,p.y-cw*cim.naturalHeight/cim.naturalWidth,cw,cw*cim.naturalHeight/cim.naturalWidth);}
     const left=Math.max(0,Math.ceil((b.up.end-Date.now())/1000)),tp=w2s(r.x,r.y-4);label(tp.x,tp.y,'⏳ '+fmtT(left),'#fff');}
@@ -503,7 +504,7 @@ class Battle{
   if(!this.started){for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(this.fb[i*N+j])diamond(i,j,1,'#ff303020');}
   items.push(...wallDraw(this.B.filter(b=>CAT[b.t].wall&&!b.dead)));
   for(const b of this.B){if(CAT[b.t].wall)continue;const s=CAT[b.t].s;if(CAT[b.t].trap&&!b.on)continue;
-   items.push({y:pt(b.i+s,b.j+s).y,f:()=>{const dx=b.hit>0?(Math.floor(b.hit*60)%2?1.2:-1.2):b.rec>0?-(b.face||1)*2:0;b.rec=Math.max(0,(b.rec||0)-.016);
+   items.push({y:pt(b.i+s/2,b.j+s/2).y+TH*.25,f:()=>{const dx=b.hit>0?(Math.floor(b.hit*60)%2?1.2:-1.2):b.rec>0?-(b.face||1)*2:0;b.rec=Math.max(0,(b.rec||0)-.016);
     const r=bSprite(b,{dead:b.dead&&!CAT[b.t].trap,flip:b.t==='canon'&&(b.face||-1)<0,up:b.up,on:b.on,dx});
     if(r&&!b.dead&&b.hp<b.max)this.bar(r.x,r.y-4,b.hp/b.max,CAT[b.t].def?'#eb503c':'#f0c83c');}});}
   for(const c of this.cr.concat(this.dh)){if(c.dead!==null&&c.dead>2)continue;const p=pt(c.x,c.y);items.push({y:p.y+(c.fly?40:0),f:()=>this.drawC(c,p,now)});}
