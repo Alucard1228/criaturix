@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-19-b",
+    "fecha": "2026-12-19",
+    "icono": "🛠️",
+    "titulo": "Arreglo en el modo historia",
+    "puntos": [
+      "Los guardianes de la historia, como Tronagrifo del Pico Tormenta, ya usan su propio dibujo al lanzar la definitiva (antes salía la de Fenrayo, el lobo eléctrico)."
+    ],
+    "en": [
+      "Story guardians now show their own art when using their ultimate"
+    ]
+  },
+  {
     "id": "2026-12-19-a",
     "fecha": "2026-12-19",
     "icono": "🛠️",

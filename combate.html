@@ -485,7 +485,7 @@ async function poseCut(a,j,P){
   await c.animate([{opacity:1},{opacity:0}],{duration:D(240),fill:'forwards'}).finished;c.remove();
 }
 async function cutin(a,j){
-  const P=a.s===2&&!a.boss?POSES[a.l]:null;if(P)return poseCut(a,j,P);
+  const P=a.s===2&&!a.boss&&a.gd==null?POSES[a.l]:null;if(P)return poseCut(a,j,P); // los guardianes tienen su propio dibujo: no usan las poses de la mítica en la que se basan
   const s=CORE.skill(a,j),c=document.createElement('div'),me=a.side==='me',col=COL[a.k];c.className='cin';
   c.innerHTML=`<div class="dim"></div><div class="lb t"></div><div class="lb b"></div><div class="band" style="--c:${col}"><div class="lines"></div></div>
   <img class="hero${me?' me':''}" src="${a.img}" alt=""><div class="ttl"><span class="kd">${j===3?'¡TÉCNICA SECRETA!':'DEFINITIVA'}</span><span class="gt nm"></span></div>`;
@@ -781,9 +781,9 @@ function end(win,quitted){
 }
 // pantalla de victoria: la criatura estrella del equipo celebra (pose final si tiene, si no su dibujo)
 function vicHero(w){const ov=$('ove'),old=ov.querySelector('.vicPose');if(old)old.remove();if(!w||!units)return;
-  const mine=units.filter(u=>u.side==='me'&&!u.boss),alive=mine.filter(u=>u.dhp>0),pool=alive.length?alive:mine,score=u=>(POSES[u.l]&&u.s===2?100:0)+(u.leg?50:0)+(u.myth?20:0)+u.s;
+  const mine=units.filter(u=>u.side==='me'&&!u.boss),alive=mine.filter(u=>u.dhp>0),pool=alive.length?alive:mine,score=u=>(POSES[u.l]&&u.s===2&&u.gd==null?100:0)+(u.leg?50:0)+(u.myth?20:0)+u.s;
   const h=pool.slice().sort((a,b)=>score(b)-score(a))[0];if(!h)return;
-  const im=new Image();im.className='vicPose'+(POSES[h.l]&&h.s===2?' pose':'');im.alt='';im.src=POSES[h.l]&&h.s===2?POSES[h.l]+'_p4.webp':h.img;ov.insertBefore(im,ov.firstChild);}
+  const im=new Image();im.className='vicPose'+(POSES[h.l]&&h.s===2&&h.gd==null?' pose':'');im.alt='';im.src=POSES[h.l]&&h.s===2&&h.gd==null?POSES[h.l]+'_p4.webp':h.img;ov.insertBefore(im,ov.firstChild);}
 $('pause').onclick=()=>{if(!running)return;paused=true;document.getAnimations().forEach(a=>{try{a.pause()}catch(e){}});gt($('psT'),'Pausa');
   $('pBx').innerHTML='<button class="big" id="pRes">▶ Continuar</button><button class="big alt" id="pMus">'+(SFX.mus?'🎵 Música: sí':'🔇 Música: no')+'</button><button class="big alt" id="pSfx">'+(SFX.sfx?'🔊 Efectos: sí':'🔈 Efectos: no')+'</button><button class="big alt" id="pCine">🎬 Cinemáticas: '+(cineOn?'Sí':'No')+'</button><button class="big alt" id="pQuit">🚪 Abandonar combate</button>';$('ovPause').hidden=false;};
 $('ovPause').onclick=e=>{const b=e.target.closest('button');if(!b)return;
