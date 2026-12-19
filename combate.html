@@ -299,7 +299,7 @@ let my=[],foe=null,units=[],speed=1,running=false,auto=false;
 const POS={me:[[27,23],[15,35],[27,47]],foe:[[73,47],[85,35],[73,23]]};
 const imgOf=G.imgOf;
 // dibujos que miran hacia la derecha (el resto mira a la izquierda): se giran al revés que los demás
-const RF=new Set(['story/g1.webp','img/plant5.webp','img/shadow4.webp','img/shadow5.webp','leg/fire2.webp','leg/fire3.webp']);
+const RF=new Set(['story/g1.webp','img/plant5.webp','img/shadow4.webp','img/shadow5.webp','img/shadow6.webp','leg/fire2.webp','leg/fire3.webp']);
 const FXN=['sig_plumas','sig_cohete','sig_tentaculos','sig_samurai','sig_sombra','sig_aurora','fire_volcano','fire_meteor','fire_shard','fire_claw','water_wave','water_vortex','water_geyser','water_jaws','plant_lotus','plant_roots','plant_poison','plant_whip',
  'elec_claw','elec_bolt','elec_storm','earth_rocks','earth_wall','earth_crack','earth_fist','ice_jaws','ice_shard','ice_tornado','ice_block','light_star','light_halo','light_sun','shadow_claw','shadow_curse','shadow_stream','shadow_eclipse'];
 const pre=[];const ld=s=>{const i=new Image();i.src=s;pre.push(i);};
@@ -774,6 +774,8 @@ function end(win,quitted){
    .finally(()=>{G.navLock(false);$('again').disabled=false;B=null;foe=null;});
   function show(w,out){vicHero(w);SFX.play(w?'win':'lose');gt($('resTxt'),w?'¡Victoria!':'Derrota');$('resTxt').className='gt res'+(w?'':' red');
     $('rew').innerHTML=(out||[]).map(t=>`<span>${esc(t)}</span>`).join('');
+    if(w&&G.S.dbl&&G.showAd&&CORE.adsLeft(G.S,Date.now(),'dbl')){const c=G.S.dbl,n=document.createElement('button');n.className='big';n.style.cssText='margin-top:8px;font-size:15px';n.textContent=`📺 Duplica el premio: +${c} monedas`;
+      n.onclick=()=>{n.disabled=true;G.showAd(()=>{G.act('ad',['dbl']).then(t=>{n.textContent='✓ '+t;SFX.play('reward');}).catch(e=>{n.textContent=e.message;});});setTimeout(()=>{if(n.textContent.startsWith('📺'))n.disabled=false;},4000);};$('rew').appendChild(n);}
     if(!freeF()&&G.energy()<1){const n=document.createElement('button');n.className='big alt';n.style.cssText='margin-top:8px;font-size:15px';n.textContent=`⚡ Sin energía: mira un anuncio y gana +${CORE.AD_EN} ⚡`;n.onclick=()=>G.noEnergy(()=>{n.remove();drawPick();});$('rew').appendChild(n);}
     if(w){const r={width:scr.clientWidth,height:scr.clientHeight};for(let i=0;i<4;i++)setTimeout(()=>burst('spark',r.width*(.2+Math.random()*.6),r.height*(.25+Math.random()*.2),20,90),i*250);}}
 }

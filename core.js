@@ -253,7 +253,7 @@ var CORE = (function () {
   const refUid = code => { const n = parseInt(String(code || ''), 36); return n > 13 && (n - 13) % 7 === 0 ? (n - 13) / 7 : 0; };
   const MK_N = 6, MK_REFRESH = 20, MK_IPRICE = [400, 1100, 3000, 8000, 20000], PITY = 10;
   // anuncios recompensados: máximo por día
-  const ADS = { en: 5, coins: 10, exp: 6 }, AD_EN = 2;
+  const ADS = { en: 5, coins: 10, exp: 6, dbl: 5 }, AD_EN = 2, AD_TASK = 5;
   const ZONES = { fire: 'Volcán Rugiente', water: 'Cueva Marina', plant: 'Bosque Susurrante', elec: 'Torre de la Tormenta', earth: 'Minas de Cristal', ice: 'Picos Helados', light: 'Templo del Alba', shadow: 'Ruinas Sombrías' };
   const DURS = [2, 4, 6], SMB = [1, 1.25, 1.5], MAST_MAX = 10;
   const TASKS = [{ k: 'win', n: 3, t: 'Gana 3 combates' }, { k: 'fight', n: 5, t: 'Juega 5 combates' }, { k: 'expSend', n: 2, t: 'Manda 2 expediciones' }, { k: 'expClaim', n: 2, t: 'Recoge 2 expediciones' }, { k: 'lvl', n: 3, t: 'Sube 3 niveles a tus criaturas' }, { k: 'chest', n: 1, t: 'Abre el cofre diario' }, { k: 'win', n: 5, t: 'Gana 5 combates' }, { k: 'item', n: 1, t: 'Evoluciona o vende un objeto' }];
@@ -468,7 +468,8 @@ var CORE = (function () {
     }
   }
   function track(S, now, k, n) { stAdd(S, k, n || 1); dailyInit(S, now); S.exp.daily.tasks.forEach(t => { if (t.k === k && !t.done) { t.p = Math.min(t.n, t.p + (n || 1)); if (t.p >= t.n) t.done = true; } }); }
-  function adUse(S, now, k) { const d = day(now); if (!S.ads || S.ads.d !== d) S.ads = { d, en: 0, coins: 0, exp: 0 }; if (S.ads[k] >= ADS[k]) throw E('Has visto todos los anuncios de hoy. Vuelve mañana.'); S.ads[k]++; }
+  function adUse(S, now, k) { const d = day(now); if (!S.ads || S.ads.d !== d) S.ads = { d, en: 0, coins: 0, exp: 0, dbl: 0 }; if ((S.ads[k] || 0) >= ADS[k]) throw E('Has visto todos los anuncios de hoy. Vuelve mañana.'); S.ads[k] = (S.ads[k] || 0) + 1;
+    dailyInit(S, now); S.exp.daily.adn = (S.exp.daily.adn || 0) + 1; } // cada anuncio visto cuenta para la misión fija de anuncios
   const offerToday = now => OFFERS[Math.floor(seedR('o' + day(now))() * OFFERS.length)];
   function market(S, now) {
     const d = day(now), n = S.mk && S.mk.d === d ? S.mk.n : 0, r = seedR('m' + d + (S.salt || '') + ':' + n), out = [];
@@ -501,7 +502,7 @@ var CORE = (function () {
     if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
     return `${p.t}: ${parts.join(' · ')}. ¡Gracias por tu compra!`;
   }
-  const adsLeft = (S, now, k) => (!S.ads || S.ads.d !== day(now)) ? ADS[k] : Math.max(0, ADS[k] - S.ads[k]);
+  const adsLeft = (S, now, k) => (!S.ads || S.ads.d !== day(now)) ? ADS[k] : Math.max(0, ADS[k] - (S.ads[k] || 0));
 
   // ---------- combate ----------
   const mult = (a, t) => BEATS[a.k].includes(t.k) ? 1.5 : BEATS[t.k].includes(a.k) ? .75 : 1;
@@ -670,11 +671,11 @@ var CORE = (function () {
   // ---------- premios de combate ----------
   function reward(S, win, ctx, foeTro, tour) {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
-    const rnd = ctx.rnd, now = ctx.now; S.games++; if (!tour) { S.sg = (S.sg || 0) + 1; if (win) S.sw = (S.sw || 0) + 1; } track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
+    const rnd = ctx.rnd, now = ctx.now; S.dbl = 0; S.games++; if (!tour) { S.sg = (S.sg || 0) + 1; if (win) S.sw = (S.sw || 0) + 1; } track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
     const out = []; const lg = league(S);
     { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
     if (win) {
-      S.wins++; const c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd);
+      S.wins++; const c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.dbl = c;
       if (!tour) { const t = Math.max(8, 18 + rint(5, rnd) + adj); S.tro += t; S.maxLg = Math.max(S.maxLg || 0, league(S)); out.push(`+${t} trofeos`);
         const k = divKey(S); if (S.bestDiv == null) S.bestDiv = k; else if (k > S.bestDiv) { S.bestDiv = k; S.coins += 100; S.gems += 5; out.push(`¡Subes a ${division(S).name}! +100 monedas · +5 gemas`); } }
       S.coins += c; S.frags += f; out.push(`+${c} monedas`, `+${f} fragmentos`);
@@ -729,6 +730,7 @@ var CORE = (function () {
     ad(S, [k], ctx) {
       if (k === 'en') { adUse(S, ctx.now, 'en'); energy(S, ctx.now); S.en = Math.min(EN_MAX, S.en + AD_EN); return `+${AD_EN} energía`; }
       if (k === 'coins') { adUse(S, ctx.now, 'coins'); S.coins += 30; return '+30 monedas'; }
+      if (k === 'dbl') { const c = S.dbl | 0; if (!c) throw E('No hay premio que duplicar'); adUse(S, ctx.now, 'dbl'); S.dbl = 0; S.coins += c; return `+${c} monedas extra`; }
       throw E('Anuncio no válido');
     },
     crChest(S, [n], ctx) {
@@ -861,6 +863,7 @@ var CORE = (function () {
       S.exp.act = S.exp.act.filter(y => y !== x); if (!S.team.length) S.team = cs.slice(0, 3).map(m => m.i); track(S, now, 'expClaim'); bpAdd(S, now, 'exp');
       return out;
     },
+    claimAds(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily; if ((d.adn || 0) < AD_TASK || d.adg) throw E('Misión no completada'); d.adg = true; S.coins += 200; S.gems += 10; return true; },
     claimTask(S, [i], ctx) { dailyInit(S, ctx.now); const t = S.exp.daily.tasks[i]; if (!t || !t.done || t.got) throw E('Misión no completada'); t.got = true; S.coins += 150; S.gems += 5; bpAdd(S, ctx.now, 'task'); return true; },
     chest(S, _, ctx) { dailyInit(S, ctx.now); const d = S.exp.daily, rnd = ctx.rnd; if (d.chest || !d.tasks.every(t => t.got)) throw E('Completa las 3 misiones'); d.chest = true; S.frags += 15; S.gems += 10; S.ess = (S.ess || 0) + 3; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, [40, 38, 17, 5, 0])); return { it: it.i }; },
     // combate: el rival lo sortea el servidor; la victoria la comprueba repitiendo el combate
@@ -941,7 +944,7 @@ var CORE = (function () {
   }
 
   return {
-    LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A

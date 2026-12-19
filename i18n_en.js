@@ -247,6 +247,8 @@ Object.assign(D,{
 'Pluma aurora':'Aurora Feather','Una pluma de hielo y aurora: daño, lo ralentiza y cura a quien la lanza.':'A feather of ice and aurora: damage, slows it and heals the caster.',
 'Cohete festivo':'Party Rocket','Tres cohetes de fuegos artificiales seguidos que lo queman.':'Three firework rockets in a row that burn it.',
 'Aurora Boreal':'Northern Lights','Una aurora helada cae sobre todos los rivales: mucho daño, los ralentiza y cura a tu equipo.':'A frozen aurora falls on all foes: big damage, slows them and heals your team.',
-'¡Esquiva!':'Dodged!','¡Esquivará!':'Will dodge!','¡Remate!':'Finisher!','Sin daño':'No damage','El próximo ataque':'The next attack','+60 % de daño':'+60 % damage'
+'¡Esquiva!':'Dodged!','¡Esquivará!':'Will dodge!','¡Remate!':'Finisher!','Sin daño':'No damage','El próximo ataque':'The next attack','+60 % de daño':'+60 % damage',
+'📺 Mira # anuncios':'📺 Watch # ads','Ver anuncio':'Watch ad','Mañana':'Tomorrow','En curso':'In progress','Recoger':'Claim','#/# · misión fija · premio:':'#/# · fixed mission · reward:','#/# · premio:':'#/# · reward:',
+'📺 Duplica el premio: +# monedas':'📺 Double your reward: +# coins','✓ +# monedas extra':'✓ +# extra coins','+# monedas extra':'+# extra coins','No hay premio que duplicar':'No reward to double','+# monedas · +# gemas':'+# coins · +# gems'
 });
 })();

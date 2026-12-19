@@ -770,8 +770,11 @@ function socHTML(){const ok=(S.soc&&S.soc.ok)||[],go=(S.soc&&S.soc.go)||{},n=ok.
    ${CORE.SOCIAL.map(x=>{const done=ok.includes(x.k),ready=x.k==='tg'?!!go.tg:go[x.k]&&now()-go[x.k]>=CORE.SOC_WAIT,wait=!done&&go[x.k]&&!ready;
      return`<div class="socR${done?' done':''}"><div class="socT"><b>${esc(x.n)}</b><small>${done?'¡Completada!':`Premio: ${CORE.SOC_GEMS} gemas`}</small></div>
       ${done?'':`<div class="socB"><button class="btn${ready?' alt':''}" data-sgo="${x.k}">${ready?'Abrir':'Ir'}</button>${ready?`<button class="btn" data-scl="${x.k}">Reclamar</button>`:wait?'<button class="btn alt" disabled>Espera…</button>':''}</div>`}</div>`;}).join('')}</div>`;}
-function openUrl(u){if(inTG){try{if(/^https:\/\/t\.me\//.test(u)&&tg.openTelegramLink){tg.openTelegramLink(u);return;}}catch(x){}try{tg.openLink(u);return;}catch(x){}}window.open(u,'_blank');}
-$('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.SOCIAL.find(y=>y.k===g.dataset.sgo);openUrl(x.u);tryAct('socGo',[x.k]);renderAch();return;}
+function openUrl(u){if(inTG){const mob=/^(android|ios)$/.test(tg.platform||'');
+  // en móvil Telegram abre el canal sin cerrar el juego; en ordenador openTelegramLink cierra el juego, así que allí se abre como enlace normal
+  try{if(/^https:\/\/t\.me\//.test(u)&&tg.openTelegramLink&&mob&&(!tg.isVersionAtLeast||tg.isVersionAtLeast('7.0'))){tg.openTelegramLink(u);return;}}catch(x){}
+  try{tg.openLink(u);return;}catch(x){}}window.open(u,'_blank');}
+$('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.SOCIAL.find(y=>y.k===g.dataset.sgo);tryAct('socGo',[x.k]);try{clearTimeout(flushT);flush();}catch(e){}renderAch();setTimeout(()=>openUrl(x.u),250);return;}
   const c=e.target.closest('[data-scl]');if(c){const k=c.dataset.scl,x=CORE.SOCIAL.find(y=>y.k===k);c.disabled=true;
     act('socClaim',[k]).then(r=>{const ar=CORE.ARENAS.find(a=>a.soc);reveal('ui/it1.webp','#ffd23f','¡Misión completada!',x.n,`Premio: ${r.gems} gemas`+(r.all?(ar?` · ¡Arena «${ar.n}» desbloqueada!`:' · ¡Todas completadas!'):''));hud();renderAch();renderHome();}).catch(err=>{SFX.play('error');toast(err.message);renderAch();});return;}
   const b=e.target.closest('[data-ach]');if(!b)return;const k=b.dataset.ach,a=CORE.ACH.find(x=>x.k===k);
@@ -973,6 +976,7 @@ function buyPack(b){const i=+b.dataset.pack;if(b.dataset.busy)return;
 // Anuncios recompensados de AdsGram: el premio solo se da si el vídeo se ve entero. Sin BlockID, se usa el anuncio de prueba.
 const ADS_BLOCK='63770';let adCtl=null,adLoading=null;
 function adsLoad(){if(window.Adsgram)return Promise.resolve();if(adLoading)return adLoading;adLoading=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://sad.adsgram.ai/js/sad.min.js';s.onload=ok;s.onerror=()=>{adLoading=null;ko(new Error('No se pudo cargar el anuncio'));};document.head.appendChild(s);});return adLoading;}
+G.showAd=d=>showAd(d);
 function showAd(done){if(!ADS_BLOCK||!online){adFake(done);return;}
   adsLoad().then(()=>{if(!adCtl)adCtl=window.Adsgram.init({blockId:ADS_BLOCK});SFX.music(null);return adCtl.show();})
     .then(r=>{SFX.music('menu');if(r&&r.done)done();else toast('Mira el anuncio entero para recibir el premio');})
@@ -1084,6 +1088,9 @@ $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.dataset.z){openZone(b.dataset.z);return;}
   if(b.id==='zX'){zSel=null;$('zSheet').hidden=true;return;}
   if(b.dataset.dtask!=null){claimTask(+b.dataset.dtask);return;}
+  if(b.id==='dAdsC'){if(tryAct('claimAds')!==false){toast('+200 monedas · +10 gemas');SFX.play('reward');renderExp();expTick();}return;}
+  if(b.id==='dAdsW'){const k=CORE.adsLeft(S,now(),'coins')?'coins':'en';if(!CORE.adsLeft(S,now(),k)){toast('Has visto todos los anuncios de hoy. Vuelve mañana.');return;}
+    showAd(()=>{G.act('ad',[k]).then(t=>{toast(t);renderExp();expTick();}).catch(e=>toast(e.message));});return;}
   if(b.id==='dChest'){claimChest();return;}
   if(b.dataset.go!=null){expPick={z:b.dataset.go,h:+b.dataset.h,sel:[],sp:!!b.dataset.sp};$('ovExp').hidden=false;gt($('exP'),expPick.sp?'✨ Grupo dorado (4 h)':`${ZONES[expPick.z]} · ${expPick.h} h`);drawExpPick();return;}
   if(b.id==='exX'){$('ovExp').hidden=true;return;}
@@ -1102,7 +1109,11 @@ function dailyHTML(){const d=S.exp.daily,all=d.tasks.every(t=>t.got);
   d.tasks.map((t,i)=>`<div class="card dtask${t.got?' got':''}"><div style="flex:1"><b>${t.t}</b><div class="bar"><i style="width:${Math.round(t.p/t.n*100)}%"></i></div><small>${t.p}/${t.n} · premio: 💰 150 · 💎 5</small></div>
     ${t.got?'<span class="tick">✓</span>':`<button class="btn${t.done?'':' alt'}" data-dtask="${i}" ${t.done?'':'disabled'}>${t.done?'Recoger':'En curso'}</button>`}</div>`).join('')+
   `<div class="card dchest${all&&!d.chest?' ready':''}"><img src="sets/light_orb5.webp" alt=""><div style="flex:1"><b>Cofre de misiones</b><small>Un objeto, 15 fragmentos y 10 gemas</small></div>
-    ${d.chest?'<span class="tick">✓</span>':`<button class="btn" id="dChest" ${all?'':'disabled'}>${all?'¡Abrir!':'3 misiones'}</button>`}</div>`;}
+    ${d.chest?'<span class="tick">✓</span>':`<button class="btn" id="dChest" ${all?'':'disabled'}>${all?'¡Abrir!':'3 misiones'}</button>`}</div>`+adTaskHTML();}
+// misión fija de cada día: ver anuncios (cada anuncio da también su propio premio)
+function adTaskHTML(){const d=S.exp.daily,n=Math.min(CORE.AD_TASK,d.adn||0),ok=n>=CORE.AD_TASK,left=CORE.adsLeft(S,now(),'coins')+CORE.adsLeft(S,now(),'en');
+  return `<div class="card dtask${d.adg?' got':''}"><div style="flex:1"><b>📺 Mira ${CORE.AD_TASK} anuncios</b><div class="bar"><i style="width:${Math.round(n/CORE.AD_TASK*100)}%"></i></div><small>${n}/${CORE.AD_TASK} · misión fija · premio: 💰 200 · 💎 10</small></div>
+    ${d.adg?'<span class="tick">✓</span>':ok?'<button class="btn" id="dAdsC">Recoger</button>':`<button class="btn alt" id="dAdsW" ${left?'':'disabled'}>${left?'Ver anuncio':'Mañana'}</button>`}</div>`;}
 function claimTask(i){if(tryAct('claimTask',[i])!==false){toast('+150 monedas · +5 gemas');renderExp();expTick();}}
 function claimChest(){G.act('chest').then(r=>{renderExp();expTick();const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'¡Cofre de misiones! +15 fragmentos · +10 gemas');}).catch(e=>toast(e.message));}
 
