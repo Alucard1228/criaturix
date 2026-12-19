@@ -1367,12 +1367,19 @@ function sznPopup(){const r=S&&S.sznRew;if(!r||r.seen)return;const L=LEAGUE[r.li
 // ---------- pantalla de carga ----------
 gt($('spLogo'),'CRIATURIX');
 const MSGS=['Despertando a las criaturas…','Encendiendo la arena…','Afilando garras…','Puliendo runas y esferas…','Preparando el combate…'];
-function preload(done){const L=[];['poster','arena','santuario','menu','map'].forEach(b=>L.push(`bg/${b}.webp`));
-  for(const k in EL){L.push(`icons/${k}.webp`,`ghost/${k}.webp`);for(let i=1;i<=4;i++)L.push(`skills/${k}${i}.webp`);}
-  LINES.forEach((_,l)=>{for(let s=0;s<3;s++)L.push(imgOf(l,s));});
-  let n=0;const t0=Date.now(),step=()=>{n++;const p=n/L.length;$('spFill').style.width=Math.round(p*100)+'%';$('spMsg').textContent=MSGS[Math.min(MSGS.length-1,Math.floor(p*MSGS.length))]+' '+Math.round(p*100)+'%';
-    if(n===L.length){const wait=Math.max(0,1800-(Date.now()-t0));setTimeout(done,wait);}};
+function preload(done){
+  // solo lo imprescindible bloquea la entrada; el resto se carga después, sin hacer esperar
+  const L=['bg/poster.webp','bg/menu.webp'];for(const k in EL)L.push(`icons/${k}.webp`);
+  const later=[];['arena','santuario','map'].forEach(b=>later.push(`bg/${b}.webp`));
+  for(const k in EL){later.push(`ghost/${k}.webp`);for(let i=1;i<=4;i++)later.push(`skills/${k}${i}.webp`);}
+  LINES.forEach((_,l)=>{for(let s=0;s<3;s++)later.push(imgOf(l,s));});
+  let n=0,fin=false;const t0=Date.now();
+  const end=()=>{if(fin)return;fin=true;const wait=Math.max(0,1200-(Date.now()-t0));setTimeout(()=>{done();bgLoad(later);},wait);};
+  const step=()=>{n++;if(fin||!$('spFill'))return;const p=Math.min(1,n/L.length);$('spFill').style.width=Math.round(p*100)+'%';$('spMsg').textContent=MSGS[Math.min(MSGS.length-1,Math.floor(p*MSGS.length))]+' '+Math.round(p*100)+'%';if(n>=L.length)end();};
+  setTimeout(end,7000); // con mala conexión no se queda atascado: a los 7 s entra igual
   L.forEach(src=>{const i=new Image();i.onload=i.onerror=step;i.src=src;});}
+// carga en segundo plano, de 4 en 4, para no saturar conexiones lentas
+function bgLoad(list){let i=0;const next=()=>{if(i>=list.length)return;const im=new Image();im.onload=im.onerror=next;im.src=list[i++];};for(let k=0;k<4;k++)next();}
 let ready=0;const go=()=>{if(++ready<2)return;$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),700);boot();};
 preload(go);
 let boot=()=>{};

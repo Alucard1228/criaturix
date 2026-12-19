@@ -65,11 +65,17 @@
   var loading = false;
   function loadFiles() {
     if (loading || !ctx) return; loading = true;
-    FILES.forEach(function (k) {
+    // de uno en uno: primero la música que toca ahora, luego los efectos y al final la otra música
+    var q = FILES.filter(function (k) { return k.indexOf('music_') !== 0; });
+    var m1 = 'music_' + (want || 'menu'), m2 = m1 === 'music_menu' ? 'music_battle' : 'music_menu';
+    q.unshift(m1); q.push(m2);
+    (function next() {
+      var k = q.shift(); if (!k) return;
       fetch(base + 'sfx/' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
         .then(function (a) { return new Promise(function (ok, ko) { ctx.decodeAudioData(a, ok, ko); }); })
-        .then(function (b) { BUF[k] = b; if (k === 'music_' + cur) startMusic(cur); }).catch(function () {});
-    });
+        .then(function (b) { BUF[k] = b; if (k === 'music_' + want && st.mus && !musSrc) startMusic(want); })
+        .catch(function () {}).then(next);
+    })();
   }
   function playBuf(k, t) { var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = BUF[k]; g.gain.value = VOL[k] || 1; src.connect(g); g.connect(sfxBus); src.start(t); }
   function play(k) {
@@ -91,7 +97,7 @@
       musG.gain.setValueAtTime(0.0001, ctx.currentTime); musG.gain.exponentialRampToValueAtTime(1.6, ctx.currentTime + 1.2);
       musSrc.connect(musG); musG.connect(musBus); musSrc.start(); return;
     }
-    step = 0; nextT = ctx.currentTime + .1; timer = setInterval(sched, 60);
+    // si la música todavía se está descargando, silencio hasta que llegue (sin la música generada antigua)
   }
   function stopMusic() {
     if (timer) clearInterval(timer); timer = null; cur = null;
