@@ -173,11 +173,12 @@ function topUI(){if(mode==='attack'){$('top').innerHTML='';return;}const c=caps(
 function barUI(){const b=$('bar');
  if(mode==='home')b.innerHTML=`<button class="b" id="bBuild">🏗️ Construir</button><button class="b g" id="bArmy">⚔️ Tropas</button><button class="b r" id="bAtk">Atacar</button><button class="b s" id="bMore">⋯</button>`;
  else if(mode==='walls')b.innerHTML=`<span class="b s" style="pointer-events:none;font-size:13px">🧱 ${count('muro')}/${maxOf('muro')} · arrastra para hacer una línea</span><button class="b g" id="bOk">Listo</button>`;
+ else if(mode==='demol')b.innerHTML=`<span class="b r" style="pointer-events:none;font-size:13px">🗑️ Toca lo que quieras quitar</span><button class="b g" id="bOk">Listo</button>`;
  else if(mode==='place')b.innerHTML=`<button class="b r" id="bNo">✕</button>${ghost&&ghost.t==='muro'?'<button class="b s" id="bRot">↻ Girar</button>':''}<button class="b g" id="bOk">✓ Colocar</button>${ghost&&ghost.t==='muro'&&!ghost.id?'<button class="b" id="bOk2">✓ y otro</button>':''}`;
  else b.innerHTML='';
  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f;};
  on('bBuild',openShop);on('bAtk',startAttack);on('bMore',openMore);on('bArmy',openArmy);
- on('bNo',()=>{ghost=null;setMode('home');});on('bOk',()=>{if(mode==='walls'){setMode('home');return;}placeOk(false);});on('bOk2',()=>placeOk(true));
+ on('bNo',()=>{ghost=null;setMode('home');});on('bOk',()=>{if(mode==='walls'||mode==='demol'){setMode('home');return;}placeOk(false);});on('bOk2',()=>placeOk(true));
  on('bRot',()=>{ghost.d=ghost.d==='i'?'j':'i';});}
 function setMode(m){mode=m;grid=m==='place'||m==='walls';wline=null;$('panel').hidden=true;sel=null;barUI();topUI();}
 // ---------- tienda ----------
@@ -193,8 +194,9 @@ function openShop(){const lv=thLv(),p=$('panel');p.hidden=false;sel=null;
   const s=C.s,c=toTile(cam.x,cam.y);ghost={t,i:Math.round(c.i-s/2),j:Math.round(c.j-s/2),d:'i'};setMode('place');
   if(t==='muro')toast('Arrastra el tramo y gíralo con ↻');});}
 function openMore(){const p=$('panel');p.hidden=false;
- p.innerHTML=`<h3>Opciones <button id="pX">✕</button></h3><p style="margin:4px 0 10px;font-size:13px">La Aldea está en pruebas. Lo que construyas se guarda solo en este dispositivo y los recursos son de prueba: no tocan tu cuenta. En pruebas todo va más rápido.</p><div class="row"><button class="b s" id="mRes">+5000 recursos</button><button class="b r" id="mReset">Empezar de cero</button></div>`;
+ p.innerHTML=`<h3>Opciones <button id="pX">✕</button></h3><p style="margin:4px 0 10px;font-size:13px">La Aldea está en pruebas. Lo que construyas se guarda solo en este dispositivo y los recursos son de prueba: no tocan tu cuenta. En pruebas todo va más rápido.</p><div class="row" style="margin-bottom:8px"><button class="b r" id="mDem">🗑️ Demoler</button></div><div class="row"><button class="b s" id="mRes">+5000 recursos</button><button class="b r" id="mReset">Empezar de cero</button></div>`;
  $('pX').onclick=()=>p.hidden=true;
+ $('mDem').onclick=()=>{setMode('demol');toast('Toca lo que quieras quitar');};
  $('mRes').onclick=()=>{const c=caps();['w','p','o'].forEach(k=>V.res[k]=Math.min(c[k],V.res[k]+5000));save();topUI();toast('Recursos añadidos');};
  $('mReset').onclick=()=>{if(!confirm('¿Borrar la aldea de prueba y empezar de cero?'))return;V=fresh();save();setMode('home');toast('Aldea nueva');};}
 // ---------- tropas ----------
@@ -246,14 +248,19 @@ function openInfo(b){sel=b;const C=CAT[b.t],p=$('panel');p.hidden=false;const nl
  const upH=b.up?`<p>⏳ Mejorando a nivel ${b.up.to}: ${fmtT(Math.max(0,Math.ceil((b.up.end-Date.now())/1000)))}</p><div class="row"><button class="b g sm" id="iFast">Terminar ya (prueba)</button></div>`:
   nl>mx?`<p>${b.lv>=5?'Nivel máximo':'Mejora el Ayuntamiento para subirlo más'}</p>`:`<p>Mejorar a nivel ${nl}${btime(b.t,nl)?' · '+fmtT(btime(b.t,nl)):''}</p>${costH(cost(b.t,nl))}`;
  p.innerHTML=`<h3>${C.n} · nivel ${b.lv} <button id="pX">✕</button></h3><div class="info"><img src="${bImg(b)}" alt=""><div><p>${C.d}</p>${st}</div></div>${upH}
-  <div class="row">${!b.up&&nl<=mx?'<button class="b sm" id="iUp">⬆️ Mejorar</button>':''}<button class="b s sm" id="iMove">✥ Mover</button>${b.t==='muro'?'<button class="b sm" id="iRow">Mejorar todos los de este nivel</button>':''}${b.t==='cuart'?'<button class="b g sm" id="iArmy">⚔️ Entrenar</button>':''}${!C.wall&&!C.trap?'<button class="b s sm" id="iWall">🧱 Rodear con muros</button>':''}</div>`;
+  <div class="row">${!b.up&&nl<=mx?'<button class="b sm" id="iUp">⬆️ Mejorar</button>':''}<button class="b s sm" id="iMove">✥ Mover</button>${b.t==='muro'?'<button class="b sm" id="iRow">Mejorar todos los de este nivel</button>':''}${b.t==='cuart'?'<button class="b g sm" id="iArmy">⚔️ Entrenar</button>':''}${!C.wall&&!C.trap?'<button class="b s sm" id="iWall">🧱 Rodear con muros</button>':''}${b.t!=='ayto'?'<button class="b r sm" id="iDem">🗑️ Demoler</button>':''}</div>`;
  $('pX').onclick=()=>{p.hidden=true;sel=null;};
  const e=$('iUp');if(e)e.onclick=()=>{const c=cost(b.t,nl);if(!afford(c)){toast('Te faltan recursos');return;}const tt=btime(b.t,nl);
   if(tt&&builders()-busyB()<=0){toast('Todos los constructores están ocupados');return;}pay(c);if(tt)b.up={to:nl,end:Date.now()+tt*1000};else b.lv=nl;SFX.play('level');save();openInfo(b);topUI();};
  const f=$('iFast');if(f)f.onclick=()=>{b.up.end=Date.now();tick();openInfo(b);};
  const ar=$('iArmy');if(ar)ar.onclick=openArmy;const iw=$('iWall');if(iw)iw.onclick=()=>{surround(b);openInfo(b);};
+ const dm=$('iDem');if(dm)dm.onclick=()=>{demolish(b);p.hidden=true;sel=null;};
  $('iMove').onclick=()=>{ghost={t:b.t,i:b.i,j:b.j,d:b.d||'i',id:b.id};setMode('place');};
  const rw=$('iRow');if(rw)rw.onclick=()=>{let n=0;V.b.filter(x=>x.t==='muro'&&x.lv===b.lv).forEach(x=>{if(x.lv+1>thLv())return;const c=cost('muro',x.lv+1);if(afford(c)){pay(c);x.lv++;n++;}});save();toast(n?`${n} muros mejorados`:(b.lv+1>thLv()?'Mejora el Ayuntamiento':'No alcanza'));openInfo(b);topUI();};}
+// quitar un edificio o muro: devuelve la mitad de lo que costó su nivel (el Ayuntamiento no se puede quitar)
+function demolish(b){if(!b||b.t==='ayto'){toast('El Ayuntamiento no se puede quitar');return;}const c=cost(b.t,Math.max(1,b.up?b.up.to:b.lv)),cp=caps();
+ for(const k in c)V.res[k]=Math.min(cp[k],V.res[k]+Math.round(c[k]/2));V.b=V.b.filter(x=>x!==b);
+ const q=ctr(b),p=pt(q.x,q.y);fx.push({k:'txt',x:p.x,y:p.y-30,s:'🗑️',t:0,c:'#fff'});SFX.play('tap');save();topUI();barUI();}
 // ---------- tiempo: obras, entrenamiento y producción ----------
 function tick(){const t=Date.now();let ch=false;
  V.b.forEach(b=>{if(b.up&&t>=b.up.end){b.lv=b.up.to;delete b.up;ch=true;SFX.play('level');toast(`${CAT[b.t].n} ${b.lv===1?'construido':'mejorado a nivel '+b.lv}`);if(CAT[b.t].prod)b.last=t;}});
@@ -264,11 +271,15 @@ const stored=b=>{const C=CAT[b.t];if(!C.prod||b.lv<1||b.up)return 0;const h=(Dat
 function collect(b){const C=CAT[b.t],k=C.prod,n=Math.floor(stored(b)),c=caps();const add=Math.min(n,c[k]-V.res[k]);if(add<=0){toast('El almacén está lleno');return;}
  V.res[k]+=add;b.last=Date.now()-(n-add)/(C.rate*b.lv*TEST)*36e5;const q=ctr(b),p=pt(q.x,q.y);fx.push({k:'txt',x:p.x,y:p.y-40,s:'+'+add,t:0,c:'#fff'});SFX.play('coin');save();topUI();}
 // ---------- entrada táctil ----------
-const ptrs=new Map();let drag=null,pinch=null,moved=0,hold=null;
+const ptrs=new Map();let drag=null,pinch=null,moved=0,hold=null,skipTap=false;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;
  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.z};drag=null;clearTimeout(hold);clearInterval(hold);return;}
  const w=s2w(e.clientX,e.clientY);let onG=false;if(ghost){const t=toTile(w.x,w.y),r=rect(ghost);onG=t.i>=r.i0-1.5&&t.i<=r.i1+1.5&&t.j>=r.j0-1.5&&t.j<=r.j1+1.5;}
  drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,g:onG?{i:ghost.i,j:ghost.j,w}:null};
+ // mantener pulsado un edificio o muro: se levanta para moverlo arrastrando
+ if(mode==='home'&&ptrs.size===1){const hb=hit(w);clearTimeout(hold);if(hb)hold=setTimeout(()=>{if(moved>=6||!drag||ptrs.size!==1)return;
+  ghost={t:hb.t,i:hb.i,j:hb.j,d:hb.d||'i',id:hb.id};setMode('place');drag.g={i:ghost.i,j:ghost.j,w};skipTap=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  toast('Arrástralo y pulsa ✓ Colocar');},450);}
  if(mode==='attack'&&BT){clearTimeout(hold);clearInterval(hold);const sx=e.clientX,sy=e.clientY;hold=setTimeout(()=>{hold=setInterval(()=>{if(moved<10)BT.tap(s2w(sx,sy),true);},160);},350);}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];cam.z=pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d;clampCam();moved=99;return;}
@@ -277,7 +288,7 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(
  if(mode==='walls'&&!pinch){const w0=s2w(drag.x,drag.y),w1=s2w(e.clientX,e.clientY),a=toTile(w0.x,w0.y),c=toTile(w1.x,w1.y);wline={a:{i:Math.floor(a.i),j:Math.floor(a.j)},b:{i:Math.floor(c.i),j:Math.floor(c.j)}};return;}
  cam.x=drag.cx-dx/cam.z;cam.y=drag.cy-dy/cam.z;clampCam();});
 const up=e=>{const was=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;clearTimeout(hold);clearInterval(hold);if(!was)return;
- if(wline&&mode==='walls'&&ptrs.size===0){addWalls(lineCells(wline.a,wline.b));wline=null;}else if(drag&&moved<6&&ptrs.size===0)tap(s2w(e.clientX,e.clientY));if(ptrs.size===0)drag=null;};
+ if(wline&&mode==='walls'&&ptrs.size===0){addWalls(lineCells(wline.a,wline.b));wline=null;}else if(drag&&moved<6&&ptrs.size===0)tap(s2w(e.clientX,e.clientY));if(ptrs.size===0){drag=null;skipTap=false;}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.z*=e.deltaY<0?1.1:1/1.1;clampCam();},{passive:false});
 function hit(w){const t=toTile(w.x,w.y),i=Math.floor(t.i),j=Math.floor(t.j);
@@ -286,6 +297,8 @@ function hit(w){const t=toTile(w.x,w.y),i=Math.floor(t.i),j=Math.floor(t.j);
  for(const b of L){if(CAT[b.t].wall||CAT[b.t].trap)continue;const s=CAT[b.t].s,p=pt(b.i+s,b.j+s),w2=s*TW*.95;if(Math.abs(w.x-p.x)<w2*.7&&w.y<p.y&&w.y>p.y-w2*1.6)return b;}
  return null;}
 function tap(w){if(mode==='attack'){BT&&BT.tap(w);return;}
+ if(mode==='demol'){const b=hit(w);if(b)demolish(b);return;}
+ if(skipTap){skipTap=false;return;}
  if(mode==='walls'){wallTap(toTile(w.x,w.y));return;}
  if(mode==='place'){const t=toTile(w.x,w.y),r=rect(ghost);ghost.i=Math.round(t.i-(r.i1-r.i0)/2);ghost.j=Math.round(t.j-(r.j1-r.j0)/2);return;}
  const b=hit(w);if(!b){$('panel').hidden=true;sel=null;return;}
@@ -298,13 +311,14 @@ function drawImg(im,x,y,w,h,flip,alpha){if(!im.complete||!im.naturalWidth)return
 function quad(r,col){const a=w2s(pt(r.i0,r.j0).x,pt(r.i0,r.j0).y),b=w2s(pt(r.i1,r.j0).x,pt(r.i1,r.j0).y),c=w2s(pt(r.i1,r.j1).x,pt(r.i1,r.j1).y),d=w2s(pt(r.i0,r.j1).x,pt(r.i0,r.j1).y);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.lineTo(c.x,c.y);cx.lineTo(d.x,d.y);cx.closePath();cx.fillStyle=col;cx.fill();}
 const diamond=(i,j,s,col)=>quad({i0:i,j0:j,i1:i+s,j1:j+s},col);
 function drawGrid(){cx.save();cx.strokeStyle='#ffffff38';cx.lineWidth=1;cx.beginPath();for(let k=0;k<=N;k++){let a=w2s(pt(k,0).x,pt(k,0).y),b=w2s(pt(k,N).x,pt(k,N).y);cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);a=w2s(pt(0,k).x,pt(0,k).y);b=w2s(pt(N,k).x,pt(N,k).y);cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);}cx.stroke();cx.restore();}
-function bSprite(b,opt){opt=opt||{};const C=CAT[b.t],s=C.s,lv=Math.max(1,b.lv);const base=pt(b.i+s,b.j+s);let w=2*s*TW*.95,name;
+let SPR=.8;// tamaño del dibujo respecto a su cuadro (más pequeño para que quepa dentro de los muros)
+function bSprite(b,opt){opt=opt||{};const C=CAT[b.t],s=C.s,lv=Math.max(1,b.lv);const base=pt(b.i+s,b.j+s);let w=2*s*TW*SPR,name;
  if(b.t==='canon'){name=(opt.up?'canon_espalda_':'canon_frente_')+lvF(lv);w*=.8;}
  else if(b.t==='trampa')name='trampa_'+(opt.on?1:0);
  else name=C.img+'_'+lvF(lv);
  // ruinas propias de cada edificio (si aún no tiene, los escombros genéricos)
  if(opt.dead){const ru=A('ruina_'+C.img+'_'+lvF(lv));if(RUINS.has(C.img)&&ru.naturalWidth)name='ruina_'+C.img+'_'+lvF(lv);else{name=C.def?'escombros_1':'escombros_0';w*=.85;}}
- const im=A(name);if(!im.naturalWidth)return null;const h=w*im.naturalHeight/im.naturalWidth,y=base.y+s*TH*.12;
+ const im=A(name);if(!im.naturalWidth)return null;const h=w*im.naturalHeight/im.naturalWidth,y=base.y-s*TH*(1-SPR/.95)+s*TH*.12*SPR/.95;// el dibujo se encoge hacia el centro de su cuadro para que quepa dentro de los muros
  drawImg(im,base.x-w/2+(opt.dx||0),y-h,w,h,opt.flip,opt.alpha);return{x:base.x,y:y-h,w,h};}
 // muros: cada tramo une 4 casillas; pilar al empezar el tramo y al acabar si no sigue otro
 function wallDraw(L,alpha){const out=[];if(!MUR)return out;const K=MUR._.K,lvAt=new Map();
