@@ -138,7 +138,7 @@ const KEY='aldea_test_v2';
 let V=null;
 function fresh(){const t=Date.now();return{v:2,res:{w:1500,p:1500,o:1500},tro:0,nid:6,army:{},q:[],b:[
  {id:1,t:'ayto',i:28,j:28,lv:1},{id:2,t:'casa',i:24,j:29,lv:1},{id:3,t:'aser',i:23,j:23,lv:1,last:t},{id:4,t:'cant',i:33,j:23,lv:1,last:t},{id:5,t:'cuart',i:33,j:33,lv:1}]};}
-function load(){try{V=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!V||V.v!==2)V=fresh();V.army=V.army||{};V.q=V.q||[];}
+function load(){try{V=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!V||V.v!==2)V=fresh();V.army=V.army||{};V.q=V.q||[];if(!V.tidy){V.tidy=1;setTimeout(()=>{try{tidyWalls()}catch(e){}},500);}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(V));}catch(e){}}
 load();
 const thLv=()=>V.b.find(b=>b.t==='ayto').lv||1;
@@ -219,7 +219,13 @@ function addWalls(L,quiet){const g=occ();let n=0;for(const [i,j] of L){if(i<1||j
 function wallTap(t){const i=Math.floor(t.i),j=Math.floor(t.j),g=occ(),id=g[i*N+j];
  if(id){const b=V.b.find(x=>x.id===id);if(b.t==='muro'){V.b=V.b.filter(x=>x!==b);V.res.p+=Math.round(cost('muro',b.lv).p/2);save();barUI();topUI();}return;}addWalls([[i,j]]);}
 function surround(b){const r=rect(b),L=[];for(let i=r.i0-1;i<=r.i1;i++){L.push([i,r.j0-1]);L.push([i,r.j1]);}for(let j=r.j0;j<r.j1;j++){L.push([r.i0-1,j]);L.push([r.i1,j]);}
- const n=addWalls(L);toast(n?`${n} muros puestos alrededor`:'No se pudo poner ningún muro');}
+ const n=addWalls(L),q=n?tidyWalls():0;toast(n?`${n-q} muros puestos alrededor`:count('muro')>=maxOf('muro')?'Máximo de muros. Mejora el Ayuntamiento.':'No se pudo poner ningún muro');}
+// dos filas de muro pegadas en paralelo (dos recintos juntos): se quita la del medio y se devuelve la piedra; las puntas se quedan para que todo siga cerrado
+function tidyWalls(){const W=new Map();V.b.forEach(x=>{if(CAT[x.t].wall)W.set(x.i+','+x.j,x);});const h=(i,j)=>W.has(i+','+j),rm=new Set();
+ W.forEach(x=>{const i=x.i,j=x.j;
+  if(h(i,j-1)&&h(i,j+1)&&h(i+1,j)&&h(i+1,j-1)&&h(i+1,j+1))rm.add(x);
+  else if(h(i-1,j)&&h(i+1,j)&&h(i,j+1)&&h(i-1,j+1)&&h(i+1,j+1))rm.add(x);});
+ if(!rm.size)return 0;rm.forEach(x=>V.res.p+=cost('muro',1).p);V.b=V.b.filter(x=>!rm.has(x));save();barUI();topUI();return rm.size;}
 // ---------- ocupación ----------
 function occ(skipId){const g=new Int32Array(N*N);V.b.forEach(b=>{if(b.id===skipId)return;cells(b).forEach(([i,j])=>g[i*N+j]=b.id);});return g;}
 function fits(gb,skip){const g=occ(skip);return cells(gb).every(([i,j])=>i>=1&&j>=1&&i<N-1&&j<N-1&&!g[i*N+j]);}
@@ -304,8 +310,11 @@ function bSprite(b,opt){opt=opt||{};const C=CAT[b.t],s=C.s,lv=Math.max(1,b.lv);c
 function wallDraw(L,alpha){const out=[];if(!MUR)return out;const K=MUR._.K,lvAt=new Map();
  L.forEach(m=>lvAt.set(m.i+','+m.j,m.lv));const has=(i,j)=>lvAt.has(i+','+j);
  L.forEach(m=>{const i=m.i,j=m.j,mat=MAT[Math.max(1,Math.min(5,m.lv))-1],D=MUR[mat],c=pt(i+.5,j+.5);
-  const a=has(i+1,j),b=has(i-1,j),cc=has(i,j+1),d=has(i,j-1),straight=(a&&b&&!cc&&!d)||(cc&&d&&!a&&!b);
-  if(!straight||(i+j)%3===0)out.push({y:c.y+.02,f:()=>{const im=I(`aldea/muros/${mat}_p.webp`);drawImg(im,c.x-D.P.w/K/2,c.y-D.P.h/K+D.P.w/K*.3,D.P.w/K,D.P.h/K,false,alpha);}});
+  // dos filas de muro pegadas (p. ej. dos recintos juntos) se dibujan como dos líneas limpias, sin tablones cruzados ni montones de pilares
+  const runI=(x,y)=>has(x+1,y)&&has(x-1,y),runJ=(x,y)=>has(x,y+1)&&has(x,y-1);
+  const a=has(i+1,j)&&!(runJ(i,j)&&runJ(i+1,j)),b=has(i-1,j)&&!(runJ(i,j)&&runJ(i-1,j)),cc=has(i,j+1)&&!(runI(i,j)&&runI(i,j+1)),d=has(i,j-1)&&!(runI(i,j)&&runI(i,j-1)),straight=(a&&b&&!cc&&!d)||(cc&&d&&!a&&!b);
+  // pilar solo en esquinas, puntas y cruces (no en medio de los tramos rectos) y algo más fino que antes
+  const deg=a+b+cc+d;if(!straight&&deg!==0||deg===0)out.push({y:c.y+.02,f:()=>{const im=I(`aldea/muros/${mat}_p.webp`),pw=D.P.w/K*.72,ph=D.P.h/K*.9;drawImg(im,c.x-pw/2,c.y-ph+pw*.3,pw,ph,false,alpha);}});
   if(a)out.push({y:c.y+TH*.5,f:()=>{const im=I(`aldea/muros/${mat}_tL.webp`);drawImg(im,c.x-1/K,c.y-D.L.yb/K,D.L.w/K,D.L.h/K,false,alpha);}});
   if(cc)out.push({y:c.y+TH*.5,f:()=>{const im=I(`aldea/muros/${mat}_tR.webp`);drawImg(im,c.x-TW-1/K,c.y+TH-D.R.yb/K,D.R.w/K,D.R.h/K,false,alpha);}});});
  return out;}
