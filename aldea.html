@@ -87,6 +87,7 @@ const A=n=>I('aldea/img/'+n+'.webp');
 const ICON={w:'aldea/img/iconos_0.webp',p:'aldea/img/iconos_1.webp',o:'ui/r_coin.webp',star:'aldea/img/iconos_2.webp',shield:'aldea/img/iconos_3.webp'};
 let MUR=null;fetch('aldea/muros/muros.json').then(r=>r.json()).then(j=>MUR=j).catch(()=>{});
 const MAT=['madera','piedra','hierro','cristal','lava'];
+const RUINS=new Set(['ayuntamiento','aserradero','cantera','mina_oro']); // edificios que ya tienen su dibujo de ruinas
 const crImg=l=>G.imgOf?G.imgOf(l,0):'';
 // ---------- edificios ----------
 const TEST=20; // en pruebas todo produce 20 veces más rápido
@@ -295,7 +296,8 @@ function bSprite(b,opt){opt=opt||{};const C=CAT[b.t],s=C.s,lv=Math.max(1,b.lv);c
  if(b.t==='canon'){name=(opt.up?'canon_espalda_':'canon_frente_')+lvF(lv);w*=.8;}
  else if(b.t==='trampa')name='trampa_'+(opt.on?1:0);
  else name=C.img+'_'+lvF(lv);
- if(opt.dead){name=C.def?'escombros_1':'escombros_0';w*=.85;}
+ // ruinas propias de cada edificio (si aún no tiene, los escombros genéricos)
+ if(opt.dead){const ru=A('ruina_'+C.img+'_'+lvF(lv));if(RUINS.has(C.img)&&ru.naturalWidth)name='ruina_'+C.img+'_'+lvF(lv);else{name=C.def?'escombros_1':'escombros_0';w*=.85;}}
  const im=A(name);if(!im.naturalWidth)return null;const h=w*im.naturalHeight/im.naturalWidth,y=base.y+s*TH*.12;
  drawImg(im,base.x-w/2+(opt.dx||0),y-h,w,h,opt.flip,opt.alpha);return{x:base.x,y:y-h,w,h};}
 // muros: cada tramo une 4 casillas; pilar al empezar el tramo y al acabar si no sigue otro
