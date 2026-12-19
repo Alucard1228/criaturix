@@ -419,6 +419,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
       </div>
     </div>
     <div class="view" id="vSant"><iframe id="fSant" title="Santuario" src="about:blank"></iframe></div>
+    <div class="view" id="vAldea"><iframe id="fAldea" title="Aldea" src="about:blank"></iframe></div>
     <div class="view" id="vComb"><iframe id="fComb" title="Combate" src="about:blank"></iframe></div>
     <div class="view page" id="vExp"></div>
     <div class="view page" id="vShop"></div>
@@ -439,6 +440,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <button data-v="vExp"><b><img src="ui/ico4.webp" alt=""></b>Explorar<span class="dot" id="expDot" hidden></span></button>
     <button data-v="vShop"><b><img src="ui/ico5.webp" alt=""></b>Tienda<span class="dot" id="shopDot" hidden></span></button>
     <button data-v="vRank"><b><img src="ui/ico6.webp" alt=""></b>Ranking</button>
+    <button data-v="vAldea" id="aldBtn" hidden><b><img src="aldea/img/ayuntamiento_0.webp" alt=""></b>Aldea</button>
     <button data-v="vAdm" id="admBtn" hidden><b><img src="ui/ico8.webp" alt=""></b>Admin</button>
   </nav>
   <div class="ov" id="ovStart" hidden></div>
@@ -593,15 +595,16 @@ addEventListener('resize',()=>fitTT());
 const kNum=n=>n>=100000?Math.floor(n/1000)+'k':n>=10000?(Math.floor(n/100)/10).toLocaleString('es')+'k':n.toLocaleString('es');
 function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
   el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${kNum(S.coins)}</span>`:x==='gems'?`<span>💎 ${kNum(S.gems)}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');fitTT();}
-const VNAME={vAch:'Logros',vEv:'Navidad',vBoss:'Jefe mundial',vStory:'Historia',vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador'};
+const VNAME={vAch:'Logros',vEv:'Navidad',vBoss:'Jefe mundial',vStory:'Historia',vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador',vAldea:'Aldea'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
 function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;G.storyMode=null;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home){gt($('tbT'),VNAME[v]||'');fitTT();setTimeout(fitTT,80);}
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);if(v!=='vBoss'&&bsPV){bsPV.stop();bsPV=null;}SFX.music(v==='vComb'?'battle':'menu');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
+  if(v==='vAldea'&&!loaded.a){loaded.a=1;$('fAldea').src='aldea.html';}
   if(v==='vHome')renderHome();if(v==='vStory')renderStory();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();if(v==='vEv')renderEv();if(v==='vAch')renderAch();
-  const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
+  const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):v==='vAldea'?$('fAldea'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
 const goHome=()=>{if($('topbar').classList.contains('hide'))return;show('vHome');};
@@ -1168,7 +1171,7 @@ const PIN='1228';let taps=0,tapT=0;
 $('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7&&canAdm){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
 $('pinX').onclick=()=>{$('ovPin').hidden=true;};
 $('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){G.act('adm',['on']).then(()=>{$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}).catch(e=>toast(e.message));}else toast('PIN incorrecto');};
-function admUI(){$('admBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?7:6);}
+function admUI(){$('admBtn').hidden=!S.adm;$('aldBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?8:6);}
 let admSel=null;
 function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(prz.open){renderPrizes();return;}if(sts.open){renderStats();return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>
