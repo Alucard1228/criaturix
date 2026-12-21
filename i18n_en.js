@@ -1,6 +1,16 @@
 // Diccionario español → inglés. «#» = un número y «@» = el nombre de una criatura (se respetan tal cual).
 (function () {
 var D = {
+// ---------- clanes ----------
+'Clan': 'Clan', 'Clanes': 'Clans', 'Guerra': 'War', 'Miembros': 'Members', 'Misiones': 'Missions', 'Miembro': 'Member', 'Colíder': 'Co-leader', 'Líder': 'Leader', 'Puntos semana': 'Week points',
+'Guerra de hoy': "Today's war", 'Guerra anterior': 'Previous war', 'Atacar': 'Attack', 'Buscar clan': 'Find a clan', 'Fundar un clan': 'Found a clan', 'Fundar clan': 'Found clan', 'Unirse': 'Join', 'Pedir': 'Request',
+'Abierto': 'Open', 'Con solicitud': 'On request', 'Cerrado': 'Closed', 'Energía entre compañeros': 'Energy between clanmates', 'Pedir energía': 'Ask for energy', 'Regalar ⚡': 'Give ⚡', 'Tu petición': 'Your request',
+'Quieren entrar': 'Want to join', 'Aceptar': 'Accept', 'Ajustes del clan': 'Clan settings', 'Guardar': 'Save', 'Salir del clan': 'Leave clan', 'Hacer colíder': 'Make co-leader', 'Pasarle el liderazgo': 'Hand over leadership', 'Quitar colíder': 'Remove co-leader', 'Expulsar': 'Kick',
+'Misiones de esta semana': "This week's missions", 'Entre todos. Al cumplir una, premio para todo el clan.': 'All together. Complete one and the whole clan gets a prize.', 'Ganad combates': 'Win battles', 'Daño al jefe del viernes': 'Damage to the Friday boss', 'Estrellas en las guerras': 'Stars in wars',
+'Jefe del viernes': 'Friday boss', 'Ranking semanal': 'Weekly ranking', 'Clanes más fuertes': 'Strongest clans', 'Grupo del clan en Telegram': 'Clan group on Telegram', 'Cargando clan…': 'Loading clan…', 'Guerra de clanes': 'Clan war', '¡Atacar!': 'Attack!',
+'Aún no hay puntos esta semana. Se ganan en las guerras.': 'No points yet this week. They are earned in wars.', 'No hay clanes. ¡Funda el primero!': 'No clans yet. Found the first one!', 'Nombre del clan': 'Clan name', 'Descripción (opcional)': 'Description (optional)', 'Sin descripción': 'No description',
+'Únete a un clan para luchar cada día en la guerra de clanes contra clanes de tu nivel, ayudaros con energía, cumplir misiones juntos y subir en el ranking semanal. El clan también será el de la Aldea.': 'Join a clan to fight every day in the clan war against clans of your level, help each other with energy, complete missions together and climb the weekly ranking. Your clan will also be your Village clan.',
+'Los clanes funcionan dentro de Telegram, con conexión.': 'Clans work inside Telegram, with a connection.', 'Petición enviada a tu clan': 'Request sent to your clan', '¡Clan fundado!': 'Clan founded!', '¡Ya estás en el clan!': "You're in the clan!", 'Petición enviada al líder': 'Request sent to the leader', 'Has salido del clan': 'You left the clan', 'Clan actualizado': 'Clan updated',
 // ---------- general ----------
 'Inicio': 'Home', 'Equipo': 'Team', 'Combate': 'Battle', 'Explorar': 'Explore', 'Tienda': 'Shop', 'Ranking': 'Ranking', 'Perfil': 'Profile', 'Pase': 'Pass', 'Torneo': 'Tournament', 'Jefe': 'Boss', 'Jefe mundial': 'World boss', 'Administrador': 'Admin', 'Santuario': 'Sanctuary',
 'Tu equipo': 'Your team', 'Poder total #': 'Total power #', 'Poder': 'Power', '¡A combatir!': 'Fight!', '¡Combatir!': 'Fight!', '¡A luchar!': "Let's fight!",

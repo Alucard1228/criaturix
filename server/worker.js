@@ -58,7 +58,18 @@ var CORE = (function () {
     { k: 'pass10', s: 600, g: 0, pass: 1, lv: 10, t: 'Pase premium + 10 niveles' },
     { k: 'vip', s: 150, g: 0, vip: 1, sub: 1, t: 'Club VIP (1 mes)' },
     { k: 'xmas', s: 250, g: 600, cp: 150, fr: 8, once: 1, ev: 1, t: 'Pack de Navidad' },
-    { k: 'drg', s: 450, g: 500, leg: 33, szn: 1, once: 1, t: 'Pack Dragón Pirotecnia' }];
+    { k: 'drg', s: 450, g: 500, leg: 33, szn: 1, once: 1, t: 'Pack Dragón Pirotecnia' },
+    { k: 'clan', s: 100, g: 0, clan: 1, t: 'Fundar un clan' }];
+  // ---------- clanes ----------
+  // max: miembros · tro: copas para fundar · atk: ataques de guerra al día · don: regalos de energía al día
+  // war: premio de la guerra diaria [monedas, gemas] a los que atacaron (gana / empate / pierde) · wk: gemas del ranking semanal por puesto (1º, 2º, 3º, del 4º al 10º)
+  // mis: misiones semanales del clan (objetivo = per × miembros, mínimo 5 miembros), premio a todos los del clan
+  const CLAN = { max: 30, tro: 300, atk: 2, don: 5, war: { w: [300, 15], d: [200, 10], l: [100, 5] }, wk: [200, 120, 80, 30],
+    mis: [{ k: 'win', n: 'Ganad combates', per: 10, c: 200, g: 15 }, { k: 'boss', n: 'Daño al jefe del viernes', per: 3000, c: 200, g: 15 }, { k: 'star', n: 'Estrellas en las guerras', per: 3, c: 250, g: 20 }],
+    EMB: ['fire', 'water', 'plant', 'elec', 'earth', 'ice', 'light', 'shadow'] };
+  const clanDay = now => new Date(now).toISOString().slice(0, 10);
+  const clanWk = now => Math.floor((Math.floor(now / 864e5) - 4) / 7); // semanas de lunes a domingo (hora UTC)
+  const clanGoal = (m, n) => m.per * Math.max(5, n | 0);
   // oferta del día (con gemas): una distinta cada día, igual para todos
   const OFFERS = [
     { k: 'evo', t: 'Pack de evolución', d: '80 fragmentos y 1 cristal de evolución', p: 150, was: 230, give: { frags: 80, cry: 1 } },
@@ -499,6 +510,7 @@ var CORE = (function () {
     if (p.myth) { const free = MYTHS.filter(l => !S.cr.some(c => c.l === l)); if (free.length) { const l = pick(free, rnd); addCreature(S, l, 0, 1); parts.push(`¡${LINES[l].n[0]}, criatura mítica!`); } else { S.ess = (S.ess || 0) + 100; parts.push('+100 esencias míticas'); } }
     if (p.cp) { evInit(S, Date.now()).cp += p.cp; parts.push(`+${p.cp} copos de nieve`); }
     if (p.fr != null && !own(S).fr.includes(p.fr)) { own(S).fr.push(p.fr); parts.push(`marco «${FRAMES[p.fr].n}»`); }
+    if (p.clan) { S.clanTk = (S.clanTk | 0) + 1; parts.push('Ya puedes fundar tu clan'); }
     if (p.frags) { S.frags += p.frags; parts.push(`+${p.frags} fragmentos`); }
     if (p.cry) { S.crystals += p.cry; parts.push(`+${p.cry} cristal`); }
     if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
@@ -691,7 +703,7 @@ var CORE = (function () {
 
   // ---------- acciones (lo único que puede cambiar la partida) ----------
   // RANDOM: necesitan el azar del servidor. El resto el juego las aplica al momento y el servidor las repite.
-  const RANDOM = { socClaim: 1, crChest: 1, evGift: 1, evBuy: 1, starter: 1, daily: 1, buy: 1, offer: 1, bpClaim: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
+  const RANDOM = { clanGive: 1, socClaim: 1, crChest: 1, evGift: 1, evBuy: 1, starter: 1, daily: 1, buy: 1, offer: 1, bpClaim: 1, expClaim: 1, chest: 1, foe: 1, fightStart: 1, fightEnd: 1, adm: 1 };
   const A = {
     starter(S, [l], ctx) {
       if (S.cr.length) throw E('Ya tienes criaturas'); if (![0, 3, 6].includes(l)) throw E('Criatura no válida');
@@ -874,7 +886,8 @@ var CORE = (function () {
       const sig = teamSig(S); if (again || !S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; noteOpp(S); return { foe: S.fight.foe, lost };
     },
     fightStart(S, [mode, si], ctx) {
-      const tour = mode === true || mode === 'tour', bossM = mode === 'boss', story = mode === 'story';
+      const tour = mode === true || mode === 'tour', bossM = mode === 'boss', story = mode === 'story', clanM = mode === 'clan';
+      if (clanM && !(ctx.clan && ctx.clan.opp)) throw E(ctx.clanErr || 'La guerra de clanes solo funciona con conexión');
       if (story) { si = si | 0; if (si < 0 || si >= ST_N) throw E('Combate no válido'); if (si > (S.sto | 0)) throw E('Primero gana el combate anterior'); }
       const now = ctx.now; let lost = null;
       if (S.fight && S.fight.seed) { lost = A.fightEnd(S, [[], true], ctx).out; } // combate anterior sin terminar: cuenta como derrota
@@ -882,14 +895,16 @@ var CORE = (function () {
       let T = null, BS = null; if (bossM) { BS = bossInit(S, now); if (!BS) throw E('El jefe mundial aparece los viernes'); if (BS.att >= BOSS_ATT) throw E('Ya has usado tus 3 ataques de hoy'); }
       else if (tour) { T = tourInit(S, now); if (!T || !T.run) throw E('Entra al torneo para combatir'); if (T.run.n >= T_FIGHTS) throw E('Ya has hecho los 10 combates de esta entrada'); }
       else if (story && si === (S.sto | 0)) { /* historia: los combates nuevos no gastan energía */ }
+      else if (clanM) { /* guerra de clanes: tiene sus propios ataques diarios, no gasta energía */ }
       else if (!(S.adm && S.freeEn && ctx.owner)) { if (energy(S, now) < 1) throw E('Sin energía: recarga en la Tienda o espera'); if (S.en === EN_MAX) S.enTs = now; S.en--; }
-      const sig = teamSig(S); if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; if (!story && !BS) noteOpp(S);
+      const sig = teamSig(S); if (clanM) S.fight = { foe: genFoe(S, ctx.rnd, ctx.clan.opp), sig: 'clan' }; else if (story) S.fight = { foe: storyFoe(si), sig: 'story' }; else if (BS) { S.fight = { foe: bossFoe(S), sig: 'boss' }; BS.att++; } else if (!S.fight || S.fight.sig !== sig || S.fight.foe.boss) S.fight = { foe: genFoe(S, ctx.rnd, ctx.opp), sig }; if (!story && !BS && !clanM) noteOpp(S);
       S.fight.boss = BS ? BS.id : null; S.fight.story = story ? si : null; S.fight.free = story && si === (S.sto | 0) ? 1 : 0;
       S.fight.seed = 1 + Math.floor(ctx.rnd() * 2147483646); S.fight.team = my.map(c => c.i); S.fight.t = now; S.fight.tour = T ? T.id : null;
+      S.fight.clan = clanM ? { w: ctx.clan.w, c: ctx.clan.c, t: ctx.clan.t, n: ctx.clan.n } : null;
       // foto del equipo al empezar: lo que cambie durante el combate no cuenta
       const its = []; my.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) its.push(JSON.parse(JSON.stringify(it))); }));
       S.fight.snap = { cr: JSON.parse(JSON.stringify(my)), items: its };
-      return { foe: S.fight.foe, seed: S.fight.seed, team: S.fight.team, lost };
+      return { foe: S.fight.foe, seed: S.fight.seed, team: S.fight.team, lost, clan: S.fight.clan || undefined };
     },
     fightEnd(S, [choices, quit], ctx) {
       const F = S.fight; if (!F || !F.seed) throw E('No hay combate en curso');
@@ -900,6 +915,12 @@ var CORE = (function () {
         const B0 = S.boss && S.boss.id === F.boss ? S.boss : null; if (B0) { B0.dmg += dmg; B0.best = Math.max(B0.best || 0, dmg); }
         const c = Math.min(600, Math.round(dmg / 8)); S.coins += c; S.games++; track(S, ctx.now, 'fight'); stAdd(S, 'boss'); bpAdd(S, ctx.now, 'loss');
         return { win: false, boss: { dmg, id: F.boss }, out: [`Daño al jefe: ${dmg.toLocaleString('es')}`, `+${c} monedas`] };
+      }
+      if (F.clan) { // guerra de clanes: estrellas según las criaturas tuyas que siguen en pie (sin trofeos)
+        const Bt = quit || !snap.cr.length ? null : simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items), win = !!(Bt && Bt.win);
+        let st = 0; if (win) { const mine = Bt.units.filter(u => u.side === 'me'), al = mine.filter(u => u.hp > 0).length; st = al >= mine.length ? 3 : al >= 2 ? 2 : 1; }
+        S.fight = null; const c = 40 + st * 30; S.coins += c; S.games++; track(S, ctx.now, 'fight'); if (win) track(S, ctx.now, 'win'); bpAdd(S, ctx.now, win ? 'win' : 'loss');
+        return { win, clan: { ...F.clan, st }, out: [win ? `${'⭐'.repeat(st)} ${st} ${st === 1 ? 'estrella' : 'estrellas'} para tu clan` : 'Sin estrellas esta vez', `+${c} monedas`] };
       }
       const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
       if (F.story != null) { // historia: sin trofeos; la primera vez da premio extra y abre el siguiente combate
@@ -913,6 +934,13 @@ var CORE = (function () {
       let tr = null; if (tid && S.tour && S.tour.id === tid && S.tour.run) { const R = S.tour.run; R.n++; if (win) R.w++; tr = { n: R.n, w: R.w };
         if (R.n >= T_FIGHTS) { S.tour.best = Math.max(S.tour.best ?? 0, R.w); S.tour.run = null; tr.done = 1; out.push(`Torneo: ${R.w} victorias de ${T_FIGHTS}`); } }
       return { win, out, tr };
+    },
+    // regalar 1 de energía a un compañero de clan que la ha pedido (el servidor comprueba la petición)
+    clanGive(S, [rid], ctx) {
+      if (!ctx.don) throw E('Esta petición ya no está disponible'); const now = ctx.now; energy(S, now);
+      if (S.en < 1) throw E('No te queda energía para regalar'); const d = clanDay(now); if (!S.cdon || S.cdon.d !== d) S.cdon = { d, n: 0 };
+      if (S.cdon.n >= CLAN.don) throw E(`Ya has regalado ${CLAN.don} veces hoy`);
+      if (S.en === EN_MAX) S.enTs = now; S.en--; S.cdon.n++; S.coins += 25; return { don: ctx.don, out: ['+25 monedas por ayudar a tu clan'] };
     },
     // panel de administrador: solo la cuenta del dueño
     adm(S, [a, x, y], ctx) {
@@ -946,7 +974,7 @@ var CORE = (function () {
   }
 
   return {
-    LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
@@ -1364,7 +1392,7 @@ async function notify(env) {
   return { en: sent.length, out: done.length, blocked: blocked.length };
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === '0 0 1 * *' ? monthSnapshot(env) : Promise.all([notify(env), botsTick(env).catch(e => console.log('bots', e))])); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === '0 0 1 * *' ? monthSnapshot(env) : Promise.all([notify(env), botsTick(env).catch(e => console.log('bots', e)), clanTick(env, Date.now()).catch(e => console.log('clan', e))])); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -1446,6 +1474,8 @@ export default {
         const notes = await applyPurchases(env, uid, S);
         await seasonAndTour(env, uid, S, now, notes);
         await refRewards(env, uid, S, notes);
+        await applyInbox(env, uid, S, notes);
+        const cctx = await clanPre(env, uid, S, acts, now);
         const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
         const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         // misión "únete al canal": se comprueba con Telegram (el bot tiene que ser administrador del canal; si no puede comprobarlo, se da por buena)
@@ -1459,16 +1489,18 @@ export default {
           const id = x && typeof x.id === 'string' ? x.id.slice(0, 24) : null, hit = id && done.find(d => d[0] === id);
           if (hit) { res.push(hit[1]); continue; }
           let r;
-          try { r = { ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp, tgMember })) }; }
+          try { r = { ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp, tgMember, ...cctx })) }; }
           catch (e) { r = { err: e.game ? e.message : 'Error' }; if (!e.game) console.log(e.stack); }
           res.push(r); if (id) { done.push([id, CORE.RANDOM[x.a] || !r.ok ? r : { ok: 1 }]); if (done.length > 40) done.splice(0, done.length - 40); }
         }
         if (!owner) { S.adm = false; S.freeEn = false; }
         const ok = (res.some(r => r.ok) || notes.length || v < 0) ? await saveState(env, user, S, v, now) : true;
-        if (ok) { await bossHits(env, user, S, res, now); return json({ S, res, notes, now }); }
+        if (ok) { await bossHits(env, user, S, res, now); try { await clanPost(env, user, S, acts, res, now); } catch (e) { console.log('clan', e.stack); } return json({ S, res, notes, now }); }
       }
       return json({ error: 'ocupado, inténtalo otra vez' }, 503);
     }
+
+    if (path === '/api/clan') return clanApi(env, user, body);
 
     // clasificación del torneo de este fin de semana
     if (path === '/api/tour') {
@@ -1589,9 +1621,11 @@ export default {
         if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
         if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400);
         if (pk.vip && CORE.isVip(S, Date.now() + 2 * 864e5)) return json({ error: 'Ya eres del Club VIP: se renueva solo cada mes' }, 400); }
+      if (pk.clan) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (S.clanTk > 0) return json({ error: 'Ya tienes el permiso: funda tu clan desde la pantalla Clan' }, 400);
+        if ((S.tro | 0) < CORE.CLAN.tro) return json({ error: `Necesitas ${CORE.CLAN.tro} copas para fundar un clan` }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
+        description: pk.clan ? 'Permiso para fundar tu propio clan: guerras diarias, misiones en equipo y ranking semanal.' : pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],
@@ -1604,6 +1638,300 @@ export default {
     return json({ error: 'ruta desconocida' }, 404);
   },
 };
+
+
+// ---------- clanes ----------
+// Un clan sirve para Criaturix y para la Aldea. Guerra diaria contra un clan de poder parecido (copas sumadas),
+// donaciones de energía, misiones semanales y ranking semanal. Los premios llegan por el buzón (cinbox) al abrir el juego.
+const CL = CORE.CLAN;
+let clanReady = false;
+async function clanInit(env) {
+  if (clanReady) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS clans (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE COLLATE NOCASE, descr TEXT, emb INTEGER DEFAULT 0, mint INTEGER DEFAULT 0, typ INTEGER DEFAULT 0, link TEXT DEFAULT \'\', lead INTEGER, n INTEGER DEFAULT 0, pow INTEGER DEFAULT 0, wk INTEGER DEFAULT 0, wkp INTEGER DEFAULT 0, ts INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cmem (uid INTEGER PRIMARY KEY, cid INTEGER, role INTEGER DEFAULT 0, ts INTEGER)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS cmem_cid ON cmem (cid)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS creq (cid INTEGER, uid INTEGER, ts INTEGER, PRIMARY KEY (cid, uid))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cdon (id INTEGER PRIMARY KEY AUTOINCREMENT, cid INTEGER, uid INTEGER, need INTEGER, got INTEGER DEFAULT 0, ts INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cwar (day TEXT, cid INTEGER, opp INTEGER, oname TEXT, oemb INTEGER, roster TEXT, ostars INTEGER DEFAULT 0, res INTEGER, PRIMARY KEY (day, cid))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS catk (day TEXT, uid INTEGER, n INTEGER, cid INTEGER, tgt INTEGER, stars INTEGER DEFAULT 0, ts INTEGER, PRIMARY KEY (day, uid, n))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cmis (wk INTEGER, cid INTEGER, k TEXT, v INTEGER DEFAULT 0, done INTEGER DEFAULT 0, PRIMARY KEY (wk, cid, k))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cinbox (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, c INTEGER DEFAULT 0, g INTEGER DEFAULT 0, en INTEGER DEFAULT 0, t TEXT, ts INTEGER)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS cinbox_uid ON cinbox (uid, id)'),
+  ]);
+  clanReady = true;
+}
+const cErr = (m, st = 400) => json({ error: m }, st);
+const ROLE = ['Miembro', 'Colíder', 'Líder'];
+const now0 = () => Date.now();
+
+// premios del buzón: monedas, gemas y energía (de guerras, misiones, ranking y regalos de compañeros)
+async function applyInbox(env, uid, S, notes) {
+  await clanInit(env);
+  const r = await env.DB.prepare('SELECT id, c, g, en, t FROM cinbox WHERE uid=? AND id>? ORDER BY id LIMIT 30').bind(uid, S.inbx | 0).all();
+  for (const x of r.results || []) { S.inbx = x.id; S.coins += x.c | 0; S.gems += x.g | 0;
+    if (x.en) { CORE.energy(S, Date.now()); S.en = Math.min(CORE.EN_MAX + 5, S.en + x.en); }
+    if (x.t) notes.push(x.t); }
+}
+const inbox = (env, uid, c, g, en, t, now) => env.DB.prepare('INSERT INTO cinbox (uid, c, g, en, t, ts) VALUES (?,?,?,?,?,?)').bind(uid, c | 0, g | 0, en | 0, t, now);
+
+async function myClan(env, uid) { return env.DB.prepare('SELECT m.role, m.ts AS mts, c.* FROM cmem m JOIN clans c ON c.id=m.cid WHERE m.uid=?').bind(uid).first(); }
+async function members(env, cid) {
+  const r = await env.DB.prepare('SELECT m.uid, m.role, m.ts, p.name, p.tro, p.av, p.fr, p.ts AS seen FROM cmem m LEFT JOIN players p ON p.uid=m.uid WHERE m.cid=? ORDER BY m.role DESC, p.tro DESC').bind(cid).all();
+  return r.results || [];
+}
+async function clanRecount(env, cid) {
+  await env.DB.prepare('UPDATE clans SET n=(SELECT COUNT(*) FROM cmem WHERE cid=?), pow=(SELECT COALESCE(SUM(p.tro),0) FROM cmem m JOIN players p ON p.uid=m.uid WHERE m.cid=?) WHERE id=?').bind(cid, cid, cid).run();
+}
+
+// guerra del día: si el clan aún no tiene rival hoy, se busca un clan libre de poder parecido;
+// si no hay ninguno, el rival es un clan de jugadores de copas parecidas (sus equipos de verdad)
+const NAMES_A = ['Garras', 'Colmillos', 'Alas', 'Escamas', 'Rugidos', 'Llamas', 'Sombras', 'Truenos', 'Raíces', 'Cristales'];
+const NAMES_B = ['del Norte', 'Salvajes', 'Eternas', 'de Hierro', 'del Alba', 'Feroces', 'Ocultas', 'de Plata', 'Indomables', 'del Volcán'];
+async function ensureWar(env, C, now) {
+  const day = CORE.clanDay(now);
+  let w = await env.DB.prepare('SELECT * FROM cwar WHERE day=? AND cid=?').bind(day, C.id).first(); if (w) return w;
+  await clanRecount(env, C.id); const me = await env.DB.prepare('SELECT * FROM clans WHERE id=?').bind(C.id).first();
+  const mine = await members(env, C.id);
+  // 1) otro clan de verdad sin guerra hoy, con poder parecido
+  const cand = await env.DB.prepare('SELECT * FROM clans WHERE id<>? AND n>0 AND id NOT IN (SELECT cid FROM cwar WHERE day=?) ORDER BY ABS(pow-?) LIMIT 1').bind(C.id, day, me.pow).first();
+  if (cand && Math.abs(cand.pow - me.pow) <= Math.max(600, me.pow * .35)) {
+    const theirs = await members(env, cand.id);
+    const ros = l => JSON.stringify(l.slice(0, CL.max).map(m => ({ u: m.uid, n: String(m.name || 'Jugador').slice(0, 24), t: m.tro | 0 })));
+    const a = await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, cand.id, me.id, me.name, me.emb, ros(mine)).run();
+    if (a.meta.changes) {
+      await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, me.id, cand.id, cand.name, cand.emb, ros(theirs)).run();
+      return env.DB.prepare('SELECT * FROM cwar WHERE day=? AND cid=?').bind(day, me.id).first();
+    }
+  }
+  // 2) clan rival de jugadores sueltos: uno por cada miembro, con copas parecidas a las suyas
+  const used = new Set(mine.map(m => m.uid)), ros = [];
+  for (const m of mine.slice(0, CL.max)) {
+    const t = m.tro | 0; let pick = null;
+    for (const wd of [100, 300, 1000, 1e6]) {
+      const r = await env.DB.prepare('SELECT p.uid, p.name, p.tro FROM players p WHERE p.tro BETWEEN ? AND ? AND (p.uid<0 OR EXISTS (SELECT 1 FROM saves s WHERE s.uid=p.uid)) ORDER BY RANDOM() LIMIT 8').bind(t - wd, t + wd).all();
+      pick = (r.results || []).find(x => !used.has(x.uid)); if (pick) break;
+    }
+    if (!pick) pick = { uid: -1e9 - ros.length, name: 'Guerrero', tro: t };
+    used.add(pick.uid); ros.push({ u: pick.uid, n: String(pick.name || 'Jugador').slice(0, 24), t: pick.tro | 0 });
+  }
+  const r2 = Math.abs(hash32(C.id + day)), oname = NAMES_A[r2 % 10] + ' ' + NAMES_B[(r2 >> 4) % 10];
+  await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, C.id, 0, oname, (r2 >> 8) % 8, JSON.stringify(ros)).run();
+  return env.DB.prepare('SELECT * FROM cwar WHERE day=? AND cid=?').bind(day, C.id).first();
+}
+// el equipo del rival de guerra: el suyo de verdad si es un jugador; si es inventado, uno parecido al tuyo (siempre el mismo ese día)
+function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+async function clanOpp(env, uid, S, t, day) {
+  if (t.u > 0) { const row = await env.DB.prepare('SELECT data FROM saves WHERE uid=?').bind(t.u).first(); let O = null; try { O = row && JSON.parse(row.data); } catch (e) {}
+    if (O && O.cr && O.cr.length) return { name: O.name || t.n, tro: O.tro | 0, ...CORE.teamSnap(O) }; }
+  const f = CORE.genFoe(S, seeded(hash32(day + ':' + uid + ':' + t.u)), { bot: 1, name: t.n, tro: t.t });
+  return { name: f.name, tro: f.tro, team: f.team, items: [] };
+}
+function hash32(s) { s = String(s); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+// estrellas de un clan en una guerra: la mejor de cada rival atacado
+async function warStars(env, day, cid) {
+  const r = await env.DB.prepare('SELECT tgt, MAX(stars) AS s FROM catk WHERE day=? AND cid=? GROUP BY tgt').bind(day, cid).all();
+  const per = {}; let tot = 0; for (const x of r.results || []) { per[x.tgt] = x.s; tot += x.s; } return { per, tot };
+}
+// estrellas del clan rival inventado: según lo fuerte que sea el clan y un poco de suerte (siempre igual para ese día)
+function botStars(w) { const ros = JSON.parse(w.roster || '[]'), r = Math.abs(hash32('b' + w.cid + w.day)); return Math.round(ros.length * 3 * (0.35 + (r % 100) / 100 * 0.45)); } // entre el 35 % y el 80 % de las estrellas posibles
+
+// cierre de las guerras de ayer y del ranking de la semana pasada (lo hace la tarea de cada 5 minutos)
+async function clanTick(env, now) {
+  await clanInit(env);
+  const yday = CORE.clanDay(now - 864e5);
+  const done = await env.DB.prepare("SELECT v FROM cfg WHERE k='cw_res'").first();
+  if (!done || done.v < yday) {
+    const ws = await env.DB.prepare('SELECT * FROM cwar WHERE day<=? AND res IS NULL LIMIT 200').bind(yday).all(); const q = [];
+    for (const w of ws.results || []) {
+      const my = (await warStars(env, w.day, w.cid)).tot, op = w.opp ? (await warStars(env, w.day, w.opp)).tot : botStars(w);
+      const res = my > op ? 2 : my === op ? 1 : 0, P = CL.war[['l', 'd', 'w'][res]];
+      q.push(env.DB.prepare('UPDATE cwar SET res=?, ostars=? WHERE day=? AND cid=?').bind(res, op, w.day, w.cid));
+      const at = await env.DB.prepare('SELECT DISTINCT uid FROM catk WHERE day=? AND cid=?').bind(w.day, w.cid).all();
+      const txt = `${['😞 Tu clan perdió', '🤝 Tu clan empató', '🏆 ¡Tu clan ganó'][res]} la guerra contra ${w.oname} (${my}⭐ a ${op}⭐)${res === 2 ? '!' : ''} +${P[0]} monedas · +${P[1]} gemas`;
+      for (const a of at.results || []) q.push(inbox(env, a.uid, P[0], P[1], 0, txt, now));
+      q.push(env.DB.prepare('UPDATE clans SET wkp=CASE WHEN wk=? THEN wkp ELSE 0 END+?, wk=? WHERE id=?').bind(CORE.clanWk(now - 864e5), my + [0, 1, 3][res] * 5, CORE.clanWk(now - 864e5), w.cid));
+    }
+    q.push(env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('cw_res', ?)").bind(yday));
+    for (let i = 0; i < q.length; i += 50) await env.DB.batch(q.slice(i, i + 50));
+  }
+  // ranking semanal: el lunes se pagan los premios de la semana anterior
+  const lw = CORE.clanWk(now) - 1, wd = await env.DB.prepare("SELECT v FROM cfg WHERE k='cw_wk'").first();
+  if (!wd || +wd.v < lw) {
+    const top = await env.DB.prepare('SELECT id, name, wkp FROM clans WHERE wk=? AND wkp>0 ORDER BY wkp DESC LIMIT 10').bind(lw).all(); const q = [];
+    (top.results || []).forEach((c, i) => q.push(env.DB.prepare('INSERT INTO cinbox (uid, c, g, en, t, ts) SELECT uid, 0, ?, 0, ?, ? FROM cmem WHERE cid=?')
+      .bind(CL.wk[Math.min(i, 3)], `🏅 Tu clan quedó ${i + 1}º en el ranking semanal de clanes: +${CL.wk[Math.min(i, 3)]} gemas`, now, c.id)));
+    q.push(env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('cw_wk', ?)").bind(String(lw)));
+    await env.DB.batch(q);
+  }
+}
+
+// misiones semanales: suma lo que hacen los miembros; al completarla, premio para todo el clan
+async function misAdd(env, cid, k, v, now) {
+  if (!(v > 0)) return; const wk = CORE.clanWk(now), m = CL.mis.find(x => x.k === k); if (!m) return;
+  await env.DB.prepare('INSERT INTO cmis (wk, cid, k, v) VALUES (?,?,?,?) ON CONFLICT(wk, cid, k) DO UPDATE SET v=v+excluded.v').bind(wk, cid, k, v).run();
+  const C = await env.DB.prepare('SELECT n FROM clans WHERE id=?').bind(cid).first(); const goal = CORE.clanGoal(m, C ? C.n : 5);
+  const r = await env.DB.prepare('UPDATE cmis SET done=1 WHERE wk=? AND cid=? AND k=? AND done=0 AND v>=?').bind(wk, cid, k, goal).run();
+  if (r.meta.changes) await env.DB.prepare('INSERT INTO cinbox (uid, c, g, en, t, ts) SELECT uid, ?, ?, 0, ?, ? FROM cmem WHERE cid=?')
+    .bind(m.c, m.g, `🎯 Misión de clan cumplida: «${m.n}» +${m.c} monedas · +${m.g} gemas`, now, cid).run();
+}
+
+// antes de las acciones: comprueba ataques de guerra y regalos, y prepara el rival
+async function clanPre(env, uid, S, acts, now) {
+  const ctx = {};
+  const fa = acts.find(x => x && x.a === 'fightStart' && Array.isArray(x.args) && x.args[0] === 'clan');
+  const ga = acts.find(x => x && x.a === 'clanGive' && Array.isArray(x.args));
+  if (!fa && !ga) return ctx;
+  await clanInit(env); const C = await myClan(env, uid); if (!C) { ctx.clanErr = 'No estás en ningún clan'; return ctx; }
+  if (fa) {
+    const tgt = Math.trunc(+fa.args[1]), w = await ensureWar(env, C, now), ros = JSON.parse(w.roster || '[]'), t = ros.find(x => x.u === tgt);
+    const used = await env.DB.prepare('SELECT COUNT(*) AS n FROM catk WHERE day=? AND uid=?').bind(w.day, uid).first();
+    if (t && used.n < CL.atk) {
+      const opp = await clanOpp(env, uid, S, t, w.day);
+      ctx.clan = { w: w.day, c: C.id, t: tgt, n: used.n + 1, opp };
+    } else ctx.clanErr = !t ? 'Ese rival no está en esta guerra' : `Ya has usado tus ${CL.atk} ataques de guerra de hoy`;
+  }
+  if (ga) { const rid = Math.trunc(+ga.args[0]), d = await env.DB.prepare('SELECT * FROM cdon WHERE id=? AND cid=?').bind(rid, C.id).first();
+    if (d && d.uid !== uid && d.got < d.need && now - d.ts < 864e5) ctx.don = rid; }
+  return ctx;
+}
+// después de las acciones: guarda ataques, estrellas, regalos y progreso de misiones
+async function clanPost(env, user, S, acts, res, now) {
+  const uid = user.id; let C = null;
+  const getC = async () => C || (C = await (clanInit(env).then(() => myClan(env, uid))));
+  for (let i = 0; i < res.length; i++) { const r = res[i], a = acts[i]; if (!r || !r.ok || !r.r) continue; const x = r.r;
+    if (a && a.a === 'fightStart' && x.clan) await env.DB.prepare('INSERT OR IGNORE INTO catk (day, uid, n, cid, tgt, stars, ts) VALUES (?,?,?,?,?,0,?)').bind(x.clan.w, uid, x.clan.n, x.clan.c, x.clan.t, now).run();
+    if (x.clan && x.clan.st != null) { await env.DB.prepare('UPDATE catk SET stars=MAX(stars,?) WHERE day=? AND uid=? AND n=?').bind(x.clan.st, x.clan.w, uid, x.clan.n).run(); if (x.clan.st) await misAdd(env, x.clan.c, 'star', x.clan.st, now); }
+    if (a && a.a === 'fightEnd' && x.win && !x.clan && !x.boss) { const c = await getC(); if (c) await misAdd(env, c.id, 'win', 1, now); }
+    if (x.boss && x.boss.dmg > 0) { const c = await getC(); if (c) await misAdd(env, c.id, 'boss', x.boss.dmg, now); }
+    if (x.don) { const d = await env.DB.prepare('UPDATE cdon SET got=got+1 WHERE id=? AND got<need').bind(x.don).run();
+      const row = await env.DB.prepare('SELECT uid FROM cdon WHERE id=?').bind(x.don).first();
+      if (d.meta.changes && row) await inbox(env, row.uid, 0, 0, 1, `⚡ ${String(S.name || 'Un compañero').slice(0, 24)} te ha regalado 1 de energía`, now).run(); }
+  }
+}
+
+// /api/clan: todo lo del clan (ver, buscar, fundar, unirse, salir, roles, peticiones, guerra)
+async function clanApi(env, user, body) {
+  await clanInit(env);
+  const uid = user.id, now = now0(), op = String(body.op || 'me'), owner = uid === OWNER;
+  const C = await myClan(env, uid);
+  const loadS = async () => (await loadState(env, user, owner, now)).S;
+  const isLead = C && C.role >= 1, isBoss = C && C.role === 2;
+  const nameOk = n => { n = CORE.cleanName(n, 20); if (n.length < 3) throw new Error('El nombre del clan necesita al menos 3 letras'); return n; };
+  try {
+    if (op === 'list') { // clanes para unirse: los de poder más parecido al tuyo, o buscando por nombre
+      const qy = CORE.cleanName(body.q || '', 20), me = await env.DB.prepare('SELECT tro FROM players WHERE uid=?').bind(uid).first(), t = me ? me.tro : 0;
+      const r = qy ? await env.DB.prepare('SELECT id, name, emb, n, pow, mint, typ FROM clans WHERE name LIKE ? ORDER BY pow DESC LIMIT 30').bind('%' + qy + '%').all()
+        : await env.DB.prepare('SELECT id, name, emb, n, pow, mint, typ FROM clans WHERE n<? AND typ<2 AND mint<=? ORDER BY ABS(pow/MAX(n,1)-?) LIMIT 30').bind(CL.max, t, t).all();
+      return json({ list: r.results || [] });
+    }
+    if (op === 'top') { // ranking semanal de clanes
+      const wk = CORE.clanWk(now), r = await env.DB.prepare('SELECT id, name, emb, n, wkp FROM clans WHERE wk=? AND wkp>0 ORDER BY wkp DESC LIMIT 30').bind(wk).all();
+      const r2 = await env.DB.prepare('SELECT id, name, emb, n, pow FROM clans ORDER BY pow DESC LIMIT 30').all();
+      return json({ week: r.results || [], pow: r2.results || [], left: (CORE.clanWk(now) + 1) * 7 * 864e5 + 4 * 864e5 - now });
+    }
+    if (op === 'view') { const id = Math.trunc(+body.id), c = await env.DB.prepare('SELECT id, name, descr, emb, n, pow, mint, typ FROM clans WHERE id=?').bind(id).first();
+      if (!c) return cErr('Ese clan ya no existe'); const mem = (await members(env, id)).map(m => ({ name: m.name, tro: m.tro, role: m.role, av: m.av, fr: m.fr }));
+      return json({ clan: c, mem }); }
+    if (op === 'create') {
+      if (C) return cErr('Ya estás en un clan'); const S = await loadS();
+      if ((S.tro | 0) < CL.tro && !owner) return cErr(`Necesitas ${CL.tro} copas para fundar un clan`);
+      if (!(S.clanTk > 0) && !owner) return cErr('Para fundar un clan primero compra el permiso con estrellas', 402);
+      const name = nameOk(body.name), descr = CORE.cleanName(body.descr || '', 120), emb = Math.max(0, Math.min(7, body.emb | 0)), mint = Math.max(0, Math.min(5000, body.mint | 0)), typ = Math.max(0, Math.min(2, body.typ | 0));
+      if (await env.DB.prepare('SELECT 1 FROM clans WHERE name=?').bind(name).first()) return cErr('Ya hay un clan con ese nombre');
+      // gasta el permiso en la partida (con reintentos por si cambia a la vez)
+      for (let k = 0; k < 4; k++) { const L = await loadState(env, user, owner, now);
+        if (!(L.S.clanTk > 0)) { if (owner) break; return cErr('Para fundar un clan primero compra el permiso con estrellas', 402); }
+        L.S.clanTk--; if (await saveState(env, user, L.S, L.v, now)) break; if (k === 3) return cErr('Ocupado, inténtalo otra vez', 503); }
+      const r = await env.DB.prepare('INSERT INTO clans (name, descr, emb, mint, typ, lead, n, ts) VALUES (?,?,?,?,?,?,1,?)').bind(name, descr, emb, mint, typ, uid, now).run();
+      const cid = r.meta.last_row_id; await env.DB.prepare('INSERT OR REPLACE INTO cmem (uid, cid, role, ts) VALUES (?,?,2,?)').bind(uid, cid, now).run(); await clanRecount(env, cid);
+      return json({ ok: true, id: cid });
+    }
+    if (op === 'join') {
+      if (C) return cErr('Primero sal de tu clan'); const id = Math.trunc(+body.id), c = await env.DB.prepare('SELECT * FROM clans WHERE id=?').bind(id).first();
+      if (!c) return cErr('Ese clan ya no existe'); if (c.n >= CL.max) return cErr('El clan está lleno');
+      const me = await env.DB.prepare('SELECT tro FROM players WHERE uid=?').bind(uid).first(); if ((me ? me.tro : 0) < c.mint) return cErr(`Este clan pide ${c.mint} copas`);
+      if (c.typ === 2) return cErr('Este clan está cerrado');
+      if (c.typ === 1) { await env.DB.prepare('INSERT OR REPLACE INTO creq (cid, uid, ts) VALUES (?,?,?)').bind(id, uid, now).run(); return json({ ok: true, req: 1 }); }
+      await env.DB.prepare('INSERT OR REPLACE INTO cmem (uid, cid, role, ts) VALUES (?,?,0,?)').bind(uid, id, now).run(); await env.DB.prepare('DELETE FROM creq WHERE uid=?').bind(uid).run(); await clanRecount(env, id);
+      return json({ ok: true });
+    }
+    if (!C) { // sin clan: lo básico para la pantalla de buscar/fundar
+      const S = await loadS(), rq = await env.DB.prepare('SELECT c.id, c.name FROM creq r JOIN clans c ON c.id=r.cid WHERE r.uid=?').bind(uid).all();
+      return json({ clan: null, tk: S.clanTk | 0, tro: S.tro | 0, reqs: rq.results || [] });
+    }
+    if (op === 'leave') {
+      await env.DB.prepare('DELETE FROM cmem WHERE uid=?').bind(uid).run();
+      const rest = await members(env, C.id);
+      if (!rest.length) { await env.DB.batch([env.DB.prepare('DELETE FROM clans WHERE id=?').bind(C.id), env.DB.prepare('DELETE FROM creq WHERE cid=?').bind(C.id), env.DB.prepare('DELETE FROM cdon WHERE cid=?').bind(C.id)]); return json({ ok: true }); }
+      if (C.role === 2) { const nx = rest.slice().sort((a, b) => b.role - a.role || a.ts - b.ts)[0]; await env.DB.prepare('UPDATE cmem SET role=2 WHERE uid=?').bind(nx.uid).run(); await env.DB.prepare('UPDATE clans SET lead=? WHERE id=?').bind(nx.uid, C.id).run(); }
+      await clanRecount(env, C.id); return json({ ok: true });
+    }
+    if (op === 'kick' || op === 'promote' || op === 'demote') {
+      const t = Math.trunc(+body.uid), m = await env.DB.prepare('SELECT * FROM cmem WHERE uid=? AND cid=?').bind(t, C.id).first();
+      if (!m || t === uid) return cErr('Ese jugador no está en tu clan');
+      if (op === 'kick') { if (!isLead || m.role >= C.role) return cErr('No puedes expulsar a ese jugador'); await env.DB.prepare('DELETE FROM cmem WHERE uid=?').bind(t).run(); await clanRecount(env, C.id); }
+      if (op === 'promote') { if (!isBoss) return cErr('Solo el líder puede dar cargos');
+        if (m.role === 1) { // pasar el liderazgo
+          await env.DB.batch([env.DB.prepare('UPDATE cmem SET role=2 WHERE uid=?').bind(t), env.DB.prepare('UPDATE cmem SET role=1 WHERE uid=?').bind(uid), env.DB.prepare('UPDATE clans SET lead=? WHERE id=?').bind(t, C.id)]);
+        } else await env.DB.prepare('UPDATE cmem SET role=1 WHERE uid=?').bind(t).run(); }
+      if (op === 'demote') { if (!isBoss || m.role !== 1) return cErr('Solo el líder puede quitar cargos'); await env.DB.prepare('UPDATE cmem SET role=0 WHERE uid=?').bind(t).run(); }
+      return json({ ok: true });
+    }
+    if (op === 'accept' || op === 'reject') {
+      if (!isLead) return cErr('Solo el líder y los colíderes'); const t = Math.trunc(+body.uid);
+      const rq = await env.DB.prepare('SELECT 1 FROM creq WHERE cid=? AND uid=?').bind(C.id, t).first(); if (!rq) return cErr('Esa petición ya no está');
+      await env.DB.prepare('DELETE FROM creq WHERE cid=? AND uid=?').bind(C.id, t).run();
+      if (op === 'accept') { if (C.n >= CL.max) return cErr('El clan está lleno'); if (await env.DB.prepare('SELECT 1 FROM cmem WHERE uid=?').bind(t).first()) return cErr('Ya se ha unido a otro clan');
+        await env.DB.prepare('INSERT INTO cmem (uid, cid, role, ts) VALUES (?,?,0,?)').bind(t, C.id, now).run(); await env.DB.prepare('DELETE FROM creq WHERE uid=?').bind(t).run(); await clanRecount(env, C.id); }
+      return json({ ok: true });
+    }
+    if (op === 'edit') {
+      if (!isBoss) return cErr('Solo el líder puede cambiar el clan');
+      const descr = CORE.cleanName(body.descr || '', 120), emb = Math.max(0, Math.min(7, body.emb | 0)), mint = Math.max(0, Math.min(5000, body.mint | 0)), typ = Math.max(0, Math.min(2, body.typ | 0));
+      let link = String(body.link || '').trim().slice(0, 80); if (link && !/^https:\/\/t\.me\/[A-Za-z0-9_+\/-]+$/.test(link)) return cErr('El enlace tiene que ser de Telegram (https://t.me/...)');
+      await env.DB.prepare('UPDATE clans SET descr=?, emb=?, mint=?, typ=?, link=? WHERE id=?').bind(descr, emb, mint, typ, link, C.id).run(); return json({ ok: true });
+    }
+    if (op === 'scout') { // ver el equipo de un rival de la guerra antes de atacarle
+      const w = await ensureWar(env, C, now), t = JSON.parse(w.roster || '[]').find(x => x.u === Math.trunc(+body.t)); if (!t) return cErr('Ese rival no está en esta guerra');
+      const S = await loadS(); if (!CORE.fightTeam(S).length) return cErr('Primero elige tu equipo'); return json({ foe: CORE.genFoe(S, Math.random, await clanOpp(env, uid, S, t, w.day)) });
+    }
+    if (op === 'askEn') { // pedir energía a los compañeros (una petición abierta cada 8 horas)
+      const last = await env.DB.prepare('SELECT ts FROM cdon WHERE uid=? ORDER BY ts DESC LIMIT 1').bind(uid).first();
+      if (last && now - last.ts < 8 * 3600e3) return cErr('Puedes pedir energía cada 8 horas');
+      await env.DB.prepare('INSERT INTO cdon (cid, uid, need, ts) VALUES (?,?,3,?)').bind(C.id, uid, now).run(); return json({ ok: true });
+    }
+    // op 'me': todo lo de mi clan
+    await clanRecount(env, C.id);
+    const c = await env.DB.prepare('SELECT * FROM clans WHERE id=?').bind(C.id).first(), mem = await members(env, C.id); let w = await ensureWar(env, C, now);
+    // contra un clan inventado: si se han unido compañeros nuevos hoy, se añaden rivales para ellos
+    if (!w.opp) { const R = JSON.parse(w.roster || '[]'); if (R.length < Math.min(CL.max, mem.length)) { const used = new Set([...R.map(x => x.u), ...mem.map(m => m.uid)]);
+      for (const m of mem.slice(R.length, CL.max)) { const t = m.tro | 0; let pk = null;
+        for (const wd of [100, 300, 1000, 1e6]) { const r = await env.DB.prepare('SELECT uid, name, tro FROM players WHERE tro BETWEEN ? AND ? AND (uid<0 OR EXISTS (SELECT 1 FROM saves s WHERE s.uid=players.uid)) ORDER BY RANDOM() LIMIT 8').bind(t - wd, t + wd).all(); pk = (r.results || []).find(x => !used.has(x.uid)); if (pk) break; }
+        if (!pk) pk = { uid: -1e9 - R.length, name: 'Guerrero', tro: t }; used.add(pk.uid); R.push({ u: pk.uid, n: String(pk.name || 'Jugador').slice(0, 24), t: pk.tro | 0 }); }
+      await env.DB.prepare('UPDATE cwar SET roster=? WHERE day=? AND cid=?').bind(JSON.stringify(R), w.day, C.id).run(); w = { ...w, roster: JSON.stringify(R) }; } }
+    const ros = JSON.parse(w.roster || '[]'), mine = await warStars(env, w.day, C.id), theirs = w.opp ? await warStars(env, w.day, w.opp) : null;
+    const atk = await env.DB.prepare('SELECT uid, n, tgt, stars FROM catk WHERE day=? AND cid=?').bind(w.day, C.id).all();
+    const myAtk = (atk.results || []).filter(x => x.uid === uid).length;
+    const prev = await env.DB.prepare('SELECT day, oname, ostars, res FROM cwar WHERE cid=? AND res IS NOT NULL ORDER BY day DESC LIMIT 1').bind(C.id).first();
+    const prevMy = prev ? (await warStars(env, prev.day, C.id)).tot : 0;
+    const wk = CORE.clanWk(now), mis = await env.DB.prepare('SELECT k, v, done FROM cmis WHERE wk=? AND cid=?').bind(wk, C.id).all();
+    const dons = await env.DB.prepare('SELECT d.id, d.uid, d.need, d.got, d.ts, p.name FROM cdon d JOIN cmem m ON m.uid=d.uid AND m.cid=d.cid LEFT JOIN players p ON p.uid=d.uid WHERE d.cid=? AND d.got<d.need AND d.ts>? ORDER BY d.ts DESC LIMIT 20').bind(C.id, now - 864e5).all();
+    const reqs = isLead ? await env.DB.prepare('SELECT r.uid, p.name, p.tro FROM creq r LEFT JOIN players p ON p.uid=r.uid WHERE r.cid=? ORDER BY r.ts').bind(C.id).all() : { results: [] };
+    const bid = CORE.bossId ? CORE.bossId(now) : null; let bossDmg = 0;
+    if (bid) { const b = await env.DB.prepare('SELECT COALESCE(SUM(d.dmg),0) AS s FROM bossdmg d JOIN cmem m ON m.uid=d.uid WHERE d.id=? AND m.cid=?').bind(bid, C.id).first(); bossDmg = b ? b.s : 0; }
+    const pos = c.wk === wk && c.wkp > 0 ? (await env.DB.prepare('SELECT COUNT(*) AS n FROM clans WHERE wk=? AND wkp>?').bind(wk, c.wkp).first()).n + 1 : null;
+    return json({
+      clan: { id: c.id, name: c.name, descr: c.descr, emb: c.emb, mint: c.mint, typ: c.typ, link: c.link, n: c.n, pow: c.pow, wkp: c.wk === wk ? c.wkp : 0, pos },
+      me: { uid, role: C.role, atk: CL.atk - myAtk }, mem: mem.map(m => ({ uid: m.uid, name: m.name || 'Jugador', tro: m.tro | 0, role: m.role, av: m.av | 0, fr: m.fr | 0, on: m.seen && now - m.seen < 864e5 ? 1 : 0, atk: (atk.results || []).filter(x => x.uid === m.uid).length })),
+      war: { day: w.day, oname: w.oname, oemb: w.oemb, bot: w.opp ? 0 : 1, my: mine.tot, op: theirs ? theirs.tot : null, ends: (Math.floor(now / 864e5) + 1) * 864e5 - now,
+        ros: ros.map(x => ({ u: x.u, n: x.n, t: x.t, st: mine.per[x.u] || 0 })) },
+      prev: prev ? { oname: prev.oname, my: prevMy, op: prev.ostars, res: prev.res } : null,
+      mis: CL.mis.map(m => { const x = (mis.results || []).find(y => y.k === m.k) || { v: 0, done: 0 }; return { k: m.k, n: m.n, v: x.v, goal: CORE.clanGoal(m, c.n), done: x.done, c: m.c, g: m.g }; }),
+      dons: (dons.results || []).map(d => ({ id: d.id, uid: d.uid, name: d.name || 'Jugador', need: d.need, got: d.got })), reqs: reqs.results || [], boss: bossDmg,
+    });
+  } catch (e) { return cErr(e.message || 'Error'); }
+}
 
 // ---------- jugadores bot ----------
 // Rellenan la clasificación, el torneo y el jefe para que el juego no se vea vacío al principio.

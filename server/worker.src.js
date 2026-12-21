@@ -408,7 +408,7 @@ async function notify(env) {
   return { en: sent.length, out: done.length, blocked: blocked.length };
 }
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === '0 0 1 * *' ? monthSnapshot(env) : Promise.all([notify(env), botsTick(env).catch(e => console.log('bots', e))])); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === '0 0 1 * *' ? monthSnapshot(env) : Promise.all([notify(env), botsTick(env).catch(e => console.log('bots', e)), clanTick(env, Date.now()).catch(e => console.log('clan', e))])); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -490,6 +490,8 @@ export default {
         const notes = await applyPurchases(env, uid, S);
         await seasonAndTour(env, uid, S, now, notes);
         await refRewards(env, uid, S, notes);
+        await applyInbox(env, uid, S, notes);
+        const cctx = await clanPre(env, uid, S, acts, now);
         const again = acts.some(x => x && x.a === 'foe' && Array.isArray(x.args) && x.args[0]), skip = again && S.fight && S.fight.foe && S.fight.foe.real ? S.fight.foe.name : null;
         const opp = acts.some(x => x && (x.a === 'foe' || x.a === 'fightStart')) ? await pickOpp(env, uid, S, now, skip) : null;
         // misión "únete al canal": se comprueba con Telegram (el bot tiene que ser administrador del canal; si no puede comprobarlo, se da por buena)
@@ -503,16 +505,18 @@ export default {
           const id = x && typeof x.id === 'string' ? x.id.slice(0, 24) : null, hit = id && done.find(d => d[0] === id);
           if (hit) { res.push(hit[1]); continue; }
           let r;
-          try { r = { ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp, tgMember })) }; }
+          try { r = { ok: 1, r: plain(CORE.apply(S, String(x.a), x.args, { now, rnd, owner, opp, tgMember, ...cctx })) }; }
           catch (e) { r = { err: e.game ? e.message : 'Error' }; if (!e.game) console.log(e.stack); }
           res.push(r); if (id) { done.push([id, CORE.RANDOM[x.a] || !r.ok ? r : { ok: 1 }]); if (done.length > 40) done.splice(0, done.length - 40); }
         }
         if (!owner) { S.adm = false; S.freeEn = false; }
         const ok = (res.some(r => r.ok) || notes.length || v < 0) ? await saveState(env, user, S, v, now) : true;
-        if (ok) { await bossHits(env, user, S, res, now); return json({ S, res, notes, now }); }
+        if (ok) { await bossHits(env, user, S, res, now); try { await clanPost(env, user, S, acts, res, now); } catch (e) { console.log('clan', e.stack); } return json({ S, res, notes, now }); }
       }
       return json({ error: 'ocupado, inténtalo otra vez' }, 503);
     }
+
+    if (path === '/api/clan') return clanApi(env, user, body);
 
     // clasificación del torneo de este fin de semana
     if (path === '/api/tour') {
@@ -633,9 +637,11 @@ export default {
         if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
         if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400);
         if (pk.vip && CORE.isVip(S, Date.now() + 2 * 864e5)) return json({ error: 'Ya eres del Club VIP: se renueva solo cada mes' }, 400); }
+      if (pk.clan) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (S.clanTk > 0) return json({ error: 'Ya tienes el permiso: funda tu clan desde la pantalla Clan' }, 400);
+        if ((S.tro | 0) < CORE.CLAN.tro) return json({ error: `Necesitas ${CORE.CLAN.tro} copas para fundar un clan` }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
+        description: pk.clan ? 'Permiso para fundar tu propio clan: guerras diarias, misiones en equipo y ranking semanal.' : pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],

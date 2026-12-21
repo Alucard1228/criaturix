@@ -1,5 +1,22 @@
 [
   {
+    "id": "2026-12-21-b",
+    "fecha": "2026-12-21",
+    "icono": "🛡️",
+    "titulo": "¡Llegan los clanes! (beta)",
+    "puntos": [
+      "Nueva pantalla Clan: únete gratis a un clan o funda el tuyo.",
+      "Guerra de clanes cada día contra un clan de vuestro nivel: 2 ataques por jugador y premio para los que atacan.",
+      "Regalaos energía entre compañeros, cumplid misiones semanales juntos y subid en el ranking semanal de clanes.",
+      "Tronagrifo ya tiene su vídeo de entrada en el modo historia."
+    ],
+    "en": [
+      "New Clan screen: join a clan for free or found your own",
+      "Daily clan war against a clan of your level, with prizes for everyone who attacks",
+      "Give energy to clanmates, complete weekly missions together and climb the weekly clan ranking"
+    ]
+  },
+  {
     "id": "2026-12-21-a",
     "fecha": "2026-12-21",
     "icono": "🎬",

@@ -244,6 +244,14 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#1a0d06f0;border:2px solid var(--gold);border-radius:14px;padding:8px 16px;font-weight:600;box-shadow:0 6px 18px #000a;animation:tt 2.4s ease forwards;pointer-events:none;text-align:center;max-width:90%}
 @keyframes tt{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .note{font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+.clH{display:flex;gap:10px;align-items:center}.clE{width:54px;height:54px;flex:none;border-radius:14px;background:#0004;display:grid;place-items:center}.clE img{width:42px;height:42px}.clE.sm{width:38px;height:38px;border-radius:10px}.clE.sm img{width:28px;height:28px}
+.clH h3{margin:0;font-size:20px}.clH p{margin:2px 0 0;font-size:13px;opacity:.85}.clStat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}.clStat div{background:#0003;border-radius:10px;padding:6px 2px}.clStat b{display:block;font-size:17px}.clStat span{font-size:11px;opacity:.8}
+.clTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 10px}.clTabs button{min-height:38px;border-radius:12px;background:#0005;color:#fff;font-weight:700;font-size:12px;white-space:nowrap;padding:0 2px;border:1px solid #ffffff22}.clTabs button.on{background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00}
+.clRow{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #ffffff12}.clRow .nm{flex:1;min-width:0}.clRow .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clRow .nm small{font-size:11.5px;opacity:.75}
+.clRow .btn{min-height:34px;font-size:14px;padding:0 10px}.clSt{letter-spacing:-2px;font-size:15px}.clSt i{opacity:.25;font-style:normal}.clVs{display:flex;align-items:center;justify-content:space-around;text-align:center;margin:4px 0 8px}.clVs b{font-size:30px}.clVs small{display:block;font-size:12px;opacity:.85;max-width:120px}
+.clBar{height:12px;border-radius:8px;background:#0005;overflow:hidden;margin:4px 0}.clBar i{display:block;height:100%;background:linear-gradient(90deg,#7bd94a,#ffd23f)}.clIn{width:100%;min-height:40px;border-radius:12px;border:1px solid #ffffff33;background:#0004;color:#fff;padding:0 10px;font-size:15px;margin:4px 0}
+.clEm{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:4px 0}.clEm button{aspect-ratio:1;border-radius:10px;background:#0004;border:2px solid transparent}.clEm button.on{border-color:#ffd23f}.clEm img{width:80%}.dotOn{width:8px;height:8px;border-radius:50%;background:#5de05d;display:inline-block;margin-left:4px}
+
 
 .adm h3{margin-bottom:6px}
 .adm .grid2 .btn{font-size:15px;padding:0 8px}
@@ -429,17 +437,19 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <div class="view page" id="vPass"></div>
     <div class="view page" id="vTour"></div>
     <div class="view page" id="vBoss"></div>
+    <div class="view page" id="vClan"></div>
     <div class="view page" id="vStory"></div>
     <div class="view page" id="vEv"></div>
     <div class="view page" id="vAch"></div>
   </div>
-  <nav id="nav" style="--n:6">
+  <nav id="nav" style="--n:7">
     <button class="on" data-v="vHome"><b><img src="ui/ico1.webp" alt=""></b>Inicio</button>
     <button data-v="vSant"><b><img src="ui/ico2.webp" alt=""></b>Equipo</button>
     <button data-v="vComb"><b><img src="ui/ico3.webp" alt=""></b>Combate</button>
     <button data-v="vExp"><b><img src="ui/ico4.webp" alt=""></b>Explorar<span class="dot" id="expDot" hidden></span></button>
     <button data-v="vShop"><b><img src="ui/ico5.webp" alt=""></b>Tienda<span class="dot" id="shopDot" hidden></span></button>
     <button data-v="vRank"><b><img src="ui/ico6.webp" alt=""></b>Ranking</button>
+    <button data-v="vClan"><b><img src="aldea/img/cuartel_0.webp" alt=""></b>Clan</button>
     <button data-v="vAldea" id="aldBtn" hidden><b><img src="aldea/img/ayuntamiento_0.webp" alt=""></b>Aldea</button>
     <button data-v="vAdm" id="admBtn" hidden><b><img src="ui/ico8.webp" alt=""></b>Admin</button>
   </nav>
@@ -597,13 +607,13 @@ function tbRes(){const el=$('tbR');if(!el||!S)return;const k=TBR[curV]||[];
   el.innerHTML=k.map(x=>x==='coins'?`<span>💰 ${kNum(S.coins)}</span>`:x==='gems'?`<span>💎 ${kNum(S.gems)}</span>`:x==='frags'?`<span>🧩 ${S.frags}</span>`:x==='ess'?`<span><img src="ui/it5.webp" alt="" style="width:12px;height:16px"> ${S.ess||0}</span>`:x==='en'?`<span>⚡ ${G.energy()}/${EN_MAX}</span>`:`<span>🏆 ${S.tro}</span>`).join('');fitTT();}
 const VNAME={vAch:'Logros',vEv:'Navidad',vBoss:'Jefe mundial',vStory:'Historia',vTour:'Torneo',vPass:'Pase',vProf:'Perfil',vSant:'Equipo',vComb:'Combate',vExp:'Explorar',vShop:'Tienda',vRank:'Ranking',vAdm:'Administrador',vAldea:'Aldea'};
 // el menú de abajo solo se ve en el inicio; dentro de cada modo hay un botón para volver
-function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;G.storyMode=null;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home){gt($('tbT'),VNAME[v]||'');fitTT();setTimeout(fitTT,80);}
+function chrome(v){const home=v==='vHome';if(v!=='vComb'){G.tourMode=false;G.bossMode=false;G.storyMode=null;G.clanMode=null;}curV=v;$('res').hidden=!home;tbRes();$('nav').classList.toggle('out',!home);$('topbar').hidden=home;if(!home){gt($('tbT'),VNAME[v]||'');fitTT();setTimeout(fitTT,80);}
   try{if(tg&&tg.BackButton){home?tg.BackButton.hide():tg.BackButton.show();}}catch(e){}}
 function show(v){chrome(v);if(v!=='vBoss'&&bsPV){bsPV.stop();bsPV=null;}SFX.music(v==='vComb'?'battle':'menu');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='vSant'&&!loaded.s){loaded.s=1;$('fSant').src='santuario.html';$('fSant').onload=()=>{loaded.s=2;};}
   if(v==='vComb'&&!loaded.c){loaded.c=1;$('fComb').src='combate.html';}
   if(v==='vAldea'&&!loaded.a){loaded.a=1;$('fAldea').src='aldea.html';}
-  if(v==='vHome')renderHome();if(v==='vStory')renderStory();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();if(v==='vEv')renderEv();if(v==='vAch')renderAch();
+  if(v==='vHome')renderHome();if(v==='vStory')renderStory();if(v==='vExp'){zSel=null;renderExp();}if(v==='vShop')renderShop();if(v==='vRank')renderRank();if(v==='vAdm')renderAdm();if(v==='vProf')renderProf();if(v==='vPass')renderPass();if(v==='vTour')renderTour();if(v==='vBoss')renderBoss();if(v==='vClan')renderClan();if(v==='vEv')renderEv();if(v==='vAch')renderAch();
   const w=v==='vSant'?$('fSant'):v==='vComb'?$('fComb'):v==='vAldea'?$('fAldea'):null;if(w&&w.contentWindow&&w.contentWindow.onShow)w.contentWindow.onShow();
   G.haptic('light');}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);};
@@ -842,7 +852,7 @@ function renderStory(){const v=$('vStory'),n=S.sto|0,K=CORE.ST_K,cur=Math.min(CO
           <button class="btn ${st==='now'?'':'alt'}" data-si="${i}" ${st==='lock'?'disabled':''}>${st==='won'?'Repetir':st==='now'?'¡Combatir!':'Bloqueado'}</button></div>`;}).join('')}</div>`:''}
     </div>`;}).join('');}
 $('vStory').onclick=e=>{const h=e.target.closest('[data-ch]');if(h){const c=+h.dataset.ch;stOpen=stOpen===c?-1:c;renderStory();return;}
-  const b=e.target.closest('[data-si]');if(b&&!b.disabled){const si=+b.dataset.si,ck={0:'volcan',4:'magmadon',5:'abisal',9:'leviamar',10:'bosque',14:'ancestron',15:'tormenta',20:'mina',24:'excavatitan',25:'glaciar',29:'yetiglaz',30:'templo',34:'leonsol',35:'abismo',39:'umbradrako'}[si]||null;if(ck&&!cineSeen(ck)&&si>=(S.sto|0)){playCine(ck,()=>b.click(),true);return;}G.storyMode=+b.dataset.si;show('vComb');G.storyMode=+b.dataset.si;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
+  const b=e.target.closest('[data-si]');if(b&&!b.disabled){const si=+b.dataset.si,ck={0:'volcan',4:'magmadon',5:'abisal',9:'leviamar',10:'bosque',14:'ancestron',15:'tormenta',19:'tronagrifo',20:'mina',24:'excavatitan',25:'glaciar',29:'yetiglaz',30:'templo',34:'leonsol',35:'abismo',39:'umbradrako'}[si]||null;if(ck&&!cineSeen(ck)&&si>=(S.sto|0)){playCine(ck,()=>b.click(),true);return;}G.storyMode=+b.dataset.si;show('vComb');G.storyMode=+b.dataset.si;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
 function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();if(bsPV){bsPV.stop();bsPV=null;}
   const embers=Array.from({length:16},()=>`<i style="left:${Math.random()*100}%;animation-delay:${-Math.random()*4}s;animation-duration:${3+Math.random()*3}s"></i>`).join('');
   const rew=`<div class="card"><h3>🎁 Premios</h3><div class="bsRw">
@@ -874,6 +884,86 @@ function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();if(bsP
 $('vBoss').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='bsGo'){bsData=null;show('vComb');G.bossMode=true;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
 $('hBoss').onclick=()=>{bsData=null;show('vBoss');};
+
+
+// ---------- clanes ----------
+let clD=null,clTab='war',clList=null,clReq=0,clQ='',clNew={emb:null},clOpen=0;
+const clEmb=i=>`<span class="clE"><img src="icons/${CORE.CLAN.EMB[i|0]||'fire'}.webp" alt=""></span>`,clEmbS=i=>`<span class="clE sm"><img src="icons/${CORE.CLAN.EMB[i|0]||'fire'}.webp" alt=""></span>`;
+const clStars=n=>`<span class="clSt">${'⭐'.repeat(n)}${'<i>⭐</i>'.repeat(3-n)}</span>`;
+const CL_TYP=['Abierto','Con solicitud','Cerrado'];
+function clLoad(op,b){const n=++clReq;return srv('/api/clan',{op:op||'me',...(b||{})}).then(j=>{if(j.error)throw new Error(j.error);return j;}).finally(()=>{});}
+function clDo(op,b,msg){return clLoad(op,b).then(j=>{if(msg)toast(msg);clD=null;renderClan();return j;}).catch(e=>toast(e.message));}
+window.clanDirty=()=>{clD=null;};
+function renderClan(){const v=$('vClan');
+  if(!online){v.innerHTML='<div class="card"><h3>🛡️ Clanes</h3><div class="note">Los clanes funcionan dentro de Telegram, con conexión.</div></div>';return;}
+  if(!clD){v.innerHTML='<div class="note" style="margin-top:40px">Cargando clan…</div>';flush();clLoad('me').then(j=>{clD=j;clNew.emb=null;if(curV==='vClan')renderClan();}).catch(e=>{v.innerHTML=`<div class="card"><div class="note">${esc(e.message)}</div><button class="btn" id="clRe">Reintentar</button></div>`;});return;}
+  if(!clD.clan){clNoClan(v);return;}
+  const d=clD,c=d.clan,W=d.war,lead=d.me.role>=1,boss=d.me.role===2;
+  let h=`<div class="card"><div class="clH">${clEmb(c.emb)}<div style="flex:1;min-width:0"><h3>${esc(c.name)}</h3><p>${esc(c.descr||'Sin descripción')}</p></div></div>
+   <div class="clStat"><div><b>${c.n}/${CORE.CLAN.max}</b><span>Miembros</span></div><div><b>🏆 ${c.pow.toLocaleString('es')}</b><span>Poder</span></div><div><b>${c.wkp}${c.pos?` · #${c.pos}`:''}</b><span>Puntos semana</span></div></div>
+   ${c.link?`<button class="btn" id="clLink" style="width:100%;margin-top:8px;background:linear-gradient(#7fd0ff,#2a9fe0);color:#062b44">💬 Grupo del clan en Telegram</button>`:''}</div>
+   <div class="clTabs">${[['war','⚔️ Guerra'],['mem','👥 Miembros'],['mis','🎯 Misiones'],['top','🏅 Ranking']].map(([k,n])=>`<button data-t="${k}" class="${clTab===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(clTab==='war'){const myS=W.my,opS=W.op;
+    h+=`<div class="card"><h3>⚔️ Guerra de hoy</h3><div class="clVs"><div>${clEmbS(c.emb)}<small>${esc(c.name)}</small><b>${myS}⭐</b></div><div style="font-size:22px">VS</div><div>${clEmbS(W.oemb)}<small>${esc(W.oname)}</small><b>${opS==null?'?':opS}⭐</b></div></div>
+     <div class="note">Termina en ${fmt(W.ends)} · Te quedan <b>${d.me.atk}</b> de ${CORE.CLAN.atk} ataques · Cada rival da hasta 3⭐ (cuenta el mejor ataque)</div>
+     ${W.ros.map(x=>`<div class="clRow"><div class="nm"><b>${esc(x.n)}</b><small>🏆 ${x.t}</small></div>${clStars(x.st)}<button class="btn" data-atk="${x.u}" ${d.me.atk>0&&x.st<3?'':'disabled'}>Atacar</button></div>`).join('')}
+     <div class="note">Gana el clan con más estrellas. Los que atacan se llevan: victoria ${CORE.CLAN.war.w[0]} monedas y ${CORE.CLAN.war.w[1]} gemas · empate ${CORE.CLAN.war.d[0]} y ${CORE.CLAN.war.d[1]} · derrota ${CORE.CLAN.war.l[0]} y ${CORE.CLAN.war.l[1]}.</div></div>`;
+    if(d.prev)h+=`<div class="card"><h3>📜 Guerra anterior</h3><div class="note" style="font-size:14px">${['😞 Perdisteis','🤝 Empatasteis','🏆 Ganasteis'][d.prev.res]} contra ${esc(d.prev.oname)}: ${d.prev.my}⭐ a ${d.prev.op}⭐</div></div>`;}
+  if(clTab==='mem'){
+    if(d.reqs.length)h+=`<div class="card"><h3>📨 Quieren entrar</h3>${d.reqs.map(r=>`<div class="clRow"><div class="nm"><b>${esc(r.name||'Jugador')}</b><small>🏆 ${r.tro|0}</small></div><button class="btn" data-acc="${r.uid}">Aceptar</button><button class="btn" data-rej="${r.uid}" style="background:#0005;color:#fff">No</button></div>`).join('')}</div>`;
+    h+=`<div class="card"><h3>⚡ Energía entre compañeros</h3><div class="note">Pide energía cada 8 horas. Regalar da 25 monedas (hasta ${CORE.CLAN.don} al día).</div>
+      ${d.dons.map(x=>`<div class="clRow"><div class="nm"><b>${esc(x.name)}</b><small>Pide energía · ${x.got}/${x.need}</small></div>${x.uid===d.me.uid?'<small>Tu petición</small>':`<button class="btn" data-don="${x.id}">Regalar ⚡</button>`}</div>`).join('')||''}
+      <button class="btn" id="clAsk" style="width:100%;margin-top:8px">🙏 Pedir energía</button></div>`;
+    h+=`<div class="card"><h3>👥 Miembros</h3>${d.mem.map(m=>`<div class="clRow">${avatarHTML(m.av,m.fr,34)}<div class="nm"><b>${esc(m.name)}${m.on?'<span class="dotOn"></span>':''}</b><small>${['Miembro','Colíder','👑 Líder'][m.role]} · 🏆 ${m.tro} · ⚔️ ${m.atk}/${CORE.CLAN.atk} hoy</small></div>
+       ${m.uid!==d.me.uid&&(boss||(lead&&m.role<d.me.role))?`<button class="btn" data-mm="${m.uid}" style="background:#0005;color:#fff">···</button>`:''}</div>
+       ${clOpen===m.uid?`<div class="clRow" style="justify-content:flex-end;flex-wrap:wrap">${[boss&&m.role===0?['promote','Hacer colíder']:null,boss&&m.role===1?['promote','Pasarle el liderazgo']:null,boss&&m.role===1?['demote','Quitar colíder']:null,['kick','Expulsar']].filter(Boolean).map(([o,n])=>`<button class="btn" data-mop="${o}:${m.uid}" style="${o==='kick'?'background:#a33;color:#fff':''}">${n}</button>`).join('')}</div>`:''}`).join('')}</div>`;
+    if(boss)h+=`<div class="card"><h3>⚙️ Ajustes del clan</h3><input class="clIn" id="clDs" maxlength="120" placeholder="Descripción" value="${esc(c.descr||'')}">
+      <div class="clEm" id="clEmP">${CORE.CLAN.EMB.map((e,i)=>`<button data-emb="${i}" class="${c.emb===i?'on':''}"><img src="icons/${e}.webp" alt=""></button>`).join('')}</div>
+      <input class="clIn" id="clMt" type="number" min="0" max="5000" placeholder="Copas mínimas" value="${c.mint}"><select class="clIn" id="clTy">${CL_TYP.map((t,i)=>`<option value="${i}" ${c.typ===i?'selected':''}>${t}</option>`).join('')}</select>
+      <input class="clIn" id="clLk" maxlength="80" placeholder="Enlace del grupo de Telegram (opcional)" value="${esc(c.link||'')}"><button class="btn" id="clSave" style="width:100%">Guardar</button></div>`;
+    h+=`<button class="btn" id="clLeave" style="width:100%;background:#0005;color:#ff9a8a;margin-bottom:12px">Salir del clan</button>`;}
+  if(clTab==='mis'){h+=`<div class="card"><h3>🎯 Misiones de esta semana</h3><div class="note">Entre todos. Al cumplir una, premio para todo el clan.</div>${d.mis.map(m=>`<div style="margin:10px 0"><b>${m.done?'✅ ':''}${esc(m.n)}</b><div class="clBar"><i style="width:${Math.min(100,m.v/m.goal*100)}%"></i></div><small>${m.v.toLocaleString('es')} / ${m.goal.toLocaleString('es')} · premio ${m.c} monedas y ${m.g} gemas</small></div>`).join('')}</div>
+     <div class="card"><h3>🔥 Jefe del viernes</h3><div class="note" style="font-size:14px">Daño de tu clan este viernes: <b>${(d.boss||0).toLocaleString('es')}</b></div></div>`;}
+  if(clTab==='top'){h+=`<div class="card" id="clTop"><div class="note">Cargando…</div></div>`;}
+  v.innerHTML=h;
+  if(clTab==='top')clLoad('top').then(j=>{const e=$('clTop');if(!e)return;const P=CORE.CLAN.wk;
+    e.innerHTML=`<h3>🏅 Ranking semanal</h3><div class="note">Termina en ${fmt(j.left)} · Premio para todos los del clan: 1º ${P[0]} gemas · 2º ${P[1]} · 3º ${P[2]} · 4º-10º ${P[3]}</div>`+(j.week.length?j.week.map((x,i)=>`<div class="clRow"><b style="width:24px;text-align:center">${i<3?['🥇','🥈','🥉'][i]:i+1}</b>${clEmbS(x.emb)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n} miembros</small></div><b>${x.wkp} pts</b></div>`).join(''):'<div class="note">Aún no hay puntos esta semana. Se ganan en las guerras.</div>')+
+     `<h3 style="margin-top:14px">🏆 Clanes más fuertes</h3>`+j.pow.map((x,i)=>`<div class="clRow"><b style="width:24px;text-align:center">${i+1}</b>${clEmbS(x.emb)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n} miembros</small></div><b>🏆 ${x.pow.toLocaleString('es')}</b></div>`).join('');}).catch(()=>{});}
+function clNoClan(v){const d=clD,T=CORE.CLAN,pk=CORE.PACKS.findIndex(p=>p.clan),okT=d.tro>=T.tro||S.adm;
+  let h=`<div class="card"><h3>🛡️ Clanes</h3><p style="font-size:14px;margin:4px 0">Únete a un clan para luchar cada día en la guerra de clanes contra clanes de tu nivel, ayudaros con energía, cumplir misiones juntos y subir en el ranking semanal. El clan también será el de la Aldea.</p></div>`;
+  if(d.reqs.length)h+=`<div class="card"><div class="note" style="font-size:14px">⏳ Has pedido entrar en: ${d.reqs.map(r=>esc(r.name)).join(', ')}</div></div>`;
+  h+=`<div class="card"><h3>🔎 Buscar clan</h3><input class="clIn" id="clQ" maxlength="20" placeholder="Nombre del clan" value="${esc(clQ)}"><div id="clList">${clList?clListHTML():'<div class="note">Cargando…</div>'}</div></div>`;
+  h+=`<div class="card"><h3>🏰 Fundar un clan</h3>`;
+  if(!okT)h+=`<div class="note" style="font-size:14px">Necesitas ${T.tro} copas para fundar un clan (tienes ${d.tro}).</div>`;
+  else if(!(d.tk>0)&&!S.adm)h+=`<div class="note" style="font-size:14px">Fundar un clan cuesta ${CORE.PACKS[pk].s} ⭐ de Telegram. Unirte a uno es gratis.</div><button class="btn" data-pack="${pk}" id="clBuy" style="width:100%;margin-top:8px">Comprar permiso · ${CORE.PACKS[pk].s} ⭐</button>`;
+  else h+=`<input class="clIn" id="clN" maxlength="20" placeholder="Nombre del clan"><input class="clIn" id="clDs" maxlength="120" placeholder="Descripción (opcional)">
+    <div class="clEm" id="clEmP">${T.EMB.map((e,i)=>`<button data-emb="${i}" class="${(clNew.emb||0)===i?'on':''}"><img src="icons/${e}.webp" alt=""></button>`).join('')}</div>
+    <select class="clIn" id="clTy">${CL_TYP.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select><button class="btn" id="clMake" style="width:100%">Fundar clan</button>`;
+  v.innerHTML=h+'</div>';
+  if(!clList)clSearch();}
+function clListHTML(){return clList.length?clList.map(x=>`<div class="clRow">${clEmbS(x.emb)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n}/${CORE.CLAN.max} · 🏆 ${x.pow.toLocaleString('es')}${x.mint?` · mín. ${x.mint}`:''} · ${CL_TYP[x.typ]}</small></div>${x.typ<2&&x.n<CORE.CLAN.max?`<button class="btn" data-join="${x.id}">${x.typ?'Pedir':'Unirse'}</button>`:''}</div>`).join(''):'<div class="note">No hay clanes. ¡Funda el primero!</div>';}
+function clSearch(){clLoad('list',{q:clQ}).then(j=>{clList=j.list;const e=$('clList');if(e)e.innerHTML=clListHTML();}).catch(()=>{});}
+let clQT=0;
+$('vClan').addEventListener('input',e=>{if(e.target.id==='clQ'){clQ=e.target.value;clearTimeout(clQT);clQT=setTimeout(clSearch,400);}});
+$('vClan').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const D=b.dataset;
+  if(b.id==='clRe'){clD=null;renderClan();return;}
+  if(D.t){clTab=D.t;renderClan();return;}
+  if(D.emb!=null){clNew.emb=+D.emb;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
+  if(b.id==='clBuy'){buyPack(b);return;}
+  if(b.id==='clLink'){openUrl(clD.clan.link);return;}
+  if(D.join){clDo('join',{id:+D.join}).then(j=>{if(j&&j.req)toast('Petición enviada al líder');else if(j){toast('¡Ya estás en el clan!');clList=null;}});return;}
+  if(b.id==='clMake'){const n=$('clN').value.trim();if(n.length<3){toast('El nombre necesita al menos 3 letras');return;}b.disabled=true;
+    clDo('create',{name:n,descr:$('clDs').value,emb:clNew.emb||0,typ:+$('clTy').value},'¡Clan fundado!').then(()=>sync());return;}
+  if(D.atk){const t=+D.atk,x=clD.war.ros.find(r=>r.u===t);b.disabled=true;clLoad('scout',{t}).then(j=>{G.clanMode={t,foe:j.foe,name:x?x.n:''};show('vComb');G.clanMode={t,foe:j.foe};try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(z){}})
+    .catch(er=>toast(er.message)).finally(()=>{b.disabled=false;});return;}
+  if(D.don){b.disabled=true;act('clanGive',[+D.don]).then(r=>{(r.out||[]).forEach(t=>toast(t));clD=null;renderClan();}).catch(er=>{toast(er.message);b.disabled=false;});return;}
+  if(b.id==='clAsk'){clDo('askEn',{},'Petición enviada a tu clan');return;}
+  if(D.acc){clDo('accept',{uid:+D.acc},'Nuevo miembro');return;}if(D.rej){clDo('reject',{uid:+D.rej});return;}
+  if(D.mm){clOpen=clOpen===+D.mm?0:+D.mm;renderClan();return;}
+  if(D.mop){const [op,u]=D.mop.split(':'),m=clD.mem.find(x=>x.uid===+u),L={promote:m&&m.role===1?'Pasarle el liderazgo':'Hacer colíder',demote:'Quitar colíder',kick:'Expulsar'}[op];
+    ask(`${L}: ${m?m.name:''}. ¿Seguro?`,()=>{clOpen=0;clDo(op,{uid:+u},'Hecho');},{ok:L,danger:op==='kick'});return;}
+  if(b.id==='clSave'){clDo('edit',{descr:$('clDs').value,emb:clNew.emb!=null?clNew.emb:clD.clan.emb,mint:+$('clMt').value||0,typ:+$('clTy').value,link:$('clLk').value.trim()},'Clan actualizado');return;}
+  if(b.id==='clLeave'){ask('¿Seguro que quieres salir del clan?',()=>clDo('leave',{},'Has salido del clan').then(()=>{clList=null;}),{ok:'Salir',danger:true});return;}};
 
 // ---------- tienda ----------
 const SHOP=[
@@ -1159,7 +1249,7 @@ function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1
   v.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{rkLg=+b.dataset.rl;SFX.play('tap');renderRank();});}
 
 // ---------- bienvenida: elegir criatura inicial ----------
-const CINE=[{k:'trailer',n:'Tráiler: el coliseo'},{k:'iniciales',n:'¿Cuál eliges?'},{k:'evo_drakon',n:'Evoluciones: Drakón'},{k:'volcan',n:'Historia: el Volcán Rugiente'},{k:'magmadon',n:'Guardián: Magmadón'},{k:'abisal',n:'Historia: el Mar Abisal'},{k:'leviamar',n:'Guardián: Leviamar'},{k:'bosque',n:'Historia: el Bosque Ancestral'},{k:'ancestron',n:'Guardián: Ancestrón'},{k:'tormenta',n:'Historia: el Pico de la Tormenta'},{k:'mina',n:'Historia: la Mina de Cristal'},{k:'excavatitan',n:'Guardián: Excavatitán'},{k:'glaciar',n:'Historia: el Glaciar Eterno'},{k:'yetiglaz',n:'Guardián: Yetiglaz'},{k:'templo',n:'Historia: el Templo del Sol'},{k:'leonsol',n:'Guardián: Leonsol'},{k:'abismo',n:'Historia: el Abismo'},{k:'umbradrako',n:'Guardián: Umbradrako'},{k:'temporada1',n:'Temporada 1'},{k:'gwin0',n:'Magmadón derrotado'},{k:'gwin1',n:'Leviamar derrotado'},{k:'gwin2',n:'Ancestrón derrotado'},{k:'gwin3',n:'Tronagrifo derrotado'},{k:'gwin4',n:'Excavatitán derrotado'},{k:'gwin5',n:'Yetiglaz derrotado'},{k:'gwin6',n:'Leonsol derrotado'},{k:'gwin7',n:'Umbradrako derrotado'},{k:'jefe',n:'El jefe mundial'},{k:'fenix',n:'Fénix Aurora'},{k:'pirotecnia',n:'Dragón Pirotecnia'},{k:'navidad',n:'Navidad mágica'}];
+const CINE=[{k:'trailer',n:'Tráiler: el coliseo'},{k:'iniciales',n:'¿Cuál eliges?'},{k:'evo_drakon',n:'Evoluciones: Drakón'},{k:'volcan',n:'Historia: el Volcán Rugiente'},{k:'magmadon',n:'Guardián: Magmadón'},{k:'abisal',n:'Historia: el Mar Abisal'},{k:'leviamar',n:'Guardián: Leviamar'},{k:'bosque',n:'Historia: el Bosque Ancestral'},{k:'ancestron',n:'Guardián: Ancestrón'},{k:'tormenta',n:'Historia: el Pico de la Tormenta'},{k:'tronagrifo',n:'Guardián: Tronagrifo'},{k:'mina',n:'Historia: la Mina de Cristal'},{k:'excavatitan',n:'Guardián: Excavatitán'},{k:'glaciar',n:'Historia: el Glaciar Eterno'},{k:'yetiglaz',n:'Guardián: Yetiglaz'},{k:'templo',n:'Historia: el Templo del Sol'},{k:'leonsol',n:'Guardián: Leonsol'},{k:'abismo',n:'Historia: el Abismo'},{k:'umbradrako',n:'Guardián: Umbradrako'},{k:'temporada1',n:'Temporada 1'},{k:'gwin0',n:'Magmadón derrotado'},{k:'gwin1',n:'Leviamar derrotado'},{k:'gwin2',n:'Ancestrón derrotado'},{k:'gwin3',n:'Tronagrifo derrotado'},{k:'gwin4',n:'Excavatitán derrotado'},{k:'gwin5',n:'Yetiglaz derrotado'},{k:'gwin6',n:'Leonsol derrotado'},{k:'gwin7',n:'Umbradrako derrotado'},{k:'jefe',n:'El jefe mundial'},{k:'fenix',n:'Fénix Aurora'},{k:'pirotecnia',n:'Dragón Pirotecnia'},{k:'navidad',n:'Navidad mágica'}];
 function cineSeen(k){try{return localStorage.getItem('cx_cine_'+k)==='1'}catch(e){return true}}
 function playCine(k,cb,once){if(once){if(cineSeen(k)){cb&&cb();return;}try{localStorage.setItem('cx_cine_'+k,'1')}catch(e){}}
   const o=$('ovCine');o.innerHTML=`<video playsinline webkit-playsinline preload="auto" poster="cine/${k}.jpg" src="cine/${k}.mp4"></video><button class="cnX">${once?'Saltar':'Cerrar'} ✕</button>`;o.hidden=false;
@@ -1182,7 +1272,7 @@ const PIN='1228';let taps=0,tapT=0;
 $('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7&&canAdm){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
 $('pinX').onclick=()=>{$('ovPin').hidden=true;};
 $('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){G.act('adm',['on']).then(()=>{$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}).catch(e=>toast(e.message));}else toast('PIN incorrecto');};
-function admUI(){$('admBtn').hidden=!S.adm;$('aldBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?8:6);}
+function admUI(){$('admBtn').hidden=!S.adm;$('aldBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?9:7);}
 let admSel=null;
 function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(prz.open){renderPrizes();return;}if(sts.open){renderStats();return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>

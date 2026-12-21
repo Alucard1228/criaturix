@@ -121,7 +121,7 @@ const TR={
  ignibug:{n:'Ignibug',l:1,cl:'Rompemuros',sp:2,hp:70,dmg:40,rng:.8,spd:2.6,pref:'wall',lv:3,c:150,tt:8,d:'Corre hacia los muros y explota: hace 40 veces su daño a los muros.'},
  murcielin:{n:'Murcielín',l:26,cl:'Volador',sp:5,hp:420,dmg:160,rng:.6,spd:1.4,pref:'def',lv:4,c:350,tt:14,fly:1,area:1.4,d:'Vuela sobre los muros y suelta bombas en las defensas. El cañón no le da.'},
  hongui:{n:'Hongui',l:7,cl:'Hechicero',sp:4,hp:150,dmg:70,rng:3,spd:1.8,pref:'any',lv:4,c:300,tt:12,area:1.2,pj:'spore',d:'Esporas a distancia que dañan en área.'},
- lumi:{n:'Lumi',l:15,cl:'Sanadora',sp:10,hp:500,dmg:0,heal:45,rng:2.5,spd:1.6,pref:'heal',lv:5,c:600,tt:20,fly:1,d:'Vuela y cura a las tropas cercanas. No ataca edificios.'},
+ lumi:{n:'Lucerito',l:25,cl:'Sanadora',sp:10,hp:500,dmg:0,heal:45,rng:2.5,spd:1.6,pref:'heal',lv:5,c:600,tt:20,fly:1,d:'Vuela y cura a las tropas cercanas. No ataca edificios.'},
 };
 const TORD=Object.keys(TR);
 const HERO={0:{n:'Drakón',l:0,th:3,hp:1800,dmg:70,rng:3,spd:1.7,pj:'flame',area:1,d:'Escupe llamas a distancia.'},3:{n:'Tiburex',l:3,th:4,hp:2600,dmg:95,rng:1.1,spd:1.6,d:'Muerde fuerte y aguanta mucho.'},6:{n:'Espinox',l:6,th:5,hp:2100,dmg:75,rng:1.1,spd:1.7,regen:20,d:'Se cura poco a poco mientras lucha.'}};
@@ -375,7 +375,7 @@ function fxDraw(dt){for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t
 // =====================================================================
 // ATAQUE
 // =====================================================================
-const ANIM={0:'drakon',3:'tiburex',6:'espinox',9:'voltcub',11:'rocabu',13:'yetin',1:'ignibug',4:'pulpin',7:'hongui',26:'murcielin',15:'lumi'},AN={};
+const ANIM={0:'drakon',3:'tiburex',6:'espinox',9:'voltcub',11:'rocabu',13:'yetin',1:'ignibug',4:'pulpin',7:'hongui',26:'murcielin',25:'lucerito'},AN={};
 function animOf(l){const n=ANIM[l];if(!n)return null;if(!AN[n]){AN[n]={m:null};fetch(`aldea/sprites/${n}/anim.json`).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{AN[n].m=j;['walk','attack','death','walkb','attackb'].forEach(k=>AN[n][k]=I(`aldea/sprites/${n}/${k}.webp`));}).catch(()=>{AN[n].none=1;});}return AN[n];}
 function rnd(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function genVillage(th,seed){const R=rnd(seed),B=[];let id=1;const g=new Int32Array(N*N);
