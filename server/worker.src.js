@@ -11,21 +11,26 @@ async function chanPost(env, k, text, photo) {
   const r = await env.DB.prepare('INSERT OR IGNORE INTO cfg (k, v) VALUES (?, ?)').bind('c_' + k, String(Date.now())).run(); if (!r.meta.changes) return false;
   let ok = null; if (photo && text.length <= 1024) ok = await tg(env, 'sendPhoto', { chat_id: CHAN, photo, caption: text, parse_mode: 'HTML', reply_markup: CHAN_KB });
   if (!ok || !ok.ok) ok = await tg(env, 'sendMessage', { chat_id: CHAN, text, parse_mode: 'HTML', reply_markup: CHAN_KB, link_preview_options: { is_disabled: true } });
-  if (!ok || !ok.ok) { await env.DB.prepare('DELETE FROM cfg WHERE k=?').bind('c_' + k).run(); return false; } return true;
+  if (!ok || !ok.ok) { await env.DB.batch([env.DB.prepare('DELETE FROM cfg WHERE k=?').bind('c_' + k), env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('c_err', ?)").bind(new Date().toISOString().slice(0, 16) + ' · ' + String((ok && ok.description) || 'sin respuesta de Telegram').slice(0, 200))]); return false; } return true;
 }
 // novedades y arreglos: se escriben en novedades.json (en la web del juego) y el bot las publica solas en el canal
-async function chanNews(env, now) {
-  const r0 = await env.DB.prepare("SELECT v FROM cfg WHERE k='nv_t'").first(); if (r0 && now - Number(r0.v) < 3600e3) return;
+async function chanNews(env, now, force) {
+  // cada 10 minutos mira si hay novedades sin publicar (de los últimos 7 días) y publica una por vuelta, a cualquier hora
+  const r0 = await env.DB.prepare("SELECT v FROM cfg WHERE k='nv_t'").first(); if (!force && r0 && now - Number(r0.v) < 600e3) return null;
   await env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('nv_t', ?)").bind(String(now)).run();
-  let L = []; try { const res = await fetch(GAME_URL + 'novedades.json?t=' + now); if (res.ok) L = await res.json(); } catch (e) { return; }
-  for (const n of (Array.isArray(L) ? L : [])) {
-    if (!n || !n.id || !n.fecha || now - Date.parse(n.fecha) > 3 * 864e5) continue;
+  let L = []; try { const res = await fetch(GAME_URL + 'novedades.json?t=' + now, { cf: { cacheTtl: 0 } }); if (res.ok) L = await res.json(); else return { err: 'No se pudo leer novedades.json (' + res.status + ')' }; } catch (e) { return { err: 'No se pudo leer novedades.json' }; }
+  const out = { sent: [], fail: [], done: 0 };
+  for (const n of (Array.isArray(L) ? L : []).slice().reverse()) { // de la más antigua a la más nueva
+    if (!n || !n.id || !n.fecha || now - Date.parse(n.fecha) > 7 * 864e5) continue;
+    if (await env.DB.prepare('SELECT 1 FROM cfg WHERE k=?').bind('c_nv_' + n.id).first()) { out.done++; continue; }
     const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     let t = `${n.icono || '🛠️'} <b>${esc(n.titulo || 'Novedades y arreglos')}</b>\n\n` + (n.puntos || []).map(x => '• ' + esc(x)).join('\n');
     if (n.en && n.en.length) t += '\n\n🇬🇧 ' + n.en.map(x => esc(x)).join(' · ');
     t += '\n\n¡Gracias por jugar y por avisarnos de los fallos! 💛';
-    if (await chanPost(env, 'nv_' + n.id, t.slice(0, 4000), n.foto ? GAME_URL + n.foto : null)) return; // una por vuelta
+    if (await chanPost(env, 'nv_' + n.id, t.slice(0, 4000), n.foto ? GAME_URL + n.foto : null)) { out.sent.push(n.titulo || n.id); if (!force) return out; }
+    else { out.fail.push(n.titulo || n.id); if (!force) return out; }
   }
+  return out;
 }
 // idioma de cada jugador: español si su Telegram está en español; si no, inglés
 const isEs = lc => /^es/i.test(lc || '');
@@ -166,6 +171,11 @@ async function onUpdate(u, env) {
     const r = m.photo ? await tg(env, 'sendPhoto', { chat_id: CHAN, photo: m.photo[m.photo.length - 1].file_id, caption: txt.slice(0, 1024), reply_markup: CHAN_KB })
       : await tg(env, 'sendMessage', { chat_id: CHAN, text: txt.slice(0, 4000), reply_markup: CHAN_KB });
     await tg(env, 'sendMessage', { chat_id: OWNER, text: r && r.ok ? '✅ Publicado en el canal.' : '❌ No se pudo publicar en el canal.' });
+  } else if (m.from.id === OWNER && m.chat.type === 'private' && t === '/novedades') {
+    // /novedades: publica ya en el canal todo lo pendiente de novedades.json y dice cómo ha ido
+    const r = await chanNews(env, Date.now(), true), e = await env.DB.prepare("SELECT v FROM cfg WHERE k='c_err'").first();
+    const txt = !r ? 'Nada que hacer.' : r.err ? '❌ ' + r.err : `📢 Novedades en el canal\n✅ Publicadas ahora: ${r.sent.length ? r.sent.join(' · ') : 'ninguna'}\n📌 Ya estaban publicadas: ${r.done}` + (r.fail.length ? `\n❌ No se pudieron publicar: ${r.fail.join(' · ')}\nMotivo: ${e ? e.v : 'desconocido'}\n(Comprueba que el bot sigue siendo administrador del canal con permiso para publicar.)` : '');
+    await tg(env, 'sendMessage', { chat_id: OWNER, text: txt });
   } else if (t === '/guia' || t === '/guide') {
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: es ? '📖 Guía oficial de Criaturix: reglas, premios, transparencia y hoja de ruta.' : '📖 Official Criaturix guide: rules, prizes, transparency and roadmap.', reply_markup: { inline_keyboard: [[{ text: es ? '📖 Abrir la guía' : '📖 Open the guide', url: GU }], [{ text: es ? '🎮 Jugar' : '🎮 Play', web_app: { url: GAME_URL } }]] } });
   } else if (t === '/paysupport') {
@@ -372,6 +382,7 @@ async function notify(env) {
   if (today === '2026-12-18') await once('s1-a', '<b>¡La Temporada 1 de Criaturix empieza el 1 de enero!</b>\nQuedan 2 semanas: sube de liga, evoluciona a tu equipo y prepárate para competir.' + S1T, '<b>Criaturix Season 1 starts on January 1!</b>\n2 weeks to go: climb the leagues, evolve your team and get ready to compete.' + S1E);
   if (today === '2026-12-25') await once('s1-b', '<b>Queda 1 semana para la Temporada 1</b>\nEl 1 de enero empieza la primera temporada oficial con premios en dinero para los mejores.' + S1T, '<b>1 week until Season 1</b>\nOn January 1 the first official season starts, with cash prizes for the best.' + S1E);
   if (today === '2027-01-01') await once('s1-c', '<b>¡Empieza la Temporada 1!</b>\nDesde hoy hasta el 31 de enero, los 3 primeros de Leyenda y de Diamante ganan dinero. ¡A por el podio!' + S1T, '<b>Season 1 starts now!</b>\nFrom today until January 31, the top 3 in Legend and Diamond win money. Go for the podium!' + S1E);
+  await chanNews(env, now).catch(e => console.log('news', e)); // las novedades salen a cualquier hora
   if (d.getUTCHours() >= 13) {
     const B = GAME_URL + 'bg/banner.jpg';
     if (w === 5) await chanPost(env, 'boss' + today, `🌋 <b>¡Hoy es viernes de jefe mundial!</b>\nEl ${CORE.BOSS_NAME} ha despertado. Todos atacamos al mismo jefe: tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.\n\n🇬🇧 World boss Friday: everyone attacks the same boss. The top damage dealers win prizes.`, B);
@@ -382,7 +393,6 @@ async function notify(env) {
     if (d.getUTCDate() === 1) await chanPost(env, 'bp-new' + today, '🎉 <b>¡Nueva temporada y nuevo pase de batalla!</b>\nYa está aquí: sube niveles combatiendo y completando misiones para ganar gemas, cofres y premios exclusivos.\n\n🇬🇧 New season and new battle pass are here!', B);
     if (today === '2026-12-25') await chanPost(env, 's1-b', '<b>Queda 1 semana para la Temporada 1</b>\nEl 1 de enero empieza la primera temporada oficial con premios en dinero para los mejores.' + S1T, GAME_URL + 'cine/temporada1.jpg');
     if (today === '2027-01-01') await chanPost(env, 's1-c', '<b>¡Empieza la Temporada 1!</b>\nDesde hoy hasta el 31 de enero, los 3 primeros de Leyenda y de Diamante ganan dinero. ¡A por el podio!' + S1T, GAME_URL + 'cine/temporada1.jpg');
-    await chanNews(env, now).catch(e => console.log('news', e));
   }
   await env.DB.prepare('DELETE FROM outbox WHERE ts<?').bind(now - 20 * 3600e3).run();
   const sent = [], blocked = [], done = [];
