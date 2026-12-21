@@ -536,6 +536,13 @@ async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(fl
 // recarga la partida oficial (por ejemplo, después de pagar con Stars)
 function sync(){if(!online)return Promise.resolve();Q.push({id:aid(),a:'__noop',args:[],res:()=>{},rej:()=>{}});return flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(online&&S)sync();});
+// al volver de minimizar (p. ej. tras abrir el canal) algunos móviles dejan la ventana en negro: se fuerza a repintar todo
+function wakeUp(){try{tg&&tg.expand&&tg.expand();}catch(e){}const b=document.body;b.style.transform='translateZ(0)';b.style.opacity='.99';
+  requestAnimationFrame(()=>{b.style.transform='';b.style.opacity='';dispatchEvent(new Event('resize'));document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}});});
+  setTimeout(()=>{try{if(typeof curV!=='undefined'&&curV&&curV!=='vComb'&&S)refreshView();}catch(e){}},150);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(wakeUp,60);});
+addEventListener('focus',()=>setTimeout(wakeUp,60));addEventListener('pageshow',()=>setTimeout(wakeUp,60));
+try{tg&&tg.onEvent&&tg.onEvent('activated',()=>setTimeout(wakeUp,60));}catch(e){}
 function refreshView(){const v=document.querySelector('.view.on');if(!v)return;const id=v.id;if(id==='vHome')renderHome();if(id==='vExp')renderExp();if(id==='vShop')renderShop();if(id==='vRank')renderRank();if(id==='vAdm')renderAdm();if(id==='vProf')renderProf();if(id==='vPass')renderPass();if(id==='vTour')renderTour();if(id==='vBoss')renderBoss();if(id==='vStory')renderStory();
   if(id==='vSant'||id==='vComb'){const f=v.querySelector('iframe');try{f&&f.contentWindow.onShow&&f.contentWindow.onShow();}catch(e){}}}
 function claimGems(tries=1){if(!online)return;const g0=S.gems;sync().then(()=>{if(S.gems===g0&&tries>1)setTimeout(()=>claimGems(tries-1),2000);else if(!$('vShop').hidden)renderShop();});}
