@@ -57,7 +57,18 @@ var CORE = (function () {
     { k: 'vip', s: 150, g: 0, vip: 1, sub: 1, t: 'Club VIP (1 mes)' },
     { k: 'xmas', s: 250, g: 600, cp: 150, fr: 8, once: 1, ev: 1, t: 'Pack de Navidad' },
     { k: 'drg', s: 450, g: 500, leg: 33, szn: 1, once: 1, t: 'Pack Dragón Pirotecnia' },
-    { k: 'clan', s: 100, g: 0, clan: 1, t: 'Fundar un clan' }];
+    { k: 'clan', s: 100, g: 0, clan: 1, t: 'Fundar un clan' },
+    { k: 'xp1', s: 25, g: 0, xp: 1500, t: 'Poción de experiencia' },
+    { k: 'xp2', s: 75, g: 0, xp: 5000, t: 'Gran poción de experiencia' },
+    { k: 'chE', s: 60, g: 0, chest: [0, 0, 0, 80, 20], t: 'Cofre épico' },
+    { k: 'chL', s: 200, g: 0, chest: [0, 0, 0, 0, 100], t: 'Cofre legendario' }];
+  // ---------- sistema de la Temporada 1 (cuentas con S.s1) ----------
+  // las criaturas suben solo con experiencia de combate; cada 10 niveles se despiertan con esencias;
+  // runas y esferas no suben de nivel (solo la mascota); Épico y Legendario solo de cofres con estrellas o de los guardianes de la historia;
+  // un objeto repetido se cambia solo por monedas (Común, Poco común) o gemas (Raro o mejor)
+  const XP_NEED = v => 60 + 15 * v, AWAKE = { 10: 5, 20: 10, 30: 20, 40: 30 }, DUP_PAY = [{ c: 60 }, { c: 120 }, { g: 15 }, { g: 40 }, { g: 100 }];
+  const XP_GAIN = { win: 40, loss: 15, boss: 30, clan: 30 };
+  let LASTDUP = null; // repetidos convertidos en la última acción (se devuelven al juego para avisar)
   // ---------- clanes ----------
   // max: miembros · tro: copas para fundar · atk: ataques de guerra al día · don: regalos de energía al día
   // war: premio de la guerra diaria [monedas, gemas] a los que atacaron (gana / empate / pierde) · wk: gemas del ranking semanal por puesto (1º, 2º, 3º, del 4º al 10º)
@@ -399,7 +410,7 @@ var CORE = (function () {
   // ---------- partida ----------
   // premios del calendario de entrada (día 1 a 7)
   function dailyPrize(n) { n = Math.max(1, Math.min(7, n | 0)); return { c: 80 + n * 30, g: n === 7 ? 50 : n >= 3 ? 5 + n : 0, f: 2 + n, e: n === 7 ? 12 : 2 }; }
-  function fresh(now) { return { v: 1, coins: 300, gems: 60, crystals: 0, frags: 10, tro: 0, en: EN_MAX, enTs: now, cr: [], items: [], team: [], nid: 1, daily: '', streak: 0, wins: 0, games: 0, name: '', exp: null }; }
+  function fresh(now) { return { v: 1, s1: now >= S1.from ? 1 : undefined, coins: 300, gems: 60, crystals: 0, frags: 10, tro: 0, en: EN_MAX, enTs: now, cr: [], items: [], team: [], nid: 1, daily: '', streak: 0, wins: 0, games: 0, name: '', exp: null }; }
   const cr = (S, id) => S.cr.find(c => c.i === id);
   const item = (S, id) => id == null ? undefined : S.items.find(x => x.i === id);
   function itemBonus(it) { if (!it) return 0; const lv = it.lv || 1; if (it.e === 'any') return it.t === 'pet' ? ANY_P : ANY_I; return it.t === 'pet' ? PBON[it.r] + .0015 * (lv - 1) : IBON[it.r] + .002 * (lv - 1); }
@@ -415,7 +426,15 @@ var CORE = (function () {
   function energy(S, now) { if (S.en < EN_MAX) { const g = Math.floor((now - S.enTs) / EN_MS); if (g > 0) { S.en = Math.min(EN_MAX, S.en + g); S.enTs = S.en >= EN_MAX ? now : S.enTs + g * EN_MS; } } else S.enTs = now; return S.en; }
   const mem = x => x.cids || (x.cid != null ? [x.cid] : []);
   const busy = (S, id) => !!(S.exp && (S.exp.act || []).some(x => x && mem(x).includes(id)));
-  function addItem(S, t, e, r) { const it = { i: S.nid++, t, e, r }; S.items.push(it); return it; }
+  function addItem(S, t, e, r, hi) {
+    if (S.s1) { if (!hi && e !== 'any') r = Math.min(r, 2); // Épico y Legendario: solo cofres con estrellas y guardianes de la historia
+      const old = S.items.find(x => x.t === t && x.e === e && x.r === r);
+      if (old) { const P = DUP_PAY[e === 'any' ? 0 : r]; if (P.c) S.coins += P.c; if (P.g) S.gems += P.g; const tx = P.c ? `+${P.c} monedas` : `+${P.g} gemas`; (LASTDUP = LASTDUP || []).push(tx); old.dupT = undefined; return Object.assign(Object.create(null), old, { dupT: tx }); } }
+    const it = { i: S.nid++, t, e, r }; S.items.push(it); return it; }
+  // experiencia de combate para las criaturas (Temporada 1): sube niveles hasta el siguiente tope (evolución o despertar)
+  const lvCap = c => { let m = LMAX[c.s]; for (const v of [10, 20, 30, 40]) if (c.v >= v && !(c.aw || []).includes(v)) { m = Math.min(m, v); break; } return Math.min(m, LMAX[c.s]); };
+  function crXp(S, c, x) { if (!c || !(x >= 0)) return 0; c.xp = (c.xp | 0) + Math.round(x); let up = 0; while (c.v < lvCap(c) && c.xp >= XP_NEED(c.v)) { c.xp -= XP_NEED(c.v); c.v++; up++; } if (c.v >= lvCap(c)) c.xp = Math.min(c.xp, XP_NEED(c.v)); return up; }
+  function teamXp(S, x, out) { if (!S.s1) return; const ups = []; (S.team || []).forEach(id => { const c = cr(S, id); const u = crXp(S, c, x); if (u) ups.push(`${c.nick || LINES[c.l].n[c.s]} sube a Nv ${c.v}`); }); if (out) { out.push(`+${x} de experiencia`); ups.forEach(t => out.push('⬆️ ' + t)); } }
   // ---------- cofre de criaturas ----------
   // rareza al azar; sin legendaria de temporada su probabilidad pasa a mítica; min = rareza mínima (garantía)
   function crRoll(rnd, hasLeg, min) {
@@ -509,6 +528,8 @@ var CORE = (function () {
     if (p.cp) { evInit(S, Date.now()).cp += p.cp; parts.push(`+${p.cp} copos de nieve`); }
     if (p.fr != null && !own(S).fr.includes(p.fr)) { own(S).fr.push(p.fr); parts.push(`marco «${FRAMES[p.fr].n}»`); }
     if (p.clan) { S.clanTk = (S.clanTk | 0) + 1; parts.push('Ya puedes fundar tu clan'); }
+    if (p.xp) { S.xpb = (S.xpb | 0) + p.xp; parts.push(`+${p.xp.toLocaleString('es')} de experiencia para repartir entre tus criaturas`); }
+    if (p.chest) { const r = randRarity(rnd, p.chest), e = S.cr.length && rnd() < .5 ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, r, 1); parts.push(it.dupT ? `objeto ${RAR[r].toLowerCase()} repetido: ${it.dupT}` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
     if (p.frags) { S.frags += p.frags; parts.push(`+${p.frags} fragmentos`); }
     if (p.cry) { S.crystals += p.cry; parts.push(`+${p.cry} cristal`); }
     if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
@@ -685,18 +706,38 @@ var CORE = (function () {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
     const rnd = ctx.rnd, now = ctx.now; S.dbl = 0; S.games++; if (!tour) { S.sg = (S.sg || 0) + 1; if (win) S.sw = (S.sw || 0) + 1; } track(S, now, 'fight'); if (win) track(S, now, 'win'); bpAdd(S, now, win ? 'win' : 'loss');
     const out = []; const lg = league(S);
-    { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(`¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
+    { const px = win ? 15 : 6; let ups = 0; S.team.forEach(id => { const c = cr(S, id); if (c && c.eq) TYPES.forEach(t => { if (S.s1 && t !== 'pet') return; const it = item(S, c.eq[t]); if (it) ups += addXp(it, px); }); }); if (ups) out.push(S.s1 ? `¡Tu mascota sube ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!` : `¡Tus objetos suben ${ups} ${ups === 1 ? 'nivel' : 'niveles'}!`); }
+    teamXp(S, win ? XP_GAIN.win : XP_GAIN.loss, out);
     if (win) {
       S.wins++; const c = 60 + rint(41, rnd) + lg * 20, f = 3 + rint(4, rnd); S.dbl = c;
       if (!tour) { const t = Math.max(8, 18 + rint(5, rnd) + adj); S.tro += t; S.maxLg = Math.max(S.maxLg || 0, league(S)); out.push(`+${t} trofeos`);
         const k = divKey(S); if (S.bestDiv == null) S.bestDiv = k; else if (k > S.bestDiv) { S.bestDiv = k; S.coins += 100; S.gems += 5; out.push(`¡Subes a ${division(S).name}! +100 monedas · +5 gemas`); } }
       S.coins += c; S.frags += f; out.push(`+${c} monedas`, `+${f} fragmentos`);
       if (rnd() < .5) { S.gems += 2; out.push('+2 gemas'); }
-      if (rnd() < .35) { const any = rnd() < .5, it = addItem(S, pick(TYPES, rnd), any ? 'any' : pick(ELS, rnd), any ? 0 : randRarity(rnd, [70, 24, 5, 1, 0])); out.push(any ? `${ITEM[it.t]} universal` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
+      if (rnd() < .35) { const any = rnd() < .5, it = addItem(S, pick(TYPES, rnd), any ? 'any' : pick(ELS, rnd), any ? 0 : randRarity(rnd, [70, 24, 5, 1, 0])); out.push(it.dupT ? `${ITEM[it.t]} repetido: ${it.dupT}` : any ? `${ITEM[it.t]} universal` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
       if (rnd() < .04) { S.crystals++; out.push('+1 cristal de evolución'); }
       if (rnd() < .2) { S.ess = (S.ess || 0) + 1; out.push('+1 esencia mítica'); }
     } else { S.maxLg = Math.max(S.maxLg || 0, league(S)); if (!tour) { const t = Math.min(S.tro, Math.max(6, 13 + rint(5, rnd) + adj)); S.tro -= t; if (t > 0) out.push(`−${t} trofeos`); } S.coins += 20; S.frags += 1; out.push('+20 monedas', '+1 fragmento'); }
     return out;
+  }
+
+  // ---------- reinicio de la Temporada 1 (1 de enero) ----------
+  // todos empiezan de cero en igualdad; solo se conserva lo comprado con estrellas de Telegram
+  function s1Reset(S, now) {
+    const B = S.bought || {}, N = fresh(now); N.s1 = 1; N.s1r = now;
+    for (const k of ['name', 'teamName', 'salt', 'born', 'lang', 'noti', 'tz', 'wal', 'paid', 'bought', 'vip', 'ev', 'aid', 'clanTk', 'inbx', 'soc', 'refN']) if (S[k] !== undefined) N[k] = S[k];
+    N.tut = 99; N.xpb = S.xpb | 0;
+    // gemas compradas: se devuelven todas (con el doble de la primera compra de cada pack)
+    let g = 0; PACKS.forEach(p => { const n = B[p.k] | 0; if (!n || !p.g) return; const dbl = !p.once && !p.myth && p.leg == null && !p.pass && !p.vip; g += p.g * n + (dbl ? p.g : 0); }); N.gems += g;
+    // criaturas compradas: las míticas del pack mítico (tantas como packs) y la legendaria del pack del dragón, en Cría y nivel 1
+    const keep = []; const myths = (S.cr || []).filter(c => MYTHS.includes(c.l)).sort((a, b) => a.i - b.i).slice(0, B.myth | 0).map(c => c.l);
+    keep.push(...myths); PACKS.forEach(p => { if (p.leg != null && B[p.k] && (S.cr || []).some(c => c.l === p.leg)) keep.push(p.leg); });
+    N.keepCr = keep;
+    // marcos de los packs comprados
+    const fr = [0]; PACKS.forEach(p => { if (p.fr != null && B[p.k]) fr.push(p.fr); }); N.own = { av: [0], fr, ar: [] }; N.prof = { av: (S.prof && S.prof.av) | 0, fr: fr.includes(S.prof && S.prof.fr) ? S.prof.fr : 0, ar: 0 };
+    if (!(N.own.av.includes(N.prof.av))) N.prof.av = 0;
+    if (B.start) { N.frags += 60; N.crystals += 1; N.keepIt = 3; }
+    return N;
   }
 
   // ---------- acciones (lo único que puede cambiar la partida) ----------
@@ -712,9 +753,14 @@ var CORE = (function () {
       const b1 = addCreature(S, g1, 0, 3), b2 = addCreature(S, g2, 0, 3);
       const it = addItem(S, 'pet', LINES[l].e, 0); a.eq = { pet: it.i }; addItem(S, 'rune', LINES[l].e, 0);
       const u1 = addItem(S, 'rune', 'any', 0), u2 = addItem(S, 'orb', 'any', 0), u3 = addItem(S, 'pet', 'any', 0); b1.eq = { rune: u1.i, pet: u3.i }; b2.eq = { orb: u2.i };
-      S.team = [a.i, b1.i, b2.i]; return { l, g1, g2 };
+      S.team = [a.i, b1.i, b2.i]; if (Array.isArray(S.keepCr)) { S.keepCr.forEach(k => { if (!S.cr.some(c => c.l === k)) addCreature(S, k, 0, 1); }); delete S.keepCr; } if (S.keepIt != null) { addItem(S, pick(TYPES, rnd), LINES[l].e, S.keepIt, 1); delete S.keepIt; } return { l, g1, g2 };
     },
-    levelUp(S, [id], ctx) { const c = cr(S, id); if (!c || !canLevel(S, c)) throw E('No se puede subir de nivel'); S.coins -= lvlCost(c); c.v++; track(S, ctx.now, 'lvl'); return true; },
+    awaken(S, [id], ctx) { if (!S.s1) throw E('Aún no disponible'); const c = cr(S, id); if (!c) throw E('Criatura no válida'); const v = [10, 20, 30, 40].find(x => c.v === x && !(c.aw || []).includes(x)); if (v == null) throw E('Esta criatura no necesita despertar ahora');
+      if ((S.ess | 0) < AWAKE[v]) throw E(`Necesitas ${AWAKE[v]} esencias para despertarla`); S.ess -= AWAKE[v]; (c.aw = c.aw || []).push(v); crXp(S, c, 0); track(S, ctx.now, 'lvl'); return true; },
+    useXp(S, [id, n]) { if (!S.s1) throw E('Aún no disponible'); const c = cr(S, id); if (!c) throw E('Criatura no válida'); n = Math.max(1, Math.min(S.xpb | 0, Math.floor(+n) || 0)); if (!(S.xpb > 0) || !n) throw E('No tienes pociones de experiencia');
+      if (c.v >= lvCap(c)) throw E(c.v >= LMAX[c.s] && c.s < 2 ? 'Primero evoluciónala' : c.v >= 50 ? 'Ya está al nivel máximo' : 'Primero despiértala con esencias');
+      const need = (() => { let t = -(c.xp | 0), v = c.v; while (v < lvCap(c)) { t += XP_NEED(v); v++; } return Math.max(0, t); })(); n = Math.min(n, need); S.xpb -= n; const up = crXp(S, c, n); return { up, used: n }; },
+    levelUp(S, [id], ctx) { if (S.s1) throw E('Ahora las criaturas suben de nivel combatiendo'); const c = cr(S, id); if (!c || !canLevel(S, c)) throw E('No se puede subir de nivel'); S.coins -= lvlCost(c); c.v++; track(S, ctx.now, 'lvl'); return true; },
     evolve(S, [id]) { const c = cr(S, id); if (!c || !canEvolve(S, c)) throw E('No se puede evolucionar'); const q = evoReq(c); S.frags -= q.frags; S.coins -= q.coins; S.crystals -= q.crystals; c.s++; stAdd(S, 'evo'); return true; },
     equip(S, [cid, itemId]) {
       const c = cr(S, cid), it = item(S, itemId); if (!c || !it) throw E('No existe');
@@ -724,6 +770,7 @@ var CORE = (function () {
     unequip(S, [cid, t]) { const c = cr(S, cid); if (c && c.eq) delete c.eq[t]; return true; },
     setTeam(S, [ids]) { if (!Array.isArray(ids)) throw E('Equipo no válido'); const u = []; ids.forEach(i => { if (cr(S, i) && !busy(S, i) && !u.includes(i)) u.push(i); }); S.team = u.slice(0, 3); return true; },
     evolveItem(S, [id], ctx) {
+      if (S.s1) throw E('Los objetos ya no se juntan: la rareza se consigue en cofres, misiones y guardianes');
       const it = item(S, id), q = itemEvo(S, it); if (!q || !q.ok) throw E('No se puede evolucionar');
       const used = x => S.cr.some(c => c.eq && c.eq[x.t] === x.i);
       const cps = copies(S, it).sort((a, b) => used(a) - used(b) || (a.lv || 1) - (b.lv || 1) || a.i - b.i).slice(0, q.need);
@@ -866,7 +913,7 @@ var CORE = (function () {
       const now = ctx.now, rnd = ctx.rnd, x = findExp(S, key); if (!x || expLeft(x, now) > 0) throw E('Todavía no ha vuelto');
       const cs = mem(x).map(id => cr(S, id)).filter(Boolean);
       const g = groupGain(S, x.z, x.h, cs, (x.met ? 1.5 : 1) * (x.sp ? 2.5 : 1)); S.coins += g.coins; S.frags += g.frags;
-      cs.forEach(m => { if (m.eq) TYPES.forEach(t => { const it = item(S, m.eq[t]); if (it) addXp(it, 6 * x.h); }); });
+      cs.forEach(m => { if (m.eq) TYPES.forEach(t => { if (S.s1 && t !== 'pet') return; const it = item(S, m.eq[t]); if (it) addXp(it, 6 * x.h); }); if (S.s1) crXp(S, m, 20 * x.h); });
       const mu = addMast(S, x.z, x.h * cs.length * (x.sp ? 2 : 1)), ml = mast(S, x.z).lv; const out = { g, mu, ml, z: x.z, sp: !!x.sp, h: x.h, cids: mem(x), story: rint(STORY_N, rnd) };
       const pi = (x.h === 6 ? .3 : x.h === 4 ? .15 : .05) * (1 + .25 * (cs.length - 1)) + .02 * (ml - 1);
       if (x.sp || rnd() < pi || (x.h === 2 && rnd() < .2)) { const any = !x.sp && (x.h === 2 || rnd() < .3), it = addItem(S, pick(TYPES, rnd), any ? 'any' : (rnd() < .6 + .03 * ml ? x.z : pick(ELS, rnd)), any ? 0 : randRarity(rnd, x.sp ? [0, 40, 40, 18, 2] : x.h === 6 ? [50, 32, 14, 4, 0] : [65, 27, 7, 1, 0])); out.it = it.i; }
@@ -911,21 +958,22 @@ var CORE = (function () {
         const Bt = quit || !snap.cr.length ? null : simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], []);
         const bu = Bt && Bt.units.find(u => u.boss), dmg = bu ? bu.max - bu.hp : 0; S.fight = null;
         const B0 = S.boss && S.boss.id === F.boss ? S.boss : null; if (B0) { B0.dmg += dmg; B0.best = Math.max(B0.best || 0, dmg); }
-        const c = Math.min(600, Math.round(dmg / 8)); S.coins += c; S.games++; track(S, ctx.now, 'fight'); stAdd(S, 'boss'); bpAdd(S, ctx.now, 'loss');
-        return { win: false, boss: { dmg, id: F.boss }, out: [`Daño al jefe: ${dmg.toLocaleString('es')}`, `+${c} monedas`] };
+        const c = Math.min(600, Math.round(dmg / 8)); S.coins += c; S.games++; track(S, ctx.now, 'fight'); stAdd(S, 'boss'); bpAdd(S, ctx.now, 'loss'); const xo = []; teamXp(S, XP_GAIN.boss, xo);
+        return { win: false, boss: { dmg, id: F.boss }, out: [`Daño al jefe: ${dmg.toLocaleString('es')}`, `+${c} monedas`, ...xo] };
       }
       if (F.clan) { // guerra de clanes: estrellas según las criaturas tuyas que siguen en pie (sin trofeos)
         const Bt = quit || !snap.cr.length ? null : simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items), win = !!(Bt && Bt.win);
         let st = 0; if (win) { const mine = Bt.units.filter(u => u.side === 'me'), al = mine.filter(u => u.hp > 0).length; st = al >= mine.length ? 3 : al >= 2 ? 2 : 1; }
-        S.fight = null; const c = 40 + st * 30; S.coins += c; S.games++; track(S, ctx.now, 'fight'); if (win) track(S, ctx.now, 'win'); bpAdd(S, ctx.now, win ? 'win' : 'loss');
-        return { win, clan: { ...F.clan, st }, out: [win ? `${'⭐'.repeat(st)} ${st} ${st === 1 ? 'estrella' : 'estrellas'} para tu clan` : 'Sin estrellas esta vez', `+${c} monedas`] };
+        S.fight = null; const c = 40 + st * 30; S.coins += c; S.games++; track(S, ctx.now, 'fight'); if (win) track(S, ctx.now, 'win'); bpAdd(S, ctx.now, win ? 'win' : 'loss'); const xo = []; teamXp(S, XP_GAIN.clan + st * 10, xo);
+        return { win, clan: { ...F.clan, st }, out: [win ? `${'⭐'.repeat(st)} ${st} ${st === 1 ? 'estrella' : 'estrellas'} para tu clan` : 'Sin estrellas esta vez', `+${c} monedas`, ...xo] };
       }
       const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
       if (F.story != null) { // historia: sin trofeos; la primera vez da premio extra y abre el siguiente combate
         const si = F.story; S.fight = null; const out = F.free && !win ? [] : reward(S, win, ctx, null, true); let st = null;
         if (win && si === (S.sto | 0)) { const P = storyPrize(si); S.sto = si + 1; S.coins += P.c; S.gems += P.g; st = { first: 1, n: S.sto };
           out.unshift(`¡Primera victoria! +${P.c} monedas · +${P.g} gemas`);
-          if (P.cr) { const g = crGive(S, crRoll(ctx.rnd, false, 1), ctx.rnd, LEGS); st.cr = g; out.unshift(`¡Criatura ${CR_RAR[g.t].toLowerCase()} de premio!${g.dup ? ' (repetida: ' + g.dup + ')' : ''}`); } }
+          if (P.cr) { const g = crGive(S, crRoll(ctx.rnd, false, 1), ctx.rnd, LEGS); st.cr = g; out.unshift(`¡Criatura ${CR_RAR[g.t].toLowerCase()} de premio!${g.dup ? ' (repetida: ' + g.dup + ')' : ''}`); }
+          if (S.s1 && si % ST_K === ST_K - 1) { const ch = Math.floor(si / ST_K), it = addItem(S, pick(TYPES, ctx.rnd), ST_CH[ch], ch >= 4 ? 4 : 3, 1); st.it = it.i; out.unshift(it.dupT ? `Objeto del guardián repetido: ${it.dupT}` : `¡Premio del guardián: ${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}!`); } }
         return { win, out, story: st || { n: S.sto | 0 } };
       }
       const ft = F.foe.tro, tid = F.tour; S.fight = null; const out = reward(S, win, ctx, ft, !!tid);
@@ -957,6 +1005,7 @@ var CORE = (function () {
       if (a === 'items') { const have = new Set(S.items.map(i => i.t + i.e + i.r)); ELS.forEach(e => TYPES.forEach(t => { for (let r = 0; r < 5; r++) if (!have.has(t + e + r)) addItem(S, t, e, r); })); TYPES.forEach(t => addItem(S, t, 'any', 0)); }
       if (a === 'stage') { const c = cr(S, x); if (c) { c.s = Math.max(0, Math.min(2, +y)); c.v = Math.max(LMIN[c.s], Math.min(LMAX[c.s], c.v)); } }
       if (a === 'level') { const c = cr(S, x), v = Math.max(1, Math.min(50, +y)); if (c) { c.s = v >= 30 ? Math.max(c.s, 2) : v >= 15 ? Math.max(c.s, 1) : c.s; c.v = Math.max(LMIN[c.s], Math.min(LMAX[c.s], v)); } }
+      if (a === 's1') { const N = s1Reset(S, now); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, N, { adm: true }); expInit(S); return true; } // probar ya el sistema de la Temporada 1
       if (a === 'reset') { const n = S.name; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, fresh(now), { name: n }); }
       return true;
     },
@@ -967,12 +1016,12 @@ var CORE = (function () {
     if (!S.exp) expInit(S); stInit(S);
     if (ctx && ctx.now) { seasonRoll(S, ctx.now); const d = day(ctx.now); if (S.dl !== d) { S.dl = d; S.dn = (S.dn || 0) + 1; } }
     const snap = JSON.stringify(S);
-    try { return f(S, Array.isArray(args) ? args : [], ctx); }
+    LASTDUP = null; try { const r = f(S, Array.isArray(args) ? args : [], ctx); if (LASTDUP && r && typeof r === 'object' && !Array.isArray(r)) r.dup = LASTDUP; return r; }
     catch (e) { const o = JSON.parse(snap); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o); throw e; }
   }
 
   return {
-    CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    s1Reset, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A

@@ -19,6 +19,7 @@ button:disabled{opacity:.5;cursor:default}
 .plate{position:relative;background:linear-gradient(#5a3a22,#2e1c10);border:3px solid #1a0d06;border-radius:16px;padding:6px 12px 7px;box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #1a0d06,0 8px 14px #0008;max-width:62%}
 .plate h1.gt{font-size:26px;padding-top:3px}
 .plate small{display:inline-block;margin-top:3px;font:600 12px/1 Fredoka,sans-serif;color:#fff3d6;background:#0006;border-radius:99px;padding:3px 8px}
+.lvB.xpb,#lvB.xpb{background-image:linear-gradient(90deg,#7bd94a55 var(--xp),transparent var(--xp)),linear-gradient(#ffe07a,#ffb21e)}
 .pw{text-align:center;min-width:80px;max-width:none!important}#pow{white-space:nowrap}
 .pw small{background:none;padding:0;margin:0;color:#f3d9a8}
 .team{pointer-events:auto;margin-top:6px;display:inline-flex;align-items:center;gap:4px;font:600 12px Fredoka,sans-serif;padding:4px 9px;border-radius:99px;background:#1a0d06cc;border:2px solid #7a5530;color:var(--mut)}
@@ -218,7 +219,13 @@ function render(){const c=cur();if(!c)return;const L=G.LINES[c.l],k=L.e;
   $('cimg').src=G.imgC(c);$('cimg').style.height=SC[c.s]*100+'%';$('cimg').alt=c.nick||L.n[c.s];
   {const sk=(parent.CORE.SKINS||[]).find(d=>d.l===c.l&&d.s===c.s&&((S().own||{}).sk||[]).includes(d.k)),on=parent.CORE.skinOf(c);$('skB').hidden=!sk;if(sk){$('skB').className='team'+(on?' on':'');$('skB').textContent=on?'🎄 Quitar skin':'🎄 Poner skin';$('skB').dataset.k=on?'':sk.k;}}
   const s=G.stats(c);$('stats').innerHTML=[['Vida',s.hp],['Ataque',s.atk],['Defensa',s.def],['Velocidad',s.spd]].map(([n,v])=>`<span>${v}<small>${n}</small></span>`).join('');
-  const max=c.v>=G.LMAX[c.s];$('lvB').disabled=max||S().coins<G.lvlCost(c);$('lvB').innerHTML=max?`Nivel máximo<small>${c.s<2?'¡Evoluciona!':'Nivel 50'}</small>`:`Subir a Nv ${c.v+1}<small>💰 ${G.lvlCost(c)}</small>`;
+  const max=c.v>=G.LMAX[c.s];
+  if(S().s1){ // Temporada 1: nivel por experiencia de combate; cada 10 niveles se despierta con esencias; pociones compradas con estrellas
+    const C=parent.CORE,cap=C.lvCap(c),need=C.XP_NEED(c.v),xp=c.xp|0,aw=[10,20,30,40].includes(c.v)&&!(c.aw||[]).includes(c.v)&&c.v<G.LMAX[c.s],bank=S().xpb|0;
+    $('lvB').dataset.m=aw?'aw':bank>0&&c.v<cap?'xp':'';$('lvB').disabled=aw?(S().ess|0)<C.AWAKE[c.v]:!(bank>0&&c.v<cap);
+    $('lvB').innerHTML=aw?`✨ Despertar<small>${C.AWAKE[c.v]} esencias (tienes ${S().ess|0})</small>`:c.v>=50?'Nivel máximo<small>Nivel 50</small>':max?`Nivel máximo<small>${c.s<2?'¡Evoluciona!':'Nivel 50'}</small>`:bank>0?`🧪 Usar poción<small>${bank.toLocaleString('es')} de experiencia</small>`:`⚔️ Sube combatiendo<small>${Math.min(xp,need)} / ${need} exp.</small>`;
+    $('lvB').style.setProperty('--xp',Math.round(Math.min(1,xp/need)*100)+'%');$('lvB').classList.add('xpb');}
+  else{$('lvB').dataset.m='';$('lvB').classList.remove('xpb');$('lvB').disabled=max||S().coins<G.lvlCost(c);$('lvB').innerHTML=max?`Nivel máximo<small>${c.s<2?'¡Evoluciona!':'Nivel 50'}</small>`:`Subir a Nv ${c.v+1}<small>💰 ${G.lvlCost(c)}</small>`;}
   const q=G.evoReq(c);$('evB').disabled=!q||!G.canEvolve(c);$('evB').innerHTML=q?`¡Evolucionar!<small>a ${esc(L.n[c.s+1])}</small>`:'Forma final<small>Técnica secreta desbloqueada</small>';
   $('req').innerHTML=q?`Para evolucionar: ${[[`Nv ${q.v}`,c.v>=q.v],[`${q.frags} fragmentos (${S().frags})`,S().frags>=q.frags],[`💰 ${q.coins}`,S().coins>=q.coins],q.crystals?[`${q.crystals} cristal (${S().crystals})`,S().crystals>=q.crystals]:null].filter(Boolean).map(([t,ok])=>`<b class="${ok?'ok':'no'}">${t}</b>`).join(' · ')}`:`Poder de su técnica secreta listo para el combate`;
   $('dots').innerHTML=order.length>1&&order.length<=12?order.map((_,i)=>`<i class="${i===idx?'on':''}"></i>`).join(''):'';
@@ -242,7 +249,10 @@ $('skB').onclick=()=>{const c=cur();G.act('skinSet',[c.i,$('skB').dataset.k||'']
 $('teamB').onclick=()=>{const c=cur(),t=[...S().team];if(G.busy(c.i)){G.toast('Está de expedición: vuelve cuando termine');return;}const i=t.indexOf(c.i);
   if(i>=0){if(t.length<=1){G.toast('Necesitas al menos una criatura en el equipo');return;}t.splice(i,1);}
   else{if(t.length>=3){G.toast('Tu equipo ya tiene 3. Quita una primero.');return;}t.push(c.i);}G.setTeam(t);render();};
-$('lvB').onclick=()=>{const c=cur();if(G.levelUp(c.i)){const p=center();burst(12,p.x,p.y+p.h*.3,p.h*.4,'spark',.9);G.haptic('medium');render();}};
+$('lvB').onclick=()=>{const c=cur(),m=$('lvB').dataset.m;
+  if(m==='aw'){if(G.tryAct('awaken',[c.i])!==false){const p=center();burst(18,p.x,p.y+p.h*.3,p.h*.5,'spark',1.1);G.haptic('heavy');G.toast(`✨ ¡${c.nick||G.LINES[c.l].n[c.s]} despierta! Ya puede seguir subiendo`);render();}return;}
+  if(m==='xp'){const r=G.tryAct('useXp',[c.i,S().xpb|0]);if(r!==false){const p=center();burst(14,p.x,p.y+p.h*.3,p.h*.4,'spark',.9);G.haptic('medium');G.toast(r.up?`🧪 ¡Sube ${r.up} ${r.up===1?'nivel':'niveles'}!`:'🧪 Experiencia añadida');render();}return;}
+  if(G.levelUp(c.i)){const p=center();burst(12,p.x,p.y+p.h*.3,p.h*.4,'spark',.9);G.haptic('medium');render();}};
 $('renB').onclick=()=>{const c=cur();if(c)G.rename(c.i,()=>render());};
 // vídeo de evolución (si la línea lo tiene): primero el vídeo del tramo que toca y, al acabar o saltarlo, la evolución
 const EVO_VID={0:['evo_drakon1','evo_drakon2'],3:['evo_tiburex1','evo_tiburex2'],9:['evo_voltcub1','evo_voltcub2'],11:['evo_rocabu1','evo_rocabu2'],6:['evo_espinox1','evo_espinox2'],1:['evo_ignibug1','evo_ignibug2'],4:['evo_pulpin1','evo_pulpin2'],7:['evo_hongui1','evo_hongui2'],2:['evo_pyrito1','evo_pyrito2'],5:['evo_ajolin1','evo_ajolin2'],8:['evo_pandi1','evo_pandi2']};
@@ -279,9 +289,10 @@ function showInfo(id){const c=cur(),x=G.item(id);if(!x)return;sel=id;const ok=ca
     +(()=>{const p0=G.power(c),p1=ok?G.power({...c,eq:{...(c.eq||{}),[x.t]:id}}):p0,d=p1-p0;return`<tr><td>Poder</td><td>${p0}</td><td class="${d>0?'up':d<0?'dn':''}">${p1}${d?` (${d>0?'+':''}${d})`:''}</td></tr>`})();
   $('iWarn').textContent=!ok?`Solo lo pueden llevar criaturas de ${G.EL[x.e]}.`:own&&own.i!==c.i?`Ahora lo lleva ${(own.nick||G.LINES[own.l].n[own.s])}: si lo equipas, se lo quitas.`:'';
   const pe=$('pEv'),q=G.itemEvo(x),ico={rune:'🪨',orb:'🔮',pet:'🐾'}[x.t];
-  if(x.e!=='any'){const lv=x.lv||1,cap=G.CAP[x.r],need=G.itNeed(x),full=lv>=cap;pe.hidden=false;
+  if(S().s1&&x.e!=='any'&&x.t!=='pet'){pe.hidden=false;pe.innerHTML=`<p style="margin:0">${ico} Las runas y las esferas no suben de nivel: su fuerza depende de su rareza. Las mejores (Épico y Legendario) salen de los guardianes de la historia y de los cofres de la Tienda.</p>`;}
+  else if(x.e!=='any'){const lv=x.lv||1,cap=G.CAP[x.r],need=G.itNeed(x),full=lv>=cap;pe.hidden=false;
     pe.innerHTML=`<div class="row2"><span>${ico} Nivel ${lv}/${cap}${x.r<4?` <small style="color:var(--mut)">(máx. 50)</small>`:''}</span><span>${full?(x.r<4?'¡Lista para evolucionar!':'¡Nivel máximo!'):`${x.xp||0}/${need} exp`}</span></div><div class="xb"><i style="width:${full?100:Math.round((x.xp||0)/need*100)}%"></i></div>`+
-     (q?`<p>Evolucionar a <b style="color:${G.RCOL[x.r+1]}">${G.RAR[x.r+1]}</b> (sube el tope a Nv ${G.CAP[x.r+1]}): ${full?'':`llega a Nv ${cap} y usa 1 repetida, o `}<b class="${q.have>=q.need?'ok':'no'}">${q.need} ${q.need===1?'repetida':'repetidas'} (tienes ${q.have})</b> · <b class="${G.S.coins>=q.cost?'ok':'no'}">💰 ${q.cost}</b></p><button class="btn evo" id="pGo" ${q.ok?'':'disabled'}>✨ Evolucionar</button>`
+     (S().s1?`<p>La mascota sube de nivel combatiendo. Si te toca un objeto repetido, se cambia solo por monedas o gemas.</p>`:q?`<p>Evolucionar a <b style="color:${G.RCOL[x.r+1]}">${G.RAR[x.r+1]}</b> (sube el tope a Nv ${G.CAP[x.r+1]}): ${full?'':`llega a Nv ${cap} y usa 1 repetida, o `}<b class="${q.have>=q.need?'ok':'no'}">${q.need} ${q.need===1?'repetida':'repetidas'} (tienes ${q.have})</b> · <b class="${G.S.coins>=q.cost?'ok':'no'}">💰 ${q.cost}</b></p><button class="btn evo" id="pGo" ${q.ok?'':'disabled'}>✨ Evolucionar</button>`
       :`<p>Ya es legendario: la máxima rareza.</p>`)+`<p style="margin-bottom:0">Gana experiencia en combates (si su criatura está en el equipo) y en expediciones. Al evolucionar conserva su nivel.</p>`;}
   else pe.hidden=true;
   const sl=$('iSell');sl.classList.remove('warn');sl.dataset.c='';sl.textContent=`Vender 💰${G.sellPrice(x)}`;

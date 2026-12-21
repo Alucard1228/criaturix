@@ -524,6 +524,7 @@ async function flush(){if(sending||!Q.length)return;sending=true;clearTimeout(fl
   try{const j=await srv('/api/act',{acts:batch.map(x=>({id:x.id,a:x.a,args:x.args}))});failN=0;
     Q=Q.slice(batch.length);off=j.now-Date.now();S=j.S;
     Q.forEach(x=>{if(!x.res){try{CORE.apply(S,x.a,x.args,ctxL());}catch(e){}}}); // lo que aún no se ha mandado se vuelve a aplicar encima
+    j.res.forEach(r=>{if(r&&r.ok&&r.r&&Array.isArray(r.r.dup))setTimeout(()=>toast('♻️ Objeto repetido cambiado: '+r.r.dup.join(' · ')),900);});
     let bad=false;batch.forEach((x,i)=>{const r=j.res[i];if(x.res){r&&r.ok?x.res(r.r):x.rej(new Error(r?r.err:'Error'));}else if(!r||r.err){bad=true;}});
     (j.notes||[]).forEach(t=>toast(t));
     if(bad||(j.notes&&j.notes.length))refreshView();changed();}
@@ -559,6 +560,7 @@ const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX
  lvlCost:CORE.lvlCost,
  canLevel(c){return CORE.canLevel(S,c)},
  levelUp(id){const ok=tryAct('levelUp',[id])!==false;if(ok)SFX.play('level');return ok;},
+ tryAct(a,args){const r=tryAct(a,args);if(r!==false)SFX.play('level');return r;},
  evoReq:CORE.evoReq,
  canEvolve(c){return CORE.canEvolve(S,c)},
  evolve(id){const ok=tryAct('evolve',[id])!==false;if(ok)SFX.play('evolve');return ok;},
@@ -976,7 +978,7 @@ $('vClan').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retu
 // ---------- tienda ----------
 const SHOP=[
  {k:'egg',n:'Huevo de criatura',d:'Una criatura nueva en fase Cría. Si ya tienes todas, da 40 fragmentos.',p:120,img:()=>imgOf(CORE.NORMAL[rnd(CORE.NORMAL.length)],0),probs:'Cualquiera de las 17 criaturas normales, misma probabilidad (Luz y Sombra incluidas). Las míticas no salen en huevos.'},
- {k:'box',n:'Cofre de objetos',d:'Una runa, esfera o mascota de un elemento al azar.',p:50,img:()=>'sets/fire_orb3.webp',probs:'Común 60 % · Poco común 25 % · Raro 10 % · Épico 4 % · Legendario 1 %'},
+ {k:'box',n:'Cofre de objetos',d:'Una runa, esfera o mascota de un elemento al azar.',p:50,img:()=>'sets/fire_orb3.webp',get probs(){return S&&S.s1?'Común 60 % · Poco común 25 % · Raro 15 %. Épicos y legendarios: cofres con estrellas y guardianes de la historia.':'Común 60 % · Poco común 25 % · Raro 10 % · Épico 4 % · Legendario 1 %'}},
  {k:'cry',n:'Cristal de evolución',d:'Necesario para llegar a forma final.',p:150,img:()=>'sets/ice_rune5.webp'},
  {k:'frag',n:'40 fragmentos',d:'Para evolucionar.',p:40,img:()=>'sets/light_orb2.webp'},
  {k:'en',n:'Recargar energía',d:'Llena tu energía de combate.',p:CORE.PRICE.en,img:()=>'sets/elec_rune3.webp'}];
@@ -1014,10 +1016,13 @@ function renderShop(){const v=$('vShop'),dOk=S.daily!==today(),O=CORE.offerToday
      <div class="grid2"><button class="btn alt" id="bAdE">⚡ +${CORE.AD_EN} energía</button><button class="btn alt" id="bAdC">💰 +30</button></div></div>`;}
   else if(shTab==='ge'){
     body=`<div class="card"><h3>Gemas con Telegram Stars</h3><p>La primera compra de cada pack trae el <b>doble de gemas</b>.</p>
-     <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth||p.leg!=null||p.pass||p.vip?'':packBtn(i)).join('')}</div>
+     <div class="grid2">${PACKS.map((p,i)=>p.once||p.myth||p.leg!=null||p.pass||p.vip||p.clan||p.xp||p.chest||!p.g?'':packBtn(i)).join('')}</div>
      <button class="btn alt" style="width:100%;margin-top:10px;white-space:normal;line-height:1.2;padding:8px 10px;font-size:15px" id="bFrag">💠 ¿No tienes Stars? Cómpralas con TON</button>
      <div class="prob">Se abre Fragment, la plataforma oficial de Telegram: pagas con tu cartera TON, recibes Stars y vuelves aquí a comprar.</div>
-     <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;}
+     <div class="note">${online?'Pago seguro con Telegram Stars. Las gemas llegan al momento.':inTG?'Los pagos con Stars se activan muy pronto.':'Modo de prueba: fuera de Telegram los packs se entregan gratis para probar.'}</div></div>`;
+    if(S.s1)body+=`<div class="card"><h3>🧪 Experiencia y cofres de calidad</h3><p>Las criaturas suben combatiendo. Si quieres ir más rápido, la experiencia de las pociones la repartes tú desde Equipo. Los objetos Épicos y Legendarios solo salen aquí y de los guardianes de la historia.</p>
+     <div class="grid2">${PACKS.map((p,i)=>p.xp||p.chest?`<button class="gpk" data-pack="${i}"><span>${p.xp?'🧪':p.chest[4]===100?'👑':'🎁'}</span><b style="font-size:15px;line-height:1.1">${esc(p.t)}</b><small>${p.xp?`+${p.xp.toLocaleString('es')} exp.`:p.chest[4]===100?'Objeto legendario':'80 % épico · 20 % legendario'} · ⭐ ${p.s}</small></button>`:'').join('')}</div>
+     <div class="prob">El objeto del cofre es una runa, esfera o mascota al azar, del elemento de tu criatura principal o de otro. Si te sale uno que ya tienes, se cambia solo por gemas.</div></div>`;}
   else if(shTab==='co'){
     const left=CORE.PITY-(S.pity||0),E=S.ess||0;
     const cp=CORE.CR_PITY-(S.cpity||0),szn=CORE.bpSeason(now()),legs=CORE.LEGS.filter(l=>LINES[l].szn===szn),od=CORE.CR_ODDS.slice();if(!legs.length){od[3]+=od[4];od[4]=0;}
@@ -1226,7 +1231,7 @@ function renderRank(){if(rkLg==null)rkLg=G.league();
     if(rkData&&rkTop[lg])drawRank();return;}
   drawRank();}
 function s1Card(){const T=CORE.S1,t=now();if(t>=T.to)return'';const u=T.usd;
-  return`<div class="s1c"><b>${t<T.from?`Temporada 1 · empieza en ${fmt(T.from-t)}`:`Temporada 1 · termina en ${fmt(T.to-t)}`}</b><p>Premios en dinero, pagados en TON, para el top 3 al terminar enero:</p><div class="s1r"><span style="--lc:${LEAGUE[4].c}">Leyenda: ${u[4].join(' $ · ')} $</span><span style="--lc:${LEAGUE[3].c}">Diamante: ${u[3].join(' $ · ')} $</span></div><small>Además de los premios normales de liga. Antes de pagar se revisa que no haya trampas (normas en la guía).</small></div>`;}
+  return`<div class="s1c"><b>${t<T.from?`Temporada 1 · empieza en ${fmt(T.from-t)}`:`Temporada 1 · termina en ${fmt(T.to-t)}`}</b><p>Premios en dinero, pagados en TON, para el top 3 al terminar enero:</p><div class="s1r"><span style="--lc:${LEAGUE[4].c}">Leyenda: ${u[4].join(' $ · ')} $</span><span style="--lc:${LEAGUE[3].c}">Diamante: ${u[3].join(' $ · ')} $</span></div><small>Además de los premios normales de liga. Antes de pagar se revisa que no haya trampas (normas en la guía).</small>${t<T.from&&t>=T.from-3*864e5?'<p style="margin-top:8px"><b>⚠️ El 1 de enero todos empezamos de cero</b> para competir en igualdad: criaturas en nivel 1, monedas, objetos y trofeos. Lo comprado con estrellas se conserva. Desde ese día las criaturas suben combatiendo.</p>':''}</div>`;}
 function s1Pz(n){const T=CORE.S1,u=T.usd[rkLg];return u&&now()<T.to?`<div class="pz">${u[n-1]} $ en TON</div>`:'';}
 function podSlot(x,n,L){if(!x)return`<div class="pd p${n} free"><span class="pAv"><i>?</i></span><b class="pN">¡Libre!</b><small>Puede ser tuyo</small><div class="pB"><span>${n}</span>${s1Pz(n)}</div></div>`;
   return`<div class="pd p${n}${x.me?' me':''}">${avatarHTML(x.av|0,x.fr|0,n===1?74:58)}<b class="pN">${esc(x.n)}</b><small>🏆 ${x.t}</small><div class="pB"><span>${n}</span>${s1Pz(n)}</div></div>`;}
@@ -1306,7 +1311,7 @@ function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return
    <div class="tg">Nivel <b id="admLv">${c.v}</b></div><input class="rng" type="range" id="admR" min="1" max="50" value="${c.v}">
    <div class="grid2" style="margin-top:8px"><button class="btn" data-a="team">Poner en mi equipo</button><button class="btn alt" data-a="goC">Ir a combate</button></div>`:''}</div>
   <div class="card adm"><h3>Partida</h3><p>Tu ID de Telegram: <b>${inTG&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:'(fuera de Telegram)'}</b></p>
-   <div class="grid2"><button class="btn alt" data-a="off">Salir de admin</button><button class="btn alt" data-a="reset" style="color:#ff9a8a">Borrar partida</button></div></div>`;
+   <div class="grid2"><button class="btn alt" data-a="off">Salir de admin</button><button class="btn alt" data-a="reset" style="color:#ff9a8a">Borrar partida</button></div>${S.s1?'':'<button class="btn alt" data-a="s1" style="width:100%;margin-top:8px">🧪 Probar ya la Temporada 1 (reinicia tu partida)</button>'}</div>`;
   gt($('admT'),'Administrador');}
 // ---------- panel de premios en TON (solo el dueño) ----------
 const prz={open:0,szn:null,bote:'',data:null,sel:{},busy:0};
@@ -1385,6 +1390,7 @@ $('vAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(a==='bots'){const k=Math.max(0,Math.min(80,parseInt($('admBots').value)||0));srv('/api/adm/bots',{n:k}).then(j=>{if(j.error)throw new Error(j.error);rkData=null;sts.data=null;renderStats();toast(k?`${k} bots activos`:'Bots desactivados');}).catch(er=>toast(er.message));return;}
   if(a==='bote'){if(!online){toast('Solo dentro de Telegram');return;}srv('/api/cfg',{k:'bote',v:$('admBote').value.trim()}).then(()=>{rkData=null;toast('Bote guardado: sale en el Ranking');}).catch(er=>toast(er.message));return;}
   if(a==='off'){G.act('adm',['off']).then(()=>{admUI();show('vSant');}).catch(e=>toast(e.message));return;}
+  if(a==='s1'){ask('¿Reiniciar tu partida con el sistema de la Temporada 1 para probarlo? Se conserva solo lo comprado con estrellas, como les pasará a todos el 1 de enero.',()=>{G.act('adm',['s1']).then(()=>{setTimeout(()=>location.reload(),400);}).catch(e=>toast(e.message));},{ok:'Probar',danger:true});return;}
   if(a==='reset'){ask('¿Borrar toda tu partida y empezar de cero? Se pierden criaturas, objetos, gemas y copas.',()=>{toast('Borrando partida…');G.act('adm',['reset']).then(()=>{if(!online)store.set(S);else{try{localStorage.removeItem(KEY);}catch(e){}}setTimeout(()=>location.reload(),400);}).catch(e=>toast('No se pudo borrar: '+e.message));},{ok:'Sí, borrar',danger:1});return;}
   const msg={all:`Tienes las ${LINES.length} criaturas, míticas incluidas`,max:'Todas en forma final, nivel 50',items:'120 objetos añadidos'}[a];
   G.act('adm',[a]).then(()=>{if(msg)toast(msg);renderAdm();hud();}).catch(e=>toast(e.message));});

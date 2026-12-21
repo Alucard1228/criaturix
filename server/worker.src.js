@@ -392,6 +392,7 @@ async function notify(env) {
     if (d.getUTCDate() === last) await chanPost(env, 'szn' + today, '⏳ <b>La temporada termina hoy</b>\nÚltima oportunidad para subir de liga y completar el pase de batalla antes del reinicio.\n\n🇬🇧 The season ends today: last chance to climb and finish the battle pass.', B);
     if (d.getUTCDate() === 1) await chanPost(env, 'bp-new' + today, '🎉 <b>¡Nueva temporada y nuevo pase de batalla!</b>\nYa está aquí: sube niveles combatiendo y completando misiones para ganar gemas, cofres y premios exclusivos.\n\n🇬🇧 New season and new battle pass are here!', B);
     if (today === '2026-12-25') await chanPost(env, 's1-b', '<b>Queda 1 semana para la Temporada 1</b>\nEl 1 de enero empieza la primera temporada oficial con premios en dinero para los mejores.' + S1T, GAME_URL + 'cine/temporada1.jpg');
+    if (today === '2026-12-29') await chanPost(env, 's1-reset', '<b>⚠️ Importante: el 1 de enero todos empezamos de cero</b>\nPara que la Temporada 1 sea justa, ese día todas las partidas vuelven a empezar: criaturas en nivel 1 y en Cría, monedas, objetos y trofeos desde cero. Lo que compraste con estrellas de Telegram se conserva (gemas, criaturas míticas y legendarias de pack, marcos, VIP).\n\n<b>Novedades de la temporada:</b>\n• Las criaturas suben de nivel combatiendo (ya no con monedas)\n• Cada 10 niveles se despiertan con esencias\n• Las runas y esferas valen por su rareza; solo la mascota sube de nivel\n• Los guardianes de la historia dan objetos épicos y legendarios\n• Los objetos repetidos se cambian solos por monedas o gemas' + S1T, GAME_URL + 'cine/temporada1.jpg');
     if (today === '2027-01-01') await chanPost(env, 's1-c', '<b>¡Empieza la Temporada 1!</b>\nDesde hoy hasta el 31 de enero, los 3 primeros de Leyenda y de Diamante ganan dinero. ¡A por el podio!' + S1T, GAME_URL + 'cine/temporada1.jpg');
   }
   await env.DB.prepare('DELETE FROM outbox WHERE ts<?').bind(now - 20 * 3600e3).run();
@@ -498,7 +499,16 @@ export default {
       for (let attempt = 0; attempt < 4; attempt++) {
         const now = Date.now(), { S, v } = await loadState(env, user, owner, now);
         const notes = await applyPurchases(env, uid, S);
+        const g0 = S.gems | 0, e0 = S.ess | 0, c0 = S.coins | 0;
         await seasonAndTour(env, uid, S, now, notes);
+        // 1 de enero: empieza la Temporada 1 y todos vuelven a empezar (se guarda una copia de la partida anterior por si hiciera falta)
+        if (now >= CORE.S1.from && !S.s1 && v >= 0) {
+          await env.DB.prepare('CREATE TABLE IF NOT EXISTS saves_s0 (uid INTEGER PRIMARY KEY, data TEXT, ts INTEGER)').run();
+          await env.DB.prepare('INSERT OR IGNORE INTO saves_s0 (uid, data, ts) VALUES (?,?,?)').bind(uid, JSON.stringify(S), now).run();
+          const N = CORE.s1Reset(S, now); N.gems += Math.max(0, (S.gems | 0) - g0); N.ess = (N.ess | 0) + Math.max(0, (S.ess | 0) - e0); N.coins += Math.max(0, (S.coins | 0) - c0);
+          Object.keys(S).forEach(k => delete S[k]); Object.assign(S, N); CORE.expInit(S); CORE.energy(S, now);
+          notes.push('🏁 ¡Empieza la Temporada 1! Todos empezamos de cero en igualdad: elige tu criatura y a por los premios en TON. Lo que compraste con estrellas sigue siendo tuyo.');
+        }
         await refRewards(env, uid, S, notes);
         await applyInbox(env, uid, S, notes);
         const cctx = await clanPre(env, uid, S, acts, now);
@@ -657,11 +667,12 @@ export default {
         if (pk.pass && S.bp && S.bp.id === CORE.bpId(Date.now()) && S.bp.prem) return json({ error: 'Ya tienes el pase premium de este mes' }, 400);
         if (pk.myth && !CORE.MYTHS.some(l => !S.cr.some(c => c.l === l))) return json({ error: 'Ya tienes todas las míticas' }, 400);
         if (pk.vip && CORE.isVip(S, Date.now() + 2 * 864e5)) return json({ error: 'Ya eres del Club VIP: se renueva solo cada mes' }, 400); }
+      if (pk.xp || pk.chest) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (!S.s1) return json({ error: 'Disponible desde la Temporada 1 (1 de enero)' }, 400); }
       if (pk.clan) { const { S } = await loadState(env, user, uid === OWNER, Date.now()); if (S.clanTk > 0) return json({ error: 'Ya tienes el permiso: funda tu clan desde la pantalla Clan' }, 400);
         if ((S.tro | 0) < CORE.CLAN.tro) return json({ error: `Necesitas ${CORE.CLAN.tro} copas para fundar un clan` }, 400); }
       const r = await tg(env, 'createInvoiceLink', {
         title: `Criaturix · ${pk.t}`,
-        description: pk.clan ? 'Permiso para fundar tu propio clan: guerras diarias, misiones en equipo y ranking semanal.' : pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
+        description: pk.xp ? `${pk.xp.toLocaleString('es')} puntos de experiencia para repartir entre tus criaturas desde Equipo.` : pk.chest ? (pk.chest[4] === 100 ? 'Un objeto legendario al azar: runa, esfera o mascota.' : 'Un objeto épico (80 %) o legendario (20 %) al azar: runa, esfera o mascota.') : pk.clan ? 'Permiso para fundar tu propio clan: guerras diarias, misiones en equipo y ranking semanal.' : pk.once ? 'Oferta única: 300 gemas, 60 fragmentos, 1 cristal de evolución y un objeto épico.' : pk.pass ? `Ruta premium del pase de este mes${pk.lv ? ` y ${pk.lv} niveles de regalo` : ''}.` : pk.myth ? 'Una criatura mítica que aún no tengas y 300 gemas.' : pk.vip ? 'Club VIP: 20 gemas cada día, un hueco más de expedición, doble de puntos del pase en misiones y marco VIP. Se renueva cada mes; puedes cancelarlo cuando quieras.' : `${pk.g} gemas (el doble si es tu primera compra de este pack).`,
         payload: JSON.stringify({ u: uid, p: i, n: Date.now() }),
         currency: 'XTR',
         prices: [{ label: pk.t, amount: pk.s }],

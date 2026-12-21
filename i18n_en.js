@@ -2,6 +2,8 @@
 (function () {
 var D = {
 'Únete y vuelve aquí para recoger tu premio': 'Join and come back here to collect your reward',
+'Experiencia y cofres de calidad': 'Experience and quality chests', 'Poción de experiencia': 'Experience potion', 'Gran poción de experiencia': 'Big experience potion', 'Cofre épico': 'Epic chest', 'Cofre legendario': 'Legendary chest', 'Objeto legendario': 'Legendary item',
+'Ahora las criaturas suben de nivel combatiendo': 'Creatures now level up by fighting', '✨ Despertar': '✨ Awaken', '🧪 Usar poción': '🧪 Use potion', '⚔️ Sube combatiendo': '⚔️ Level up by fighting',
 // ---------- clanes ----------
 'Clan': 'Clan', 'Clanes': 'Clans', 'Guerra': 'War', 'Miembros': 'Members', 'Misiones': 'Missions', 'Miembro': 'Member', 'Colíder': 'Co-leader', 'Líder': 'Leader', 'Puntos semana': 'Week points',
 'Guerra de hoy': "Today's war", 'Guerra anterior': 'Previous war', 'Atacar': 'Attack', 'Buscar clan': 'Find a clan', 'Fundar un clan': 'Found a clan', 'Fundar clan': 'Found clan', 'Unirse': 'Join', 'Pedir': 'Request',
