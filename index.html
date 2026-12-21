@@ -782,6 +782,8 @@ function socHTML(){const ok=(S.soc&&S.soc.ok)||[],go=(S.soc&&S.soc.go)||{},n=ok.
       ${done?'':`<div class="socB"><button class="btn${ready?' alt':''}" data-sgo="${x.k}">${ready?'Abrir':'Ir'}</button>${ready?`<button class="btn" data-scl="${x.k}">Reclamar</button>`:wait?'<button class="btn alt" disabled>Espera…</button>':''}</div>`}</div>`;}).join('')}</div>`;}
 function openUrl(u){if(inTG){const mob=/^(android|ios)$/.test(tg.platform||'');
   // openTelegramLink cierra el juego en muchos móviles: todos los enlaces (también los del canal) se abren en el navegador de Telegram, encima del juego, que sigue abierto debajo
+  // en ordenador Telegram se queda con los enlaces t.me y cierra la ventana del juego: se abre una página nuestra en el navegador con el botón para ir al canal
+  const m=/^https:\/\/t\.me\/([A-Za-z0-9_]{4,32})\/?$/.exec(u);if(m&&!mob)u=location.href.replace(/[^\/]*([?#].*)?$/,'')+'abrir.html?to='+m[1];
   try{tg.openLink(u,{try_instant_view:false});return;}catch(x){}}window.open(u,'_blank');}
 $('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.SOCIAL.find(y=>y.k===g.dataset.sgo);tryAct('socGo',[x.k]);try{clearTimeout(flushT);flush();}catch(e){}renderAch();toast('Únete y vuelve aquí para recoger tu premio');setTimeout(()=>openUrl(x.u),600);return;}
   const c=e.target.closest('[data-scl]');if(c){const k=c.dataset.scl,x=CORE.SOCIAL.find(y=>y.k===k);c.disabled=true;

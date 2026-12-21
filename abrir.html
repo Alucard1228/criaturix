@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Criaturix · Canal oficial</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;color:#fff;background:#1a0f08 url(bg/banner.jpg) center/cover no-repeat}
+.box{background:linear-gradient(#3a2518f2,#22140cf2);border:2px solid #7a5530;border-radius:18px;padding:22px;max-width:360px;margin:16px;text-align:center;box-shadow:0 8px 24px #000a}
+h1{margin:0 0 8px;font-size:24px;color:#ffd23f}p{margin:6px 0 16px;line-height:1.4;opacity:.9}
+a{display:block;padding:14px;border-radius:14px;background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00;font-weight:800;font-size:18px;text-decoration:none}
+small{display:block;margin-top:14px;opacity:.75}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="t">Canal oficial de Criaturix</h1>
+  <p id="d">Pulsa el botón para abrir el canal en Telegram y únete. Después vuelve a la ventana del juego y recoge tu premio en la misión.</p>
+  <a id="go" href="https://t.me/criaturix_oficial">Abrir en Telegram</a>
+  <small id="s">El juego sigue abierto en su ventana: no hace falta volver a entrar.</small>
+</div>
+<script>
+// a qué canal o perfil de Telegram lleva (solo nombres válidos de Telegram)
+const to=new URLSearchParams(location.search).get('to')||'criaturix_oficial';
+if(/^[A-Za-z0-9_]{4,32}$/.test(to))document.getElementById('go').href='https://t.me/'+to;
+if(!/^es/i.test(navigator.language||'')){document.getElementById('t').textContent='Criaturix official channel';document.getElementById('d').textContent='Tap the button to open the channel in Telegram and join. Then go back to the game window and collect your reward in the mission.';document.getElementById('go').textContent='Open in Telegram';document.getElementById('s').textContent='The game stays open in its window: no need to reopen it.';}
+</script>
+</body>
+</html>
