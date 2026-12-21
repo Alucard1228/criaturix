@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-21-d",
+    "fecha": "2026-12-21",
+    "icono": "🏅",
+    "titulo": "Logros con medallas nuevas",
+    "puntos": [
+      "Cada logro tiene ahora su propia medalla dibujada, y al conseguirlo sale la suya.",
+      "Arreglada la pantalla negra que salía en algunos móviles al volver al juego después de minimizarlo."
+    ],
+    "en": [
+      "Every achievement now has its own medal",
+      "Fixed a black screen when coming back to the game after minimizing it"
+    ]
+  },
+  {
     "id": "2026-12-21-c",
     "fecha": "2026-12-21",
     "icono": "🛠️",

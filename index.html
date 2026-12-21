@@ -109,7 +109,7 @@ h2.gt{font-size:30px;text-align:center;margin:4px 0 12px}
 @media (max-width:380px){.topbar .tt{font-size:18px}.topbar .bk{padding:0 9px 0 7px;font-size:14px}.topbar .tbr span{padding:2px 5px;font-size:12px}.topbar{gap:5px;padding:5px 6px}.pfBtns .btn{font-size:12px}.pfBtns img.icx{height:1.3em}}
 img.icx{height:1.5em;width:auto;vertical-align:-.35em;filter:drop-shadow(0 1px 2px #0009)}
 .ar img.ri,.pc2 em img.ri{width:auto!important;height:1.15em!important;aspect-ratio:auto!important;object-fit:contain!important;border-radius:0!important;filter:drop-shadow(0 1px 1px #0008)!important}
-.achI{font-size:30px;width:44px;text-align:center}.achS{display:flex;gap:4px;margin:4px 0}.achS i{width:18px;height:6px;border-radius:3px;background:#fff3}.achS i.on{background:#ffd23f}.achC h3{font-size:15px;margin:0}
+.achI{width:64px;height:64px;flex:none;display:grid;place-items:center}.achI img{width:64px;height:64px;filter:drop-shadow(0 3px 4px #0008)}.achC.deal .achI img{animation:achP 1.2s ease-in-out infinite}@keyframes achP{50%{transform:scale(1.08) rotate(-4deg)}}.achS{display:flex;gap:4px;margin:4px 0}.achS i{width:18px;height:6px;border-radius:3px;background:#fff3}.achS i.on{background:#ffd23f}.achC h3{font-size:15px;margin:0}
 .snowL{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}.snowL i{position:absolute;top:-20px;color:#fff;opacity:.85;font-style:normal;animation:snowF linear infinite;text-shadow:0 0 4px #9cf}
 @keyframes snowF{to{transform:translateY(110vh) translateX(30px) rotate(200deg)}}
 .evHero{position:relative;border-radius:16px;overflow:hidden;margin-bottom:10px}.evHero img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}.evHero div{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;background:linear-gradient(transparent,#000c);text-align:center}.evHero h3{margin:0;font-size:24px}.evHero p{margin:2px 0 0;font-size:13px}
@@ -773,7 +773,7 @@ function renderAch(){const v=$('vAch'),A=CORE.ACH,tot=A.reduce((n,a)=>n+a.g.leng
   v.innerHTML=`<div class="card gold"><h3>🏅 Logros</h3><p>Retos para siempre: cada uno tiene varios escalones y cada escalón da su premio.</p><div class="bpBar"><i style="width:${Math.round(got/tot*100)}%"></i></div><div class="note">${got} de ${tot} conseguidos</div></div>
    ${socHTML()}
    ${list.map(({a,d,val,r})=>{const max=d>=a.g.length,goal=a.g[Math.min(d,a.g.length-1)],pc=max?100:Math.min(100,Math.round(val/goal*100));
-     return`<div class="card achC${r?' deal':''}"><div class="row"><div class="achI">${a.i}</div><div style="flex:1"><h3>${esc(CORE.achTxt(a,goal))}</h3>
+     return`<div class="card achC${r?' deal':''}"><div class="row"><div class="achI"><img src="ach/${a.k}.webp" alt=""></div><div style="flex:1"><h3>${esc(CORE.achTxt(a,goal))}</h3>
        <div class="achS">${a.g.map((_,i)=>`<i class="${i<d?'on':''}"></i>`).join('')}</div>
        <div class="bpBar"><i style="width:${pc}%"></i></div><div class="note" style="text-align:left">${max?'¡Completado!':`${Math.min(val,goal).toLocaleString('es')} / ${goal.toLocaleString('es')} · Premio: ${esc(CORE.rewTxt(a.r[d]))}`}</div></div></div>
        ${r?`<button class="btn" style="width:100%;margin-top:6px" data-ach="${a.k}">¡Recoger premio!</button>`:''}</div>`;}).join('')}`;}
@@ -796,7 +796,7 @@ $('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.
   const c=e.target.closest('[data-scl]');if(c){const k=c.dataset.scl,x=CORE.SOCIAL.find(y=>y.k===k);c.disabled=true;
     act('socClaim',[k]).then(r=>{const ar=CORE.ARENAS.find(a=>a.soc);reveal('ui/it1.webp','#ffd23f','¡Misión completada!',x.n,`Premio: ${r.gems} gemas`+(r.all?(ar?` · ¡Arena «${ar.n}» desbloqueada!`:' · ¡Todas completadas!'):''));hud();renderAch();renderHome();}).catch(err=>{SFX.play('error');toast(err.message);renderAch();});return;}
   const b=e.target.closest('[data-ach]');if(!b)return;const k=b.dataset.ach,a=CORE.ACH.find(x=>x.k===k);
-  const t=tryAct('achClaim',[k]);if(t!==false){reveal('ui/it1.webp','#ffd23f','¡Logro conseguido!',CORE.achTxt(a,a.g[CORE.achDone(S,a)-1]),'Premio: '+t);hud();renderAch();renderHome();}};
+  const t=tryAct('achClaim',[k]);if(t!==false){reveal(`ach/${k}.webp`,'#ffd23f','¡Logro conseguido!',CORE.achTxt(a,a.g[CORE.achDone(S,a)-1]),'Premio: '+t);hud();renderAch();renderHome();}};
 
 // ---------- evento de Navidad ----------
 const SNOW='<img src="ui/r_snow.webp" alt="copos" onerror="this.replaceWith(\'❄️\')">';
