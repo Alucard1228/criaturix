@@ -781,10 +781,9 @@ function socHTML(){const ok=(S.soc&&S.soc.ok)||[],go=(S.soc&&S.soc.go)||{},n=ok.
      return`<div class="socR${done?' done':''}"><div class="socT"><b>${esc(x.n)}</b><small>${done?'¡Completada!':`Premio: ${CORE.SOC_GEMS} gemas`}</small></div>
       ${done?'':`<div class="socB"><button class="btn${ready?' alt':''}" data-sgo="${x.k}">${ready?'Abrir':'Ir'}</button>${ready?`<button class="btn" data-scl="${x.k}">Reclamar</button>`:wait?'<button class="btn alt" disabled>Espera…</button>':''}</div>`}</div>`;}).join('')}</div>`;}
 function openUrl(u){if(inTG){const mob=/^(android|ios)$/.test(tg.platform||'');
-  // en móvil Telegram abre el canal sin cerrar el juego; en ordenador openTelegramLink cierra el juego, así que allí se abre como enlace normal
-  try{if(/^https:\/\/t\.me\//.test(u)&&tg.openTelegramLink&&mob&&(!tg.isVersionAtLeast||tg.isVersionAtLeast('7.0'))){tg.openTelegramLink(u);return;}}catch(x){}
-  try{tg.openLink(u);return;}catch(x){}}window.open(u,'_blank');}
-$('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.SOCIAL.find(y=>y.k===g.dataset.sgo);tryAct('socGo',[x.k]);try{clearTimeout(flushT);flush();}catch(e){}renderAch();setTimeout(()=>openUrl(x.u),250);return;}
+  // openTelegramLink cierra el juego en muchos móviles: todos los enlaces (también los del canal) se abren en el navegador de Telegram, encima del juego, que sigue abierto debajo
+  try{tg.openLink(u,{try_instant_view:false});return;}catch(x){}}window.open(u,'_blank');}
+$('vAch').onclick=e=>{const g=e.target.closest('[data-sgo]');if(g){const x=CORE.SOCIAL.find(y=>y.k===g.dataset.sgo);tryAct('socGo',[x.k]);try{clearTimeout(flushT);flush();}catch(e){}renderAch();toast('Únete y vuelve aquí para recoger tu premio');setTimeout(()=>openUrl(x.u),600);return;}
   const c=e.target.closest('[data-scl]');if(c){const k=c.dataset.scl,x=CORE.SOCIAL.find(y=>y.k===k);c.disabled=true;
     act('socClaim',[k]).then(r=>{const ar=CORE.ARENAS.find(a=>a.soc);reveal('ui/it1.webp','#ffd23f','¡Misión completada!',x.n,`Premio: ${r.gems} gemas`+(r.all?(ar?` · ¡Arena «${ar.n}» desbloqueada!`:' · ¡Todas completadas!'):''));hud();renderAch();renderHome();}).catch(err=>{SFX.play('error');toast(err.message);renderAch();});return;}
   const b=e.target.closest('[data-ach]');if(!b)return;const k=b.dataset.ach,a=CORE.ACH.find(x=>x.k===k);

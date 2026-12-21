@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-21-c",
+    "fecha": "2026-12-21",
+    "icono": "🛠️",
+    "titulo": "Arreglo: misión de unirse al canal",
+    "puntos": [
+      "La misión de unirse al canal oficial ya no cierra el juego: el canal se abre encima y el juego sigue abierto debajo. Únete, vuelve y recoge tu premio."
+    ],
+    "en": [
+      "The join-the-channel mission no longer closes the game"
+    ]
+  },
+  {
     "id": "2026-12-21-b",
     "fecha": "2026-12-21",
     "icono": "🛡️",
