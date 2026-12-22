@@ -66,13 +66,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .cH{display:flex;flex-direction:column;gap:1px;font-family:"Lilita One",sans-serif;color:#fff;-webkit-text-stroke:2.5px #2a1606;paint-order:stroke fill;text-shadow:0 2px 0 #2a1606}
 .cH.r{align-items:flex-end;text-align:right}.cT{font-size:18px}.cS{font-size:12px;color:#ffe9a8;-webkit-text-stroke:2px #2a1606}
 .cL{display:flex;align-items:center;gap:5px;font-size:19px;background:linear-gradient(90deg,#0007,#0000);border-radius:10px;padding:1px 10px 1px 2px;-webkit-text-stroke:0;text-shadow:0 2px 0 #000,0 0 3px #000}.cL img{width:24px!important;height:24px!important}
-.cP{font-size:34px;line-height:1;color:#ffd23f}.cTm{font-size:17px;margin-top:2px}.cH .stars img{width:34px!important;height:34px!important;filter:drop-shadow(0 2px 2px #000)}.cH .stars img.off{filter:grayscale(1) brightness(.45) drop-shadow(0 2px 2px #000)}
+.cP{font-size:34px;line-height:1;color:#ffd23f}.cTm{font-size:17px;margin-top:2px}.cH .stars img{width:34px!important;height:34px!important;filter:drop-shadow(0 2px 2px #000)}
 .hbox{background:#1a0d06cc;border:2px solid #7a5530;border-radius:12px;padding:5px 9px;font-weight:600;font-size:14px}
 .hbox img{width:16px;height:16px;vertical-align:-3px}
 .stars{display:flex;gap:2px}.stars img{width:26px!important;height:26px!important}.stars img.off{filter:grayscale(1) brightness(.5)}
 .over{position:absolute;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,#3a2410e6,#0b0d1af0 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
 .over h2{margin:0;font-family:"Luckiest Guy","Lilita One",sans-serif;font-weight:400;font-size:46px;color:#ffd23f;letter-spacing:1px;-webkit-text-stroke:3px #5a2a00;paint-order:stroke fill;text-shadow:0 4px 0 #5a2a00,0 0 18px #ffb21e88;background:linear-gradient(#c8321f,#8a1a0e);padding:6px 34px;border-radius:14px;border:3px solid #ffd23f;box-shadow:0 6px 0 #4a0c04,0 10px 20px #000a}
-.over .stars img{width:72px!important;height:72px!important;filter:drop-shadow(0 4px 4px #000)}.over .stars img:nth-child(2){transform:translateY(-14px) scale(1.15)}.over .stars img.off{filter:grayscale(1) brightness(.4)}
+.over .stars img{width:72px!important;height:72px!important;filter:drop-shadow(0 4px 4px #000)}.over .stars img:nth-child(2){transform:translateY(-14px) scale(1.15)}.over .stars img.got{animation:stPop .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stPop{0%{transform:scale(2.6);opacity:0}100%{opacity:1}}
+.over .stars img.got:nth-child(2){animation-name:stPop2}@keyframes stPop2{0%{transform:translateY(-14px) scale(3);opacity:0}100%{transform:translateY(-14px) scale(1.15);opacity:1}}
+.ban{width:min(92vw,400px);aspect-ratio:720/224;background:url(aldea/ui/ban_win.webp) center/contain no-repeat;display:flex;align-items:center;justify-content:center;animation:banIn .5s cubic-bezier(.2,1.4,.4,1) both}
+.ban.lose{aspect-ratio:720/303;background-image:url(aldea/ui/ban_lose.webp)}
+.ban span{font-family:"Luckiest Guy","Lilita One",sans-serif;font-size:min(10vw,42px);color:#ffe066;-webkit-text-stroke:3px #5a1a00;paint-order:stroke fill;text-shadow:0 4px 0 #5a1a00;margin-top:-6%}
+.ban.lose span{color:#dfe6ee;-webkit-text-stroke-color:#1c2530;text-shadow:0 4px 0 #1c2530;margin-top:-2%}
+@keyframes banIn{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
 .over .loot{background:#0006;border:2px solid #7a5530;border-radius:14px;padding:8px 16px}
 .loot{display:flex;gap:14px;font-size:20px;font-weight:600}.loot span{display:flex;align-items:center;gap:4px}.loot img{width:34px;height:34px}
 [hidden]{display:none!important}
@@ -463,7 +470,7 @@ class Battle{
   $('aEnd').onclick=()=>{if(!this.started){V.res.o+=50*this.th;save();endAttack();return;}this.finish();};$('aSp').onclick=()=>{this.speed=this.speed===1?2:1;$('aSp').textContent='×'+this.speed;};}
  hud(){const lt=Math.max(0,Math.ceil(this.left)),L=this.loot;
   $('hud2').innerHTML=`<div class="cH"><div class="cT">Aldea rival · Ayto. ${this.th}</div><div class="cS">Botín disponible</div>${['o','w','p'].map(k=>`<div class="cL">${ic(k)}<b>${kNum(L[k]*.2)}</b></div>`).join('')}</div>
-   <div class="cH r"><div class="stars">${[0,1,2].map(k=>`<img src="${ICON.star}" class="${k<this.stars()?'':'off'}" alt="">`).join('')}</div><div class="cP">${this.pct()}%</div><div class="cS">${this.started?'Destruido':'Suelta fuera de la zona roja'}</div><div class="cTm">${this.started?'⏱ '+Math.floor(lt/60)+':'+String(lt%60).padStart(2,'0'):''}</div></div>`;}
+   <div class="cH r"><div class="stars">${[0,1,2].map(k=>`<img src="aldea/ui/star_${k<this.stars()?'on':'off'}.webp" alt="">`).join('')}</div><div class="cP">${this.pct()}%</div><div class="cS">${this.started?'Destruido':'Suelta fuera de la zona roja'}</div><div class="cTm">${this.started?'⏱ '+Math.floor(lt/60)+':'+String(lt%60).padStart(2,'0'):''}</div></div>`;}
  teamUI(){$('team').innerHTML=this.slots.map((s,k)=>{const l=s.hero?s.hero.l:TR[s.k].l;return `<button class="tm ${s.hero?'hero':''} ${s.left?'':'used'} ${k===this.sel&&s.left?'on':''}" data-k="${k}"><span class="n">${s.hero?'':'×'+s.left}</span><img src="${crImg(l)}" alt=""><small>${s.hero?s.hero.n:TR[s.k].n}</small></button>`;}).join('');
   $('team').querySelectorAll('.tm').forEach(e=>e.onclick=()=>{const k=+e.dataset.k;if(this.slots[k].left){this.sel=k;this.teamUI();}});}
  tap(w,quiet){if(this.done)return;const s=this.slots[this.sel];if(!s||!s.left){if(!quiet)toast('Elige otra tropa');return;}const t=toTile(w.x,w.y),i=Math.floor(t.i),j=Math.floor(t.j);
@@ -491,7 +498,11 @@ class Battle{
   let pool=bld;
   if(c.pref==='def'){const d=bld.filter(b=>CAT[b.t].def);if(d.length)pool=d;}
   else if(c.pref==='res'){const d=bld.filter(b=>RES.includes(b.t));if(d.length)pool=d;}
-  else if(c.pref==='wall'){const d=alive.filter(b=>CAT[b.t].wall);if(d.length)pool=d;}
+  else if(c.pref==='wall'){const d=alive.filter(b=>CAT[b.t].wall);if(d.length){
+    // rompemuros: avanza en línea recta hacia el centro de la aldea y revienta el muro que tenga delante (así llega a la 2ª y 3ª fila)
+    if(!c.dir){let sx=0,sy=0;bld.forEach(b=>{const q=ctr(b);sx+=q.x;sy+=q.y;});const cx=sx/bld.length-c.x,cy=sy/bld.length-c.y,L=Math.hypot(cx,cy)||1;c.dir=[cx/L,cy/L];}
+    let bw=null,bp=1e9;for(const w of d){const wx=w.i+.5-c.x,wy=w.j+.5-c.y,pr=wx*c.dir[0]+wy*c.dir[1],pe=Math.abs(wx*c.dir[1]-wy*c.dir[0]);if(pr>-.5&&pe<=.9&&pr<bp){bp=pr;bw=w;}}
+    if(bw)return bw;pool=d;}}
   let best=null,bd=1e9;for(const b of pool){const d=this.dist(c,b);if(d<bd){bd=d;best=b;}}return best;}
  dmgB(b,d,c){if(b.dead)return;if(c&&c.pref==='res'&&RES.includes(b.t))d*=2;b.hp-=d;b.hit=.15;const q=ctr(b);this.fx.push({k:'txt',x:q.x,y:q.y,s:String(Math.round(d)),t:0,c:'#ffe35a'});
   if(b.hp<=0){b.dead=true;b.hp=0;SFX.play('boom');this.fx.push({k:'dust',x:q.x,y:q.y,t:0,r:CAT[b.t].wall?.8:CAT[b.t].s/2.5});this.updGrid();this.cr.forEach(c=>{c.path=null;});}}
@@ -559,7 +570,7 @@ class Battle{
   for(const k in this.used)V.army[k]=Math.max(0,(V.army[k]||0)-this.used[k]);
   const got={};['w','p','o'].forEach(k=>{got[k]=Math.max(0,Math.min(Math.round(L[k]*.2*p),c[k]-V.res[k]));V.res[k]+=got[k];});
   const tr=st?st*8:-6;V.tro=Math.max(0,V.tro+tr);save();SFX.play(st?'win':'lose');
-  const o=$('over');o.hidden=false;o.innerHTML=`<h2>${st?'¡Victoria!':'Derrota'}</h2><div class="stars">${[0,1,2].map(k=>`<img src="${ICON.star}" class="${k<st?'':'off'}" alt="">`).join('')}</div><div style="font-size:20px">${this.pct()}% de la aldea destruida</div>
+  const o=$('over');o.hidden=false;o.innerHTML=`<div class="ban ${st?'win':'lose'}"><span>${st?'¡Victoria!':'Derrota'}</span></div><div class="stars">${[0,1,2].map(k=>`<img src="aldea/ui/star_${k<st?'on':'off'}.webp" class="${k<st?'got':''}" style="animation-delay:${.35+k*.3}s" alt="">`).join('')}</div><div style="font-size:20px">${this.pct()}% de la aldea destruida</div>
    <div class="loot"><span>${ic('w')}+${got.w}</span><span>${ic('p')}+${got.p}</span><span>${ic('o')}+${got.o}</span></div><div style="font-size:18px;color:#ffe066">${tr>=0?'+':''}${tr} trofeos de aldea</div><button class="b" id="oBack">Volver a mi aldea</button>`;
   $('oBack').onclick=endAttack;$('team').hidden=true;$('bar').innerHTML='';}
  draw(){const now=performance.now();const items=[];
