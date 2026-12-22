@@ -102,7 +102,7 @@ const A=n=>I('aldea/img/'+n+'.webp');
 const ICON={w:'aldea/img/iconos_0.webp',p:'aldea/img/iconos_1.webp',o:'ui/r_coin.webp',star:'aldea/img/iconos_2.webp',shield:'aldea/img/iconos_3.webp'};
 let MUR=null;fetch('aldea/muros/muros.json').then(r=>r.json()).then(j=>MUR=j).catch(()=>{});
 const MAT=['madera','piedra','hierro','cristal','lava'];
-const RUINS=new Set(['ayuntamiento','aserradero','cantera','mina_oro','casa_constructores','cuartel','altar_mascotas']); // edificios que ya tienen su dibujo de ruinas
+const RUINS=new Set(['ayuntamiento','aserradero','cantera','mina_oro','casa_constructores','cuartel','altar_mascotas','altar_fuego','altar_agua','altar_planta','taller']); // edificios que ya tienen su dibujo de ruinas
 const crImg=l=>G.imgOf?G.imgOf(l,0):'';
 // ---------- edificios ----------
 const TEST=20; // en pruebas todo produce 20 veces más rápido
@@ -148,9 +148,9 @@ const TR={
 const TORD=Object.keys(TR);
 const BK={cuart:'Cuartel',nido:'Nido de voladores',taller:'Taller de asedio'};
 const HERO={0:{n:'Drakón',l:0,th:3,hp:1800,dmg:70,rng:3,spd:1.7,pj:'flame',area:1,d:'Escupe llamas a distancia.'},3:{n:'Tiburex',l:3,th:4,hp:2600,dmg:95,rng:1.1,spd:1.6,d:'Muerde fuerte y aguanta mucho.'},6:{n:'Espinox',l:6,th:5,hp:2100,dmg:75,rng:1.1,spd:1.7,regen:20,d:'Se cura poco a poco mientras lucha.'}};
-const CAMP=[20,30,40,55,70];
+const CAMP=[30,50,75,105,140];
 // equilibrio (probado con ataques simulados): fuerza de las defensas y vida de los edificios, y cuánto mejoran las tropas por nivel del cuartel
-const BAL={def:1.05,hp:1.05,tr:.2};
+const BAL={def:1.6,hp:1.8,tr:.2};
 const cost=(t,lv)=>{const c=CAT[t].c,m=Math.pow(2.5,lv-1),o={};for(const k in c)o[k]=Math.round(c[k]*m/10)*10;return o;};
 const btime=(t,lv)=>CAT[t].trap||CAT[t].wall?0:Math.round(10*Math.pow(3,lv-1)); // segundos (modo prueba)
 const lvF=lv=>lv<=2?0:lv<=4?1:2;
