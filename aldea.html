@@ -318,6 +318,7 @@ function openInfo(b){sel=b;const C=CAT[b.t],p=$('panel');p.hidden=false;const nl
  let st='';if(C.prod)st=`<p>Produce ${C.rate*Math.max(1,b.lv)*TEST} ${C.prod==='w'?'madera':C.prod==='p'?'piedra':'oro'} por hora (prueba)</p>`;
  if(C.def)st+=`<p>Daño ${Math.round(C.def.dmg*BAL.def*(1+.35*(b.lv-1)))} · Alcance ${C.def.rng} casillas</p>`;
  if(b.t==='cuart')st+=`<p>Espacio para ${CAMP[b.lv-1]||20} tropas · tropas +${(b.lv-1)*30}% de vida y daño</p>`;
+ if(BK[b.t])st+=`<p>${b.lv>=EVO_LV?'Sus tropas ya luchan con su forma evolucionada.':'A nivel '+EVO_LV+' sus tropas lucharán con su forma evolucionada.'}</p>`;
  if(CAT[b.t].hero!=null){const h=HERO[CAT[b.t].hero],m=1+.25*(b.lv-1);st+=`<p>${h.n} · vida ${Math.round(h.hp*m)} · daño ${Math.round(h.dmg*m)} · ${h.d}</p><p><b>Poder al atacar:</b> ${PWN[HPW[CAT[b.t].hero]]} (más fuerte con cada nivel del altar)</p>`;}
  if(b.t==='altM'){const ms=myMyths(),ml=mythL();if(ml==null)st+=`<p>No tienes ninguna criatura mítica.</p>`;else{const h=mythHero(ml),m=1+.25*(b.lv-1);
   st+=`<p>${h.n} · vida ${Math.round(h.hp*m)} · daño ${Math.round(h.dmg*m)}</p><p><b>Poder al atacar:</b> ${PWN[h.pk]}</p>${ms.length>1?`<div class="row">${ms.map(l=>`<button class="b sm ${l===ml?'g':''} mPick" data-l="${l}">${LN()[l].n[0]}</button>`).join('')}</div>`:''}`;}}
@@ -442,7 +443,9 @@ function fxDraw(dt){for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t
 // =====================================================================
 // ATAQUE
 // =====================================================================
-const ANIM={0:'drakon',3:'tiburex',6:'espinox',9:'voltcub',11:'rocabu',13:'yetin',1:'ignibug',4:'pulpin',7:'hongui',26:'murcielin',25:'lucerito',10:'kangu',2:'pyrito',20:'mamutin'},AN={};
+const ANIM={0:'drakon',3:'tiburex',6:'espinox',9:'voltcub',11:'rocabu',13:'yetin',1:'ignibug',4:'pulpin',7:'hongui',26:'murcielin',25:'lucerito',10:'kangu',2:'pyrito',20:'mamutin',e13:'gelidor',e4:'krakenor',e9:'tormentus',e1:'escarabrasa',e7:'micelor'},AN={};
+// con su edificio a nivel 4 o más, la tropa sale con su forma evolucionada (si ya tiene animación)
+const EVO_LV=4,isEvo=T=>bkLv(T.bk||'cuart')>=EVO_LV&&!!ANIM['e'+T.l];
 function animOf(l){const n=ANIM[l];if(!n)return null;if(!AN[n]){AN[n]={m:null};fetch(`aldea/sprites/${n}/anim.json`).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{AN[n].m=j;['walk','attack','death','walkb','attackb'].forEach(k=>AN[n][k]=I(`aldea/sprites/${n}/${k}.webp`));}).catch(()=>{AN[n].none=1;});}return AN[n];}
 function rnd(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function genVillage(th,seed){const R=rnd(seed),B=[];let id=1;const g=new Int32Array(N*N);
@@ -494,7 +497,7 @@ class Battle{
   $('hud2').innerHTML=`<div class="cH"><div class="cT">Aldea rival · Ayto. ${this.th}</div><div class="cS">Botín disponible</div>${['o','w','p'].map(k=>`<div class="cL">${ic(k)}<b>${kNum(L[k]*.2)}</b></div>`).join('')}</div>
    <div class="cH r"><div class="stars">${[0,1,2].map(k=>`<img src="aldea/ui/star_${k<this.stars()?'on':'off'}.webp" alt="">`).join('')}</div><div class="cP">${this.pct()}%</div><div class="cS">${this.started?'Destruido':'Suelta fuera de la zona roja'}</div><div class="cTm">${this.started?'⏱ '+Math.floor(lt/60)+':'+String(lt%60).padStart(2,'0'):''}</div></div>`;}
  teamUI(){const ks=this.slots.map((s,k)=>k);
-  $('team').innerHTML=ks.filter(k=>!this.slots[k].hero).map(k=>{const s=this.slots[k],l=TR[s.k].l;return `<button class="tm ${s.left?'':'used'} ${k===this.sel&&s.left?'on':''}" data-k="${k}"><span class="n">×${s.left}</span><img src="${crImg(l)}" alt=""><small>${TR[s.k].n}</small></button>`;}).join('');
+  $('team').innerHTML=ks.filter(k=>!this.slots[k].hero).map(k=>{const s=this.slots[k],T=TR[s.k],l=T.l,ev=isEvo(T);return `<button class="tm ${s.left?'':'used'} ${k===this.sel&&s.left?'on':''}" data-k="${k}"><span class="n">×${s.left}</span><img src="${ev&&G.imgOf?G.imgOf(l,1):crImg(l)}" alt=""><small>${TR[s.k].n}</small></button>`;}).join('');
   $('heroes').innerHTML=ks.filter(k=>this.slots[k].hero).map(k=>{const s=this.slots[k],pw=!s.left&&s.u&&s.u.dead===null&&!s.pwd;return `<button class="hb ${s.left||pw?'':'used'} ${pw?'pwr':''} ${k===this.sel&&s.left?'on':''}" data-k="${k}" aria-label="${s.hero.n}"><img src="${crImg(s.hero.l)}" alt="">${pw?'<span class="pwl">PODER</span>':''}</button>`;}).join('');
   document.querySelectorAll('#team .tm,#heroes .hb').forEach(e=>e.onclick=()=>{const k=+e.dataset.k,s=this.slots[k];if(s.left){this.sel=k;this.teamUI();}else if(s.hero&&s.u&&s.u.dead===null&&!s.pwd)this.power(s);});}
  power(s){const c=s.u,m=1+.15*(s.hero.lv-1),k=s.hero.pk||'heal';s.pwd=1;SFX.play('boom');this.fx.push({k:'ring',x:c.x,y:c.y,t:0});this.fx.push({k:'txt',x:c.x,y:c.y-.6,s:PWN[k].split(':')[0],t:0,c:'#ffd23f'});
@@ -510,7 +513,7 @@ class Battle{
   if(i<1||j<1||i>=N-1||j>=N-1){if(!quiet)toast('Fuera del terreno');return;}if(this.fb[i*N+j]){if(!quiet)toast('Ahí no: suelta fuera de la zona roja');return;}
   let u;if(s.hero){const h=s.hero,m=1+.25*(h.lv-1);u={...h,hero:1,hp:Math.round(h.hp*m),dmg:Math.round(h.dmg*m),cd:1,pref:'any'};s.u=u;}
   else{const T=TR[s.k],m=1+BAL.tr*(Math.max(1,bkLv(T.bk||"cuart"))-1);u={...T,k:s.k,cd:1,hp:Math.round(T.hp*m),dmg:Math.round(T.dmg*m),heal:T.heal?Math.round(T.heal*m):0};this.used[s.k]=(this.used[s.k]||0)+1;}
-  s.left--;this.cr.push(Object.assign(u,{x:t.i+(Math.random()-.5)*.3,y:t.j+(Math.random()-.5)*.3,max:u.hp,cdl:0,tg:null,path:null,face:1,up:false,mv:false,atk0:-9,atk:0,dead:null,slow:0,hitT:0,an:animOf(u.l),ph:Math.random()*6}));
+  s.left--;this.cr.push(Object.assign(u,{x:t.i+(Math.random()-.5)*.3,y:t.j+(Math.random()-.5)*.3,max:u.hp,cdl:0,tg:null,path:null,face:1,up:false,mv:false,atk0:-9,atk:0,dead:null,slow:0,hitT:0,an:u.hero?animOf(u.l):animOf(isEvo(u)?'e'+u.l:u.l),ph:Math.random()*6}));
   this.fx.push({k:'ring',x:t.i,y:t.j,t:0});SFX.play('tap');if(!this.started){this.started=true;this.ui();}
   if(!s.left){const nx=this.slots.findIndex(x=>x.left);this.sel=nx;}this.teamUI();}
  // camino por casillas: los muros se pueden romper (cuestan según su vida), los edificios no se cruzan

@@ -1,0 +1,67 @@
+{
+ "walk": {
+  "n": 7,
+  "w": 135,
+  "h": 192,
+  "foot": 180,
+  "fps": 12,
+  "loop": true,
+  "range": [
+   0,
+   14
+  ]
+ },
+ "attack": {
+  "n": 18,
+  "w": 135,
+  "h": 192,
+  "foot": 180,
+  "fps": 12,
+  "loop": false,
+  "range": [
+   28,
+   63
+  ]
+ },
+ "death": {
+  "n": 11,
+  "w": 135,
+  "h": 192,
+  "foot": 180,
+  "fps": 12,
+  "loop": false,
+  "range": [
+   64,
+   86
+  ]
+ },
+ "walkb": {
+  "n": 8,
+  "w": 135,
+  "h": 192,
+  "foot": 180,
+  "fps": 12,
+  "loop": true,
+  "range": [
+   111,
+   126
+  ]
+ },
+ "attackb": {
+  "n": 13,
+  "w": 135,
+  "h": 192,
+  "foot": 180,
+  "fps": 12,
+  "loop": false,
+  "range": [
+   131,
+   156
+  ]
+ },
+ "_info": {
+  "alto_cuerpo": 120,
+  "mira": "derecha",
+  "nota": "walk/attack/death de frente; walkb/attackb de espaldas"
+ }
+}
