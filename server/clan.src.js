@@ -18,6 +18,7 @@ async function clanInit(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS cinbox (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, c INTEGER DEFAULT 0, g INTEGER DEFAULT 0, en INTEGER DEFAULT 0, t TEXT, ts INTEGER)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS cinbox_uid ON cinbox (uid, id)'),
   ]);
+  try { await env.DB.prepare('ALTER TABLE clans ADD COLUMN bot INTEGER DEFAULT 0').run(); } catch (e) {}
   clanReady = true;
 }
 const cErr = (m, st = 400) => json({ error: m }, st);
@@ -53,8 +54,10 @@ async function ensureWar(env, C, now) {
   await clanRecount(env, C.id); const me = await env.DB.prepare('SELECT * FROM clans WHERE id=?').bind(C.id).first();
   const mine = await members(env, C.id);
   // 1) otro clan de verdad sin guerra hoy, con poder parecido
-  const cand = await env.DB.prepare('SELECT * FROM clans WHERE id<>? AND n>0 AND id NOT IN (SELECT cid FROM cwar WHERE day=?) ORDER BY ABS(pow-?) LIMIT 1').bind(C.id, day, me.pow).first();
-  if (cand && Math.abs(cand.pow - me.pow) <= Math.max(600, me.pow * .35)) {
+  const near = bot => env.DB.prepare('SELECT * FROM clans WHERE id<>? AND n>0 AND COALESCE(bot,0)=? AND id NOT IN (SELECT cid FROM cwar WHERE day=?) ORDER BY ABS(pow-?) LIMIT 1').bind(C.id, bot, day, me.pow).first();
+  const win = x => x && Math.abs(x.pow - me.pow) <= Math.max(600, me.pow * .35);
+  let cand = me.bot ? null : await near(0); if (!win(cand)) cand = me.bot ? null : await near(1);
+  if (win(cand)) {
     const theirs = await members(env, cand.id);
     const ros = l => JSON.stringify(l.slice(0, CL.max).map(m => ({ u: m.uid, n: String(m.name || 'Jugador').slice(0, 24), t: m.tro | 0 })));
     const a = await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, cand.id, me.id, me.name, me.emb, ros(mine)).run();
@@ -98,12 +101,16 @@ function botStars(w) { const ros = JSON.parse(w.roster || '[]'), r = Math.abs(ha
 // cierre de las guerras de ayer y del ranking de la semana pasada (lo hace la tarea de cada 5 minutos)
 async function clanTick(env, now) {
   await clanInit(env);
+  await botClans(env, now).catch(e => console.log('botclans', e));
   const yday = CORE.clanDay(now - 864e5);
   const done = await env.DB.prepare("SELECT v FROM cfg WHERE k='cw_res'").first();
   if (!done || done.v < yday) {
     const ws = await env.DB.prepare('SELECT * FROM cwar WHERE day<=? AND res IS NULL LIMIT 200').bind(yday).all(); const q = [];
+    const BOTC = new Set(((await env.DB.prepare('SELECT id FROM clans WHERE bot=1').all()).results || []).map(x => x.id));
     for (const w of ws.results || []) {
-      const my = (await warStars(env, w.day, w.cid)).tot, op = w.opp ? (await warStars(env, w.day, w.opp)).tot : botStars(w);
+      if (BOTC.has(w.cid)) { q.push(env.DB.prepare('UPDATE cwar SET res=1 WHERE day=? AND cid=?').bind(w.day, w.cid)); continue; } // lo cierra la fila de su rival
+      const my = (await warStars(env, w.day, w.cid)).tot, op = w.opp && !BOTC.has(w.opp) ? (await warStars(env, w.day, w.opp)).tot : botStars(w);
+      if (BOTC.has(w.opp)) q.push(env.DB.prepare('UPDATE clans SET wkp=CASE WHEN wk=? THEN wkp ELSE 0 END+?, wk=? WHERE id=?').bind(CORE.clanWk(now - 864e5), op + (op > my ? 15 : op === my ? 5 : 0), CORE.clanWk(now - 864e5), w.opp));
       const res = my > op ? 2 : my === op ? 1 : 0, P = CL.war[['l', 'd', 'w'][res]];
       q.push(env.DB.prepare('UPDATE cwar SET res=?, ostars=? WHERE day=? AND cid=?').bind(res, op, w.day, w.cid));
       const at = await env.DB.prepare('SELECT DISTINCT uid FROM catk WHERE day=? AND cid=?').bind(w.day, w.cid).all();
@@ -111,6 +118,8 @@ async function clanTick(env, now) {
       for (const a of at.results || []) q.push(inbox(env, a.uid, P[0], P[1], 0, txt, now));
       q.push(env.DB.prepare('UPDATE clans SET wkp=CASE WHEN wk=? THEN wkp ELSE 0 END+?, wk=? WHERE id=?').bind(CORE.clanWk(now - 864e5), my + [0, 1, 3][res] * 5, CORE.clanWk(now - 864e5), w.cid));
     }
+    // los clanes de bots que no lucharon contra jugadores también suman puntos (sus guerras entre ellos), para que haya rivalidad en el ranking
+    for (const id of BOTC) { const r = Math.abs(hash32('p' + id + yday)); if (!(ws.results || []).some(w => w.opp === id && w.day === yday)) q.push(env.DB.prepare('UPDATE clans SET wkp=CASE WHEN wk=? THEN wkp ELSE 0 END+?, wk=? WHERE id=?').bind(CORE.clanWk(now - 864e5), 8 + r % 30, CORE.clanWk(now - 864e5), id)); }
     q.push(env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('cw_res', ?)").bind(yday));
     for (let i = 0; i < q.length; i += 50) await env.DB.batch(q.slice(i, i + 50));
   }
@@ -123,6 +132,28 @@ async function clanTick(env, now) {
     q.push(env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('cw_wk', ?)").bind(String(lw)));
     await env.DB.batch(q);
   }
+}
+
+// clanes de bots: los bots se agrupan solos en clanes de poder variado, más cuantos más clanes de jugadores haya,
+// para que desde el principio haya rivales en las guerras y en el ranking. Están cerrados: no se puede entrar en ellos.
+async function botClans(env, now) {
+  const day = CORE.clanDay(now), d = await env.DB.prepare("SELECT v FROM cfg WHERE k='cw_bots'").first(); if (d && d.v === day) return;
+  await env.DB.prepare('DELETE FROM cmem WHERE uid<0 AND uid NOT IN (SELECT uid FROM players WHERE uid<0)').run();
+  const real = (await env.DB.prepare('SELECT n, pow FROM clans WHERE COALESCE(bot,0)=0 AND n>0').all()).results || [];
+  const bots = (await env.DB.prepare('SELECT uid, tro FROM players WHERE uid<0 AND uid NOT IN (SELECT uid FROM cmem) ORDER BY tro').all()).results || [];
+  const have = (await env.DB.prepare('SELECT id, n FROM clans WHERE bot=1').all()).results || [], all = have.length + bots.length / 5;
+  const target = Math.max(4, Math.min(Math.floor((have.reduce((m, c) => m + c.n, 0) + bots.length) / 4), real.length * 2 + 2));
+  const med = real.length ? real.map(c => c.n).sort((a, b) => a - b)[Math.floor(real.length / 2)] : 5, r = seeded(hash32('bc' + day));
+  // los clanes de bots que se quedaron sin gente se rellenan; luego se crean los que falten
+  for (const c of have) { while (c.n < 4 && bots.length) { const b = bots.splice(Math.floor(r() * bots.length), 1)[0]; await env.DB.prepare('INSERT OR IGNORE INTO cmem (uid, cid, role, ts) VALUES (?,?,0,?)').bind(b.uid, c.id, now).run(); c.n++; } await clanRecount(env, c.id); }
+  for (let k = have.length; k < target && bots.length >= 4; k++) {
+    const size = Math.max(4, Math.min(10, med + Math.floor(r() * 3) - 1, bots.length)), st = Math.floor(r() * Math.max(1, bots.length - size)), mem = bots.splice(st, size);
+    let name = null; for (let t = 0; t < 30 && !name; t++) { const n = NAMES_A[Math.floor(r() * 10)] + ' ' + NAMES_B[Math.floor(r() * 10)]; if (!(await env.DB.prepare('SELECT 1 FROM clans WHERE name=?').bind(n).first())) name = n; }
+    if (!name) name = 'Clan ' + (100 + Math.floor(r() * 900));
+    const ins = await env.DB.prepare('INSERT INTO clans (name, descr, emb, mint, typ, lead, n, ts, bot) VALUES (?,?,?,0,2,?,?,?,1)').bind(name, 'Clan rival', Math.floor(r() * 8), mem[0].uid, mem.length, now).run();
+    const cid = ins.meta.last_row_id; await env.DB.batch(mem.map((b, i) => env.DB.prepare('INSERT OR IGNORE INTO cmem (uid, cid, role, ts) VALUES (?,?,?,?)').bind(b.uid, cid, i ? 0 : 2, now))); await clanRecount(env, cid);
+  }
+  await env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('cw_bots', ?)").bind(day).run();
 }
 
 // misiones semanales: suma lo que hacen los miembros; al completarla, premio para todo el clan
@@ -269,7 +300,7 @@ async function clanApi(env, user, body) {
         for (const wd of [100, 300, 1000, 1e6]) { const r = await env.DB.prepare('SELECT uid, name, tro FROM players WHERE tro BETWEEN ? AND ? AND (uid<0 OR EXISTS (SELECT 1 FROM saves s WHERE s.uid=players.uid)) ORDER BY RANDOM() LIMIT 8').bind(t - wd, t + wd).all(); pk = (r.results || []).find(x => !used.has(x.uid)); if (pk) break; }
         if (!pk) pk = { uid: -1e9 - R.length, name: 'Guerrero', tro: t }; used.add(pk.uid); R.push({ u: pk.uid, n: String(pk.name || 'Jugador').slice(0, 24), t: pk.tro | 0 }); }
       await env.DB.prepare('UPDATE cwar SET roster=? WHERE day=? AND cid=?').bind(JSON.stringify(R), w.day, C.id).run(); w = { ...w, roster: JSON.stringify(R) }; } }
-    const ros = JSON.parse(w.roster || '[]'), mine = await warStars(env, w.day, C.id), theirs = w.opp ? await warStars(env, w.day, w.opp) : null;
+    const ros = JSON.parse(w.roster || '[]'), mine = await warStars(env, w.day, C.id), oc = w.opp ? await env.DB.prepare('SELECT bot FROM clans WHERE id=?').bind(w.opp).first() : null, obot = !w.opp || (oc && oc.bot === 1), theirs = obot ? null : await warStars(env, w.day, w.opp);
     const atk = await env.DB.prepare('SELECT uid, n, tgt, stars FROM catk WHERE day=? AND cid=?').bind(w.day, C.id).all();
     const myAtk = (atk.results || []).filter(x => x.uid === uid).length;
     const prev = await env.DB.prepare('SELECT day, oname, ostars, res FROM cwar WHERE cid=? AND res IS NOT NULL ORDER BY day DESC LIMIT 1').bind(C.id).first();
@@ -283,7 +314,7 @@ async function clanApi(env, user, body) {
     return json({
       clan: { id: c.id, name: c.name, descr: c.descr, emb: c.emb, mint: c.mint, typ: c.typ, link: c.link, n: c.n, pow: c.pow, wkp: c.wk === wk ? c.wkp : 0, pos },
       me: { uid, role: C.role, atk: CL.atk - myAtk }, mem: mem.map(m => ({ uid: m.uid, name: m.name || 'Jugador', tro: m.tro | 0, role: m.role, av: m.av | 0, fr: m.fr | 0, on: m.seen && now - m.seen < 864e5 ? 1 : 0, atk: (atk.results || []).filter(x => x.uid === m.uid).length })),
-      war: { day: w.day, oname: w.oname, oemb: w.oemb, bot: w.opp ? 0 : 1, my: mine.tot, op: theirs ? theirs.tot : null, ends: (Math.floor(now / 864e5) + 1) * 864e5 - now,
+      war: { day: w.day, oname: w.oname, oemb: w.oemb, bot: obot ? 1 : 0, my: mine.tot, op: theirs ? theirs.tot : null, ends: (Math.floor(now / 864e5) + 1) * 864e5 - now,
         ros: ros.map(x => ({ u: x.u, n: x.n, t: x.t, st: mine.per[x.u] || 0 })) },
       prev: prev ? { oname: prev.oname, my: prevMy, op: prev.ostars, res: prev.res } : null,
       mis: CL.mis.map(m => { const x = (mis.results || []).find(y => y.k === m.k) || { v: 0, done: 0 }; return { k: m.k, n: m.n, v: x.v, goal: CORE.clanGoal(m, c.n), done: x.done, c: m.c, g: m.g }; }),

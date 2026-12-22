@@ -1,5 +1,22 @@
 [
   {
+    "id": "2026-12-22-b",
+    "fecha": "2026-12-22",
+    "icono": "🛠️",
+    "titulo": "Mejoras y arreglos",
+    "puntos": [
+      "Al elegir una criatura para tu equipo ya ves sus 4 poderes: qué hacen, cuánto daño o curación dan y cuándo se desbloquean.",
+      "Arreglado el botón «Recoger» del premio diario de la pantalla de inicio.",
+      "En el Coliseo de las Estrellas las criaturas ya pisan el círculo de combate.",
+      "Nuevos clanes rivales en las guerras y en el ranking semanal desde el primer día."
+    ],
+    "en": [
+      "See all 4 powers of a creature when picking your team",
+      "Fixed the daily prize button on the home screen",
+      "More rival clans in wars and the weekly ranking"
+    ]
+  },
+  {
     "id": "2026-12-22-a",
     "fecha": "2026-12-22",
     "icono": "🛠️",

@@ -211,6 +211,12 @@ button:disabled{opacity:.45;cursor:default}
 .ov.pk{z-index:215;justify-content:flex-start;padding:16px 10px;padding-top:16px!important;gap:8px;background:#140c08f2}
 .pseg{width:100%;max-width:300px}
 .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;overflow:auto;flex:1;padding:2px}
+.pinfo{width:100%;max-height:44%;overflow:auto;background:#1c110a;border:2px solid #6a4a28;border-radius:14px;padding:8px 10px;margin:6px 0;box-sizing:border-box}
+.pinfo h4{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:6px}.pinfo h4 small{font-weight:500;opacity:.8;font-size:12px}
+.psk{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 0;border-top:1px solid #ffffff14}.psk b{font-size:14px}.psk em{font-style:normal;font-size:13px;color:#ffd23f;white-space:nowrap;text-align:right}
+.psk p{grid-column:1/3;margin:1px 0 0;font-size:12.5px;line-height:1.3;opacity:.85}.psk.lock{opacity:.5}.psk small{font-size:11px;opacity:.75;margin-left:4px}
+.pinfo .pgo{width:100%;margin-top:6px}
+.tile.sel{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f88}
 .tile{display:grid;justify-items:center;gap:1px;padding:4px 2px;border-radius:12px;background:#2c1a10;border:2px solid #4a3020}
 .tile img{width:100%;height:58px;object-fit:contain}
 .tile b{font:600 11px/1.1 Fredoka,sans-serif;color:#fff}
@@ -259,6 +265,7 @@ button:disabled{opacity:.45;cursor:default}
       <span class="gt" style="font-size:28px">Elige criatura</span>
       <div class="seg pseg" id="pstage"></div>
       <div class="pgrid" id="pgrid"></div>
+      <div class="pinfo" id="pinfo" hidden></div>
       <button class="cb wide" id="pclose">Cerrar</button>
     </div>
     <div class="ov" id="ove" hidden>
@@ -297,6 +304,8 @@ const LOCK=`<svg viewBox="0 0 64 64"><path fill="#fff" stroke="#1a0d06" stroke-w
 const FOES=['Kaito_99','LunaMaster','Rex del Norte','SombraZ','Mika_Pro','ElDragón77'];
 let my=[],foe=null,units=[],speed=1,running=false,auto=false;
 const POS={me:[[27,23],[15,35],[27,47]],foe:[[73,47],[85,35],[73,23]]};
+// arenas cuyo círculo de combate está más abajo: las criaturas se bajan para que pisen el círculo
+const ADY={arena_social:-9};let arK='arena';
 const imgOf=G.imgOf;
 // dibujos que miran hacia la derecha (el resto mira a la izquierda): se giran al revés que los demás
 const RF=new Set(['story/g1.webp','img/plant5.webp','img/shadow4.webp','img/shadow5.webp','img/shadow6.webp','leg/fire2.webp','leg/fire3.webp']);
@@ -332,7 +341,7 @@ let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${G.imgC(m)}" class="${RF.has(G.imgC(m))?'':'me'}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
   $('foeTeam').innerHTML=foe.team.map(m=>`<div class="pick foe" style="--c:${COL[LINES[m.l].e]}"><img src="${m.gd!=null?`story/g${m.gd}.webp`:G.imgC(m)}" class="${RF.has(m.gd!=null?`story/g${m.gd}.webp`:G.imgC(m))?'rf':''}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></div>`).join('');
   const e=G.energy();$('go').innerHTML=G.clanMode?'¡Atacar! <small style="font-size:15px">Guerra de clanes</small>':G.tourMode?'¡Combatir! <small style="font-size:15px">Torneo</small>':G.storyMode!=null&&G.storyMode>=(G.S.sto|0)?'¡Combatir! <small style="font-size:15px">Gratis</small>':e>0||freeF()?`¡Combatir! <small style="font-size:15px">⚡1</small>`:'⚡ Sin energía · ver opciones';}
-function openPicker(i){slot=i;$('ovp').hidden=false;drawGrid();}
+function openPicker(i){slot=i;$('ovp').hidden=false;$('pinfo').hidden=true;drawGrid();}
 function drawGrid(){$('pstage').hidden=true;
   $('pgrid').innerHTML=G.S.cr.filter(c=>!G.busy(c.i)).map(c=>{const L=LINES[c.l],j=my.findIndex(m=>m.i===c.i);return`<button class="tile${j===slot?' on':''}" data-c="${c.i}" style="--c:${COL[L.e]}"><img src="${G.imgC(c)}" alt=""><b>${esc(L.n[c.s])}</b><small><img class="eic" src="icons/${L.e}.webp" alt="">${EL[L.e]} · Nv ${c.v}${j>=0&&j!==slot?' · ★':''}</small></button>`}).join('');}
 // escala toda la escena para que quepa entera en la ventana, sin mover nada de sitio
@@ -346,13 +355,13 @@ function rel(e){const s=scr.getBoundingClientRect(),r=e.getBoundingClientRect(),
 {const orig=Element.prototype.animate;Element.prototype.animate=function(k,o){const an=orig.call(this,k,o),t=typeof o==='number'?o:((o&&o.duration)||0)+((o&&o.delay)||0);
   const p=Promise.race([an.finished.catch(()=>{}),new Promise(r=>setTimeout(r,t+120))]);try{Object.defineProperty(an,'finished',{value:p});}catch(e){}return an;};}
 let bossPV=null;
-function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0],sk=G.storyMode!=null?CORE.ST_AR[Math.floor(G.storyMode/CORE.ST_K)]:null;scr.style.backgroundImage=`url(bg/${sk||a.k}.webp)`;}
+function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=CORE.ARENAS[(G.S.prof&&G.S.prof.ar)|0]||CORE.ARENAS[0],sk=G.storyMode!=null?CORE.ST_AR[Math.floor(G.storyMode/CORE.ST_K)]:null;scr.style.backgroundImage=`url(bg/${sk||a.k}.webp)`;arK=sk||a.k;}
   scr.querySelectorAll('.unit,.dmg,.p,.skill,.flash').forEach(e=>e.remove());
   units=B?B.units:preview();units.forEach(u=>{u.img=u.boss?'ui/boss1.webp':u.gd!=null?`story/g${u.gd}.webp`:u.sk?`skin/${u.sk}.webp`:imgOf(u.l,u.s);u.dhp=u.hp;});drawPick();$('newFoe').hidden=!!G.bossMode||!!G.clanMode||G.storyMode!=null;
   const gdT=units.some(v=>v.side==='foe'&&v.gd!=null),slotOf=u=>{if(u.side!=='foe'||!gdT)return u.i;if(u.gd!=null)return 1;return units.filter(v=>v.side==='foe'&&v.gd==null).indexOf(u)===0?0:2;};
   const GPOS=[[66,50],[87,33],[68,19]];
   units.forEach(u=>{const [x,b]=u.boss?[65,20]:gdT&&u.side==='foe'?GPOS[slotOf(u)]:POS[u.side][slotOf(u)],e=document.createElement('div');
-    e.className='unit '+u.side+(u.boss?' bossu':'')+(u.gd!=null?' gdu':'')+(u.myth&&!u.boss?' fly':'')+(RF.has(u.img)?' rf':'');e.style.setProperty('--ia',(2.2+Math.random()*1.1).toFixed(2)+'s');e.style.setProperty('--id',(-Math.random()*3).toFixed(2)+'s');e.style.setProperty('--tl',(Math.random()<.5?-1:1)*(.6+Math.random()*.8)+'deg');e.style.left=x+'%';e.style.bottom=b+'%';e.style.height=(u.boss?Math.min(46,scr.clientWidth*.62/.649/Math.max(1,scr.clientHeight)*100):u.gd!=null?HGT[2]*1.25:HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
+    e.className='unit '+u.side+(u.boss?' bossu':'')+(u.gd!=null?' gdu':'')+(u.myth&&!u.boss?' fly':'')+(RF.has(u.img)?' rf':'');e.style.setProperty('--ia',(2.2+Math.random()*1.1).toFixed(2)+'s');e.style.setProperty('--id',(-Math.random()*3).toFixed(2)+'s');e.style.setProperty('--tl',(Math.random()<.5?-1:1)*(.6+Math.random()*.8)+'deg');e.style.left=x+'%';e.style.bottom=(b+(u.boss?0:ADY[arK]||0))+'%';e.style.height=(u.boss?Math.min(46,scr.clientWidth*.62/.649/Math.max(1,scr.clientHeight)*100):u.gd!=null?HGT[2]*1.25:HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
     scr.appendChild(e);u.el=e;bar(u);
     if(u.boss&&window.PVid){const bd=e.querySelector('.body'),im=bd.querySelector('img'),cv=document.createElement('canvas');cv.width=432;cv.height=666;cv.className='bv';bd.appendChild(cv);
@@ -800,8 +809,17 @@ $('go').onclick=()=>{if(running||!foe||$('go').disabled)return;if(!freeF()&&G.en
     B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed,F.foe.items);CH=[];setup();G.navLock(true);battle();})
    .catch(e=>{if(/energía/.test(e.message))G.noEnergy(()=>drawPick());else G.toast(e.message);}).finally(()=>{$('go').disabled=false;});};
 $('myTeam').onclick=e=>{const b=e.target.closest('.pick');if(b&&!running)openPicker(+b.dataset.i);};
-$('pgrid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const id=+b.dataset.c,ids=my.map(m=>m.i),o=ids.indexOf(id);
-  if(o>=0&&o!==slot){ids[o]=ids[slot];}ids[slot]=id;G.setTeam(ids.filter(x=>x!=null));loadMy();$('ovp').hidden=true;newFoe();};
+// al tocar una criatura se ven sus poderes (qué hacen y cuánto daño), y se elige con el botón
+function pickInfo(id){const c=G.cr(id);if(!c)return;const L=LINES[c.l],st=G.stats(c),u={k:L.e,l:c.l,s:c.s,lvl:c.v,myth:(CORE.MYTHS||[]).includes(c.l)};
+  const val=s=>s.t==='one'||s.t==='all'?(s.p?`⚔ ${s.hits?s.hits+'×':'≈'}${Math.max(1,Math.round(st.atk*s.p))}${s.t==='all'?' a cada uno':''}`:''):s.t==='healAll'?`💚 +${Math.round(st.hp*s.p)}`:s.t==='shieldAll'||s.t==='self'?`🛡 ${Math.round(st.hp*s.p)}`:'';
+  const req=j=>j===2?`desde Nv ${CORE.UNLOCK||10}`:j===3?'en su forma final':'';
+  $('pinfo').innerHTML=`<h4><img class="eic" src="icons/${L.e}.webp" alt="">${esc(c.nick||L.n[c.s])} <small>Nv ${c.v} · ❤ ${st.hp} · ⚔ ${st.atk} · 🛡 ${st.def} · 💨 ${st.spd}</small></h4>`+
+   [0,1,2,3].map(j=>{const s=CORE.skill(u,j),ok=CORE.unlocked(u,j);return`<div class="psk${ok?'':' lock'}"><b>${s.my?'✦ ':''}${esc(s.n)}<small>${KIND[j]}${s.cd?` · cada ${s.cd+1} turnos`:''}</small></b><em>${ok?val(s):'🔒 '+req(j)}</em><p>${esc(s.d)}</p></div>`;}).join('')+
+   `<button class="big pgo" data-pick="${id}">Elegir para el equipo</button>`;
+  $('pinfo').hidden=false;$('pgrid').querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',+t.dataset.c===id));$('pinfo').scrollTop=0;}
+$('pgrid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;pickInfo(+b.dataset.c);};
+$('pinfo').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;const id=+b.dataset.pick,ids=my.map(m=>m.i),o=ids.indexOf(id);
+  if(o>=0&&o!==slot){ids[o]=ids[slot];}ids[slot]=id;G.setTeam(ids.filter(x=>x!=null));loadMy();$('ovp').hidden=true;$('pinfo').hidden=true;newFoe();};
 $('pclose').onclick=()=>{$('ovp').hidden=true;};
 let backTo='';
 $('again').onclick=()=>{$('ove').hidden=true;if(!G.bossMode&&$('again').textContent==='Volver'){$('again').textContent='Otra batalla';G.go(backTo||'vBoss');backTo='';return;}newFoe(true);};
