@@ -1,0 +1,32 @@
+# Saca la tabla de economía (medianas, sin datos personales) para equilibrar la Temporada 1
+name: Tabla de economía
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/eco.yml', 'server/tools/eco.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  eco:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: d499aff0da5bf11e8e8c0afd596e5df4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i -g wrangler@4
+      - name: Consultar
+        run: |
+          mkdir -p /tmp/w && cd /tmp/w
+          printf 'name = "criaturix"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "criaturix"\ndatabase_id = "a9937ce8-e65b-44b2-b5b7-7ceb9a798456"\n' > wrangler.toml
+          NOW=$(($(date +%s)*1000)); SINCE=$((NOW-14*86400000))
+          wrangler d1 execute criaturix --remote --json --command "SELECT s.data AS data, p.born AS born FROM saves s JOIN players p ON p.uid=s.uid WHERE p.uid>0 AND p.uid<>818929960 AND p.ts>=$SINCE ORDER BY p.ts DESC LIMIT 400" > /tmp/rows.json
+          cd $GITHUB_WORKSPACE && node server/tools/eco.js /tmp/rows.json
+      - name: Guardar resultado en la rama eco-stats
+        run: |
+          cp eco.json /tmp/eco.json
+          git config user.name "eco-bot"; git config user.email "eco-bot@users.noreply.github.com"
+          git checkout --orphan eco-stats && git rm -rfq . && cp /tmp/eco.json eco.json && git add eco.json && git commit -qm "tabla de economía" && git push -f origin eco-stats
