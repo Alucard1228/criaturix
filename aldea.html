@@ -329,7 +329,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
  if(mode==='home'&&ptrs.size===1){const hb=hit(w);clearTimeout(hold);if(hb)hold=setTimeout(()=>{if(moved>=6||!drag||ptrs.size!==1)return;
   startMove(hb);drag.g={i:ghost.i,j:ghost.j,w};skipTap=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   toast('Arrástralo y pulsa ✓ Colocar');},450);}
- if(mode==='attack'&&BT){clearTimeout(hold);clearInterval(hold);const sx=e.clientX,sy=e.clientY;hold=setTimeout(()=>{hold=setInterval(()=>{if(moved<10)BT.tap(s2w(sx,sy),true);},160);},350);}});
+ if(mode==='attack'&&BT){clearTimeout(hold);clearInterval(hold);const sx=e.clientX,sy=e.clientY;hold=setTimeout(()=>{hold=setInterval(()=>{if(moved<10)BT.tap(s2w(sx,sy),true);},100);},280);}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];cam.z=pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d;clampCam();moved=99;return;}
  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.hypot(dx,dy));if(moved<6)return;
@@ -448,7 +448,7 @@ class Battle{
  constructor(th,army,hs,seed){this.th=th;this.B=genVillage(th,seed).map(b=>{const C=CAT[b.t],hp=Math.round(C.hp*BAL.hp*(1+.4*(b.lv-1)));return Object.assign(b,{hp,max:hp,cd:.5,dead:false,hit:0});});
   const R=rnd(seed+7);this.loot={w:Math.round(1500*th*(.7+R()*.6)),p:Math.round(1500*th*(.7+R()*.6)),o:Math.round(1500*th*(.7+R()*.6))};
   this.slots=army.map(a=>({k:a.k,n:a.n,left:a.n}));hs.forEach(h=>this.slots.push({hero:h,left:1,n:1}));this.sel=0;
-  this.cr=[];this.pj=[];this.fx=[];this.t=0;this.started=false;this.left=150;this.speed=1;this.done=false;this.used={};
+  this.cr=[];this.pj=[];this.fx=[];this.t=0;this.started=false;this.left=180;this.speed=1;this.done=false;this.used={};
   this.total=this.B.filter(b=>!CAT[b.t].wall&&!CAT[b.t].trap).length;
   // héroes que defienden la aldea rival
   this.dh=[];Object.keys(HERO).map(Number).forEach((l,k)=>{const sh=this.B.find(b=>b.t===ALT[l]);if(!sh)return;{const h=HERO[l],q=ctr(sh),m=1+.25*(sh.lv-1);
