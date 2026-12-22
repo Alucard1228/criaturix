@@ -218,7 +218,7 @@ let mode='home'; // home | place | attack
 let ghost=null,sel=null,grid=false,BT=null;
 function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,2200);}
 // copa propia de la aldea: se comprueba una sola vez si existe (antes, al no existir, la estrella parpadeaba en cada repintado)
-const TROI=new Image();TROI.src='aldea/ui/copa_aldea.webp';
+const TROI=new Image();TROI.onload=()=>{try{$('top')._h='';topUI();}catch(e){}};TROI.src='aldea/ui/copa_aldea.webp';
 const ic=k=>`<img src="${k==='tro'?(TROI.naturalWidth?TROI.src:ICON.star):ICON[k]}" alt="">`;
 const costH=c=>'<div class="cost">'+Object.keys(c).map(k=>`<span class="${V.res[k]<c[k]?'no':''}">${ic(k)}${c[k]}</span>`).join('')+'</div>';
 const fmtT=s=>s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m '+(s%60)+'s':s+'s';
