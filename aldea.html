@@ -54,7 +54,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .q{display:flex;gap:4px;flex-wrap:wrap;font-size:12px}.q span{background:#0006;border-radius:8px;padding:2px 6px;display:flex;align-items:center;gap:3px}.q img{width:20px;height:20px;object-fit:contain}
 .toast{position:absolute;left:50%;top:110px;transform:translateX(-50%);z-index:9;background:#000c;border-radius:12px;padding:8px 14px;font-weight:600;max-width:90%;text-align:center;pointer-events:none;transition:opacity .3s}
-.team{position:absolute;left:0;right:0;bottom:64px;display:flex;gap:5px;justify-content:center;z-index:6;padding:0 6px;flex-wrap:wrap}
+.team{position:absolute;left:0;right:0;bottom:64px;display:flex;gap:5px;z-index:6;padding:10px 8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.team::-webkit-scrollbar{display:none}.team .tm{flex:0 0 54px}.team::before,.team::after{content:'';margin:auto}
+.heroes{position:absolute;left:8px;bottom:150px;display:flex;flex-direction:column;gap:10px;z-index:6}
+.hb{width:58px;height:58px;border-radius:50%;padding:0;border:3px solid #c06bff;background:radial-gradient(circle at 50% 35%,#4a2a6a,#1a0d26);box-shadow:0 3px 0 #000a,0 0 0 2px #000 inset;position:relative;overflow:visible}
+.trI img{width:24px!important;height:24px!important;vertical-align:-5px}
+.hb img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.hb.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 3px 0 #000a}.hb.used{filter:grayscale(1) brightness(.55)}
+.hb.pwr{border-color:#ffd23f;animation:pwP 1s ease-in-out infinite alternate}.hb .pwl{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:#c8321f;color:#ffe066;font:11px "Lilita One",sans-serif;padding:0 5px;border-radius:6px;border:1px solid #ffd23f;white-space:nowrap}
 .tm{width:54px;height:64px;border-radius:12px;background:#1a0d06cc;border:2px solid #7a5530;position:relative;display:flex;align-items:center;justify-content:center}
 .tm img{width:44px;height:44px;object-fit:contain}
 .tm.hero{border-color:#c06bff}
@@ -79,8 +86,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .over .stars img.got:nth-child(2){animation-name:stPop2}@keyframes stPop2{0%{transform:translateY(-14px) scale(3);opacity:0}100%{transform:translateY(-14px) scale(1.15);opacity:1}}
 .ban{width:min(92vw,400px);aspect-ratio:720/224;background:url(aldea/ui/ban_win.webp) center/contain no-repeat;display:flex;align-items:center;justify-content:center;animation:banIn .5s cubic-bezier(.2,1.4,.4,1) both}
 .ban.lose{aspect-ratio:720/303;background-image:url(aldea/ui/ban_lose.webp)}
-.ban span{font-family:"Luckiest Guy","Lilita One",sans-serif;font-size:min(10vw,42px);color:#ffe066;-webkit-text-stroke:3px #5a1a00;paint-order:stroke fill;text-shadow:0 4px 0 #5a1a00;margin-top:-6%}
-.ban.lose span{color:#dfe6ee;-webkit-text-stroke-color:#1c2530;text-shadow:0 4px 0 #1c2530;margin-top:-2%}
+.ban svg{width:100%;height:100%;overflow:visible}.ban text{font-family:"Luckiest Guy","Lilita One",sans-serif;font-size:62px;fill:#ffe066;stroke:#5a1a00;stroke-width:9px;paint-order:stroke fill;stroke-linejoin:round;letter-spacing:1px}
+.ban.lose text{font-size:66px;fill:#dfe6ee;stroke:#1c2530}
 @keyframes banIn{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
 .over .loot{background:#0006;border:2px solid #7a5530;border-radius:14px;padding:8px 16px}
 .loot{display:flex;gap:14px;font-size:20px;font-weight:600}.loot span{display:flex;align-items:center;gap:4px}.loot img{width:34px;height:34px}
@@ -92,7 +99,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <div class="top" id="top"></div>
 <div class="tag" id="tag">Modo prueba · solo tú lo ves</div>
 <div class="hud2" id="hud2" hidden></div>
-<div class="team" id="team" hidden></div>
+<div class="team" id="team" hidden></div><div class="heroes" id="heroes" hidden></div>
 <div class="panel" id="panel" hidden></div>
 <div class="bar" id="bar"></div>
 <div class="toast" id="toast" style="opacity:0"></div>
@@ -210,12 +217,12 @@ function clampCam(){cam.z=Math.min(4,Math.max(W/756,cam.z));cam.x=Math.min(756-W
 let mode='home'; // home | place | attack
 let ghost=null,sel=null,grid=false,BT=null;
 function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,2200);}
-const ic=k=>`<img src="${ICON[k]}" alt="">`;
+const ic=k=>k==='tro'?`<img src="aldea/ui/copa_aldea.webp" onerror="this.onerror=null;this.src='${ICON.star}'" alt="">`:`<img src="${ICON[k]}" alt="">`;
 const costH=c=>'<div class="cost">'+Object.keys(c).map(k=>`<span class="${V.res[k]<c[k]?'no':''}">${ic(k)}${c[k]}</span>`).join('')+'</div>';
 const fmtT=s=>s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m '+(s%60)+'s':s+'s';
 const kNum=n=>n>=10000?(n/1000).toFixed(n>=100000?0:1)+'k':String(Math.floor(n));
 function topUI(){if(mode==='attack'){$('top').innerHTML='';return;}const c=caps();
- $('top').innerHTML=['w','p','o'].map(k=>`<div class="pill">${ic(k)}${kNum(V.res[k])}<small>/${kNum(c[k])}</small></div>`).join('')+`<div class="pill">${ic('star')}${V.tro}</div><div class="pill">🔨 ${builders()-busyB()}/${builders()}</div><div class="pill">⚔️ ${space()}/${CAMP[Math.max(1,cuartLv())-1]}</div>`;}
+ $('top').innerHTML=['w','p','o'].map(k=>`<div class="pill">${ic(k)}${kNum(V.res[k])}<small>/${kNum(c[k])}</small></div>`).join('')+`<div class="pill">${ic('tro')}${V.tro}</div><div class="pill">🔨 ${builders()-busyB()}/${builders()}</div><div class="pill">⚔️ ${space()}/${CAMP[Math.max(1,cuartLv())-1]}</div>`;}
 function barUI(){const b=$('bar');
  if(mode==='home'){b.classList.add('coc');b.innerHTML=`<div class="cocL"><button class="rb sm" id="bMore"><span class="ri ri3">⋯</span><b>Más</b></button><button class="rb big atk" id="bAtk"><img src="ui/ico3.webp" alt=""><b>¡Atacar!</b></button></div>
   <div class="cocR"><button class="rb mid" id="bArmy"><img src="aldea/img/cuartel_1.webp" alt=""><b>Tropas</b>${V.q.length?`<i class="rbN">${V.q.length}</i>`:''}</button><button class="rb big bld" id="bBuild"><img src="aldea/img/constructor_0.webp" alt=""><b>Construir</b></button></div>`;}
@@ -461,7 +468,7 @@ function startAttack(){const th=thLv(),fee=50*th;if(V.res.o<fee){toast(`Buscar r
  if(!army.length&&!hs.length){toast('Entrena tropas en el Cuartel primero');openArmy();return;}
  V.res.o-=fee;save();BT=new Battle(th,army,hs,Date.now()%1e9);mode='attack';grid=false;$('panel').hidden=true;$('top').innerHTML='';
  cam.x=pt(30,30).x;cam.y=pt(30,30).y;cam.z=W/(240+th*50);clampCam();BT.ui();}
-function endAttack(){mode='home';BT=null;cam.x=378;cam.y=pt(30,30).y-20;cam.z=W/330;clampCam();$('hud2').hidden=true;$('team').hidden=true;$('over').hidden=true;$('tag').hidden=false;barUI();topUI();}
+function endAttack(){mode='home';BT=null;cam.x=378;cam.y=pt(30,30).y-20;cam.z=W/330;clampCam();$('hud2').hidden=true;$('team').hidden=$('heroes').hidden=true;$('over').hidden=true;$('tag').hidden=false;barUI();topUI();}
 // cola de prioridad para buscar caminos rápido
 class Heap{constructor(){this.k=[];this.v=[];this.n=0;}
  push(k,v){let i=this.n++;this.k[i]=k;this.v[i]=v;while(i>0){const p=(i-1)>>1;if(this.k[p]<=k)break;this.k[i]=this.k[p];this.v[i]=this.v[p];i=p;}this.k[i]=k;this.v[i]=v;}
@@ -480,14 +487,16 @@ class Battle{
  forbid(){const f=new Uint8Array(N*N);this.B.forEach(b=>{const r=rect(b);for(let i=r.i0-2;i<r.i1+2;i++)for(let j=r.j0-2;j<r.j1+2;j++)if(i>=0&&j>=0&&i<N&&j<N)f[i*N+j]=1;});this.fb=f;}
  pct(){const d=this.B.filter(b=>b.dead&&!CAT[b.t].wall&&!CAT[b.t].trap).length;return Math.round(100*d/this.total);}
  stars(){const p=this.pct(),th=this.B.find(b=>b.t==='ayto');return(p>=50?1:0)+(th.dead?1:0)+(p>=100?1:0);}
- ui(){$('tag').hidden=true;$('hud2').hidden=false;$('team').hidden=false;this.hud();this.teamUI();
+ ui(){$('tag').hidden=true;$('hud2').hidden=false;$('team').hidden=$('heroes').hidden=false;this.hud();this.teamUI();
   $('bar').classList.remove('coc');$('bar').innerHTML=`<button class="b r" id="aEnd">🏳️ ${this.started?'Terminar':'Volver'}</button><button class="b s" id="aSp">×${this.speed}</button>`;
   $('aEnd').onclick=()=>{if(!this.started){V.res.o+=50*this.th;save();endAttack();return;}this.finish();};$('aSp').onclick=()=>{this.speed=this.speed===1?2:1;$('aSp').textContent='×'+this.speed;};}
  hud(){const lt=Math.max(0,Math.ceil(this.left)),L=this.loot;
   $('hud2').innerHTML=`<div class="cH"><div class="cT">Aldea rival · Ayto. ${this.th}</div><div class="cS">Botín disponible</div>${['o','w','p'].map(k=>`<div class="cL">${ic(k)}<b>${kNum(L[k]*.2)}</b></div>`).join('')}</div>
    <div class="cH r"><div class="stars">${[0,1,2].map(k=>`<img src="aldea/ui/star_${k<this.stars()?'on':'off'}.webp" alt="">`).join('')}</div><div class="cP">${this.pct()}%</div><div class="cS">${this.started?'Destruido':'Suelta fuera de la zona roja'}</div><div class="cTm">${this.started?'⏱ '+Math.floor(lt/60)+':'+String(lt%60).padStart(2,'0'):''}</div></div>`;}
- teamUI(){$('team').innerHTML=this.slots.map((s,k)=>{const l=s.hero?s.hero.l:TR[s.k].l;const pw=s.hero&&!s.left&&s.u&&s.u.dead===null&&!s.pwd;return `<button class="tm ${s.hero?'hero':''} ${s.left||pw?'':'used'} ${pw?'pwr':''} ${k===this.sel&&s.left?'on':''}" data-k="${k}"><span class="n">${s.hero?'':'×'+s.left}</span>${pw?'<span class="pwl">PODER</span>':''}<img src="${crImg(l)}" alt=""><small>${s.hero?s.hero.n:TR[s.k].n}</small></button>`;}).join('');
-  $('team').querySelectorAll('.tm').forEach(e=>e.onclick=()=>{const k=+e.dataset.k,s=this.slots[k];if(s.left){this.sel=k;this.teamUI();}else if(s.hero&&s.u&&s.u.dead===null&&!s.pwd)this.power(s);});}
+ teamUI(){const ks=this.slots.map((s,k)=>k);
+  $('team').innerHTML=ks.filter(k=>!this.slots[k].hero).map(k=>{const s=this.slots[k],l=TR[s.k].l;return `<button class="tm ${s.left?'':'used'} ${k===this.sel&&s.left?'on':''}" data-k="${k}"><span class="n">×${s.left}</span><img src="${crImg(l)}" alt=""><small>${TR[s.k].n}</small></button>`;}).join('');
+  $('heroes').innerHTML=ks.filter(k=>this.slots[k].hero).map(k=>{const s=this.slots[k],pw=!s.left&&s.u&&s.u.dead===null&&!s.pwd;return `<button class="hb ${s.left||pw?'':'used'} ${pw?'pwr':''} ${k===this.sel&&s.left?'on':''}" data-k="${k}" aria-label="${s.hero.n}"><img src="${crImg(s.hero.l)}" alt="">${pw?'<span class="pwl">PODER</span>':''}</button>`;}).join('');
+  document.querySelectorAll('#team .tm,#heroes .hb').forEach(e=>e.onclick=()=>{const k=+e.dataset.k,s=this.slots[k];if(s.left){this.sel=k;this.teamUI();}else if(s.hero&&s.u&&s.u.dead===null&&!s.pwd)this.power(s);});}
  power(s){const c=s.u,m=1+.15*(s.hero.lv-1),k=s.hero.pk||'heal';s.pwd=1;SFX.play('boom');this.fx.push({k:'ring',x:c.x,y:c.y,t:0});this.fx.push({k:'txt',x:c.x,y:c.y-.6,s:PWN[k].split(':')[0],t:0,c:'#ffd23f'});
   if(k==='fire')c.pw={k,t:3*m,tk:0,m};
   else if(k==='rage'){c.pw={k,t:8*m,m,d0:c.dmg,s0:c.spd};c.dmg=Math.round(c.dmg*2*m);c.spd*=1.4;}
@@ -594,9 +603,9 @@ class Battle{
   for(const k in this.used)V.army[k]=Math.max(0,(V.army[k]||0)-this.used[k]);
   const got={};['w','p','o'].forEach(k=>{got[k]=Math.max(0,Math.min(Math.round(L[k]*.2*p),c[k]-V.res[k]));V.res[k]+=got[k];});
   const tr=st?st*8:-6;V.tro=Math.max(0,V.tro+tr);save();SFX.play(st?'win':'lose');
-  const o=$('over');o.hidden=false;o.innerHTML=`<div class="ban ${st?'win':'lose'}"><span>${st?'¡Victoria!':'Derrota'}</span></div><div class="stars">${[0,1,2].map(k=>`<img src="aldea/ui/star_${k<st?'on':'off'}.webp" class="${k<st?'got':''}" style="animation-delay:${.35+k*.3}s" alt="">`).join('')}</div><div style="font-size:20px">${this.pct()}% de la aldea destruida</div>
-   <div class="loot"><span>${ic('w')}+${got.w}</span><span>${ic('p')}+${got.p}</span><span>${ic('o')}+${got.o}</span></div><div style="font-size:18px;color:#ffe066">${tr>=0?'+':''}${tr} trofeos de aldea</div><button class="b" id="oBack">Volver a mi aldea</button>`;
-  $('oBack').onclick=endAttack;$('team').hidden=true;$('bar').innerHTML='';}
+  const o=$('over');o.hidden=false;o.innerHTML=`<div class="ban ${st?'win':'lose'}">${st?'<svg viewBox="0 0 720 224"><path id="bpw" d="M175 124 Q360 152 545 124" fill="none"/><text><textPath href="#bpw" startOffset="50%" text-anchor="middle">¡Victoria!</textPath></text></svg>':'<svg viewBox="0 0 720 303"><path id="bpl" d="M180 156 Q360 186 540 156" fill="none"/><text><textPath href="#bpl" startOffset="50%" text-anchor="middle">Derrota</textPath></text></svg>'}</div><div class="stars">${[0,1,2].map(k=>`<img src="aldea/ui/star_${k<st?'on':'off'}.webp" class="${k<st?'got':''}" style="animation-delay:${.35+k*.3}s" alt="">`).join('')}</div><div style="font-size:20px">${this.pct()}% de la aldea destruida</div>
+   <div class="loot"><span>${ic('w')}+${got.w}</span><span>${ic('p')}+${got.p}</span><span>${ic('o')}+${got.o}</span></div><div style="font-size:18px;color:#ffe066"><span class="trI">${ic('tro')}</span> ${tr>=0?'+':''}${tr} trofeos de aldea</div><button class="b" id="oBack">Volver a mi aldea</button>`;
+  $('oBack').onclick=endAttack;$('team').hidden=$('heroes').hidden=true;$('bar').innerHTML='';}
  draw(){const now=performance.now();const items=[];
   if(!this.started){for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(this.fb[i*N+j])diamond(i,j,1,'#ff303020');}
   items.push(...wallDraw(this.B.filter(b=>CAT[b.t].wall&&!b.dead)));
