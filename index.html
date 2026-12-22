@@ -244,13 +244,18 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#1a0d06f0;border:2px solid var(--gold);border-radius:14px;padding:8px 16px;font-weight:600;box-shadow:0 6px 18px #000a;animation:tt 2.4s ease forwards;pointer-events:none;text-align:center;max-width:90%}
 @keyframes tt{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .note{font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
-.clH{display:flex;gap:10px;align-items:center}.clE{width:54px;height:54px;flex:none;border-radius:14px;background:#0004;display:grid;place-items:center}.clE img{width:42px;height:42px}.clE.sm{width:38px;height:38px;border-radius:10px}.clE.sm img{width:28px;height:28px}
+.clH{display:flex;gap:10px;align-items:center}.clE{width:58px;height:58px;flex:none;border-radius:50%;background:radial-gradient(#0006,#0003);display:grid;place-items:center;position:relative;border:3px solid var(--lc,#c87a3a);box-shadow:0 0 0 2px #0007,inset 0 0 8px #0008}.clE img{width:44px;height:44px;filter:drop-shadow(0 2px 2px #0009)}
+.clE.sm{width:40px;height:40px;border-width:2.5px}.clE.sm img{width:30px;height:30px}
+.clE.lg0{--lc:#c87a3a}.clE.lg1{--lc:#d8dfe8}.clE.lg2{--lc:#ffd23f;box-shadow:0 0 0 2px #0007,0 0 8px #ffd23f88,inset 0 0 8px #0008}
+.clE.lg3{--lc:#7fdcff;border-style:double;border-width:5px;box-shadow:0 0 0 2px #0007,0 0 12px #7fdcffaa,inset 0 0 8px #0008}.clE.sm.lg3{border-width:4px}
+.clE.lg4{border-color:transparent;background:radial-gradient(#2a1240,#1a0a28) padding-box,conic-gradient(from var(--a,0deg),#c06bff,#ffd23f,#ff6bd6,#7fdcff,#c06bff) border-box;box-shadow:0 0 0 2px #0007,0 0 14px #c06bffcc;animation:clRot 4s linear infinite}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes clRot{to{--a:360deg}}
 .clH h3{margin:0;font-size:20px}.clH p{margin:2px 0 0;font-size:13px;opacity:.85}.clStat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}.clStat div{background:#0003;border-radius:10px;padding:6px 2px}.clStat b{display:block;font-size:17px}.clStat span{font-size:11px;opacity:.8}
 .clTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 10px}.clTabs button{min-height:38px;border-radius:12px;background:#0005;color:#fff;font-weight:700;font-size:12px;white-space:nowrap;padding:0 2px;border:1px solid #ffffff22}.clTabs button.on{background:linear-gradient(#ffe07a,#ffb21e);color:#3b1d00}
 .clRow{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #ffffff12}.clRow .nm{flex:1;min-width:0}.clRow .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clRow .nm small{font-size:11.5px;opacity:.75}
 .clRow .btn{min-height:34px;font-size:14px;padding:0 10px;white-space:nowrap}.clSt{letter-spacing:-2px;font-size:15px}.clSt i{opacity:.25;font-style:normal}.clVs{display:flex;align-items:center;justify-content:space-around;text-align:center;margin:4px 0 8px}.clVs b{font-size:30px}.clVs small{display:block;font-size:12px;opacity:.85;max-width:120px}
 .clBar{height:12px;border-radius:8px;background:#0005;overflow:hidden;margin:4px 0}.clBar i{display:block;height:100%;background:linear-gradient(90deg,#7bd94a,#ffd23f)}.clIn{width:100%;min-height:40px;border-radius:12px;border:1px solid #ffffff33;background:#0004;color:#fff;padding:0 10px;font-size:15px;margin:4px 0}
-.clEm{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:4px 0}.clEm button{aspect-ratio:1;border-radius:10px;background:#0004;border:2px solid transparent}.clEm button.on{border-color:#ffd23f}.clEm img{width:80%}.dotOn{width:8px;height:8px;border-radius:50%;background:#5de05d;display:inline-block;margin-left:4px}
+.clEm{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0}.clEm button{aspect-ratio:1;border-radius:10px;background:#0004;border:2px solid transparent}.clEm button.on{border-color:#ffd23f}.clEm img{width:80%}.dotOn{width:8px;height:8px;border-radius:50%;background:#5de05d;display:inline-block;margin-left:4px}
 
 
 .adm h3{margin-bottom:6px}
@@ -898,8 +903,10 @@ $('hBoss').onclick=()=>{bsData=null;show('vBoss');};
 
 // ---------- clanes ----------
 let clD=null,clTab='war',clList=null,clReq=0,clQ='',clNew={emb:null},clOpen=0;
-const clEmb=i=>`<span class="clE"><img src="icons/${CORE.CLAN.EMB[i|0]||'fire'}.webp" alt=""></span>`,clEmbS=i=>`<span class="clE sm"><img src="icons/${CORE.CLAN.EMB[i|0]||'fire'}.webp" alt=""></span>`;
-const clStars=n=>`<span class="clSt">${'⭐'.repeat(n)}${'<i>⭐</i>'.repeat(3-n)}</span>`;
+// escudo del clan con un aro del color de su liga (según las copas medias de sus miembros): así se ve de un vistazo lo fuerte que es
+const clLg=(pow,n)=>{const a=(pow|0)/Math.max(1,n|0);let k=0;LEAGUE.forEach((L,i)=>{if(a>=L.m)k=i;});return k;};
+const clEmb=(i,pow,n)=>`<span class="clE lg${clLg(pow,n)}" title="${LEAGUE[clLg(pow,n)].n}"><img src="clan/e${(i|0)%CORE.CLAN.EMB}.webp" alt=""></span>`,clEmbS=(i,pow,n)=>`<span class="clE sm lg${clLg(pow,n)}"><img src="clan/e${(i|0)%CORE.CLAN.EMB}.webp" alt=""></span>`;
+window.clEmb=clEmb;const clStars=n=>`<span class="clSt">${'⭐'.repeat(n)}${'<i>⭐</i>'.repeat(3-n)}</span>`;
 const CL_TYP=['Abierto','Con solicitud','Cerrado'];
 function clLoad(op,b){const n=++clReq;return srv('/api/clan',{op:op||'me',...(b||{})}).then(j=>{if(j.error)throw new Error(j.error);return j;}).finally(()=>{});}
 function clDo(op,b,msg){return clLoad(op,b).then(j=>{if(msg)toast(msg);clD=null;renderClan();return j;}).catch(e=>toast(e.message));}
@@ -909,12 +916,12 @@ function renderClan(){const v=$('vClan');
   if(!clD){v.innerHTML='<div class="note" style="margin-top:40px">Cargando clan…</div>';flush();clLoad('me').then(j=>{clD=j;clNew.emb=null;if(curV==='vClan')renderClan();}).catch(e=>{v.innerHTML=`<div class="card"><div class="note">${esc(e.message)}</div><button class="btn" id="clRe">Reintentar</button></div>`;});return;}
   if(!clD.clan){clNoClan(v);return;}
   const d=clD,c=d.clan,W=d.war,lead=d.me.role>=1,boss=d.me.role===2;
-  let h=`<div class="card"><div class="clH">${clEmb(c.emb)}<div style="flex:1;min-width:0"><h3>${esc(c.name)}</h3><p>${esc(c.descr||'Sin descripción')}</p></div></div>
+  let h=`<div class="card"><div class="clH">${clEmb(c.emb,c.pow,c.n)}<div style="flex:1;min-width:0"><h3>${esc(c.name)}</h3><p>${esc(c.descr||'Sin descripción')}</p><p style="color:${LEAGUE[clLg(c.pow,c.n)].c};font-weight:700">${LEAGUE[clLg(c.pow,c.n)].i} Clan de liga ${LEAGUE[clLg(c.pow,c.n)].n}</p></div></div>
    <div class="clStat"><div><b>${c.n}/${CORE.CLAN.max}</b><span>Miembros</span></div><div><b>🏆 ${c.pow.toLocaleString('es')}</b><span>Poder</span></div><div><b>${c.wkp}${c.pos?` · #${c.pos}`:''}</b><span>Puntos semana</span></div></div>
    ${c.link?`<button class="btn" id="clLink" style="width:100%;margin-top:8px;background:linear-gradient(#7fd0ff,#2a9fe0);color:#062b44">💬 Grupo del clan en Telegram</button>`:''}</div>
    <div class="clTabs">${[['war','⚔️ Guerra'],['mem','👥 Miembros'],['mis','🎯 Misiones'],['top','🏅 Ranking']].map(([k,n])=>`<button data-t="${k}" class="${clTab===k?'on':''}">${n}</button>`).join('')}</div>`;
   if(clTab==='war'){const myS=W.my,opS=W.op;
-    h+=`<div class="card"><h3>⚔️ Guerra de hoy</h3><div class="clVs"><div>${clEmbS(c.emb)}<small>${esc(c.name)}</small><b>${myS}⭐</b></div><div style="font-size:22px">VS</div><div>${clEmbS(W.oemb)}<small>${esc(W.oname)}</small><b>${opS==null?'?':opS}⭐</b></div></div>
+    h+=`<div class="card"><h3>⚔️ Guerra de hoy</h3><div class="clVs"><div>${clEmbS(c.emb,c.pow,c.n)}<small>${esc(c.name)}</small><b>${myS}⭐</b></div><div style="font-size:22px">VS</div><div>${clEmbS(W.oemb,W.ros.reduce((m,x)=>m+x.t,0),W.ros.length)}<small>${esc(W.oname)}</small><b>${opS==null?'?':opS}⭐</b></div></div>
      <div class="note">Termina en ${fmt(W.ends)} · Te quedan <b>${d.me.atk}</b> de ${CORE.CLAN.atk} ataques · Cada rival da hasta 3⭐ (cuenta el mejor ataque)</div>
      ${W.ros.map(x=>`<div class="clRow"><div class="nm"><b>${esc(x.n)}</b><small>🏆 ${x.t}</small></div>${clStars(x.st)}<button class="btn" data-atk="${x.u}" ${d.me.atk>0&&x.st<3?'':'disabled'}>Atacar</button></div>`).join('')}
      <div class="note">Gana el clan con más estrellas. Los que atacan se llevan: victoria ${CORE.CLAN.war.w[0]} monedas y ${CORE.CLAN.war.w[1]} gemas · empate ${CORE.CLAN.war.d[0]} y ${CORE.CLAN.war.d[1]} · derrota ${CORE.CLAN.war.l[0]} y ${CORE.CLAN.war.l[1]}.</div></div>`;
@@ -928,7 +935,7 @@ function renderClan(){const v=$('vClan');
        ${m.uid!==d.me.uid&&(boss||(lead&&m.role<d.me.role))?`<button class="btn" data-mm="${m.uid}" style="background:#0005;color:#fff">···</button>`:''}</div>
        ${clOpen===m.uid?`<div class="clRow" style="justify-content:flex-end;flex-wrap:wrap">${[boss&&m.role===0?['promote','Hacer colíder']:null,boss&&m.role===1?['promote','Pasarle el liderazgo']:null,boss&&m.role===1?['demote','Quitar colíder']:null,['kick','Expulsar']].filter(Boolean).map(([o,n])=>`<button class="btn" data-mop="${o}:${m.uid}" style="${o==='kick'?'background:#a33;color:#fff':''}">${n}</button>`).join('')}</div>`:''}`).join('')}</div>`;
     if(boss)h+=`<div class="card"><h3>⚙️ Ajustes del clan</h3><input class="clIn" id="clDs" maxlength="120" placeholder="Descripción" value="${esc(c.descr||'')}">
-      <div class="clEm" id="clEmP">${CORE.CLAN.EMB.map((e,i)=>`<button data-emb="${i}" class="${c.emb===i?'on':''}"><img src="icons/${e}.webp" alt=""></button>`).join('')}</div>
+      <div class="clEm" id="clEmP">${Array.from({length:CORE.CLAN.EMB},(e,i)=>`<button data-emb="${i}" class="${c.emb===i?'on':''}"><img src="clan/e${i}.webp" alt=""></button>`).join('')}</div>
       <input class="clIn" id="clMt" type="number" min="0" max="5000" placeholder="Copas mínimas" value="${c.mint}"><select class="clIn" id="clTy">${CL_TYP.map((t,i)=>`<option value="${i}" ${c.typ===i?'selected':''}>${t}</option>`).join('')}</select>
       <input class="clIn" id="clLk" maxlength="80" placeholder="Enlace del grupo de Telegram (opcional)" value="${esc(c.link||'')}"><button class="btn" id="clSave" style="width:100%">Guardar</button></div>`;
     h+=`<button class="btn" id="clLeave" style="width:100%;background:#0005;color:#ff9a8a;margin-bottom:12px">Salir del clan</button>`;}
@@ -937,8 +944,8 @@ function renderClan(){const v=$('vClan');
   if(clTab==='top'){h+=`<div class="card" id="clTop"><div class="note">Cargando…</div></div>`;}
   v.innerHTML=h;
   if(clTab==='top')clLoad('top').then(j=>{const e=$('clTop');if(!e)return;const P=CORE.CLAN.wk;
-    e.innerHTML=`<h3>🏅 Ranking semanal</h3><div class="note">Termina en ${fmt(j.left)} · Premio para todos los del clan: 1º ${P[0]} gemas · 2º ${P[1]} · 3º ${P[2]} · 4º-10º ${P[3]}</div>`+(j.week.length?j.week.map((x,i)=>`<div class="clRow"><b style="width:24px;text-align:center">${i<3?['🥇','🥈','🥉'][i]:i+1}</b>${clEmbS(x.emb)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n} miembros</small></div><b>${x.wkp} pts</b></div>`).join(''):'<div class="note">Aún no hay puntos esta semana. Se ganan en las guerras.</div>')+
-     `<h3 style="margin-top:14px">🏆 Clanes más fuertes</h3>`+j.pow.map((x,i)=>`<div class="clRow"><b style="width:24px;text-align:center">${i+1}</b>${clEmbS(x.emb)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n} miembros</small></div><b>🏆 ${x.pow.toLocaleString('es')}</b></div>`).join('');}).catch(()=>{});}
+    e.innerHTML=`<h3>🏅 Ranking semanal</h3><div class="note">Termina en ${fmt(j.left)} · Premio para todos los del clan: 1º ${P[0]} gemas · 2º ${P[1]} · 3º ${P[2]} · 4º-10º ${P[3]}</div>`+(j.week.length?j.week.map((x,i)=>`<div class="clRow"><b style="width:24px;text-align:center">${i<3?['🥇','🥈','🥉'][i]:i+1}</b>${clEmbS(x.emb,x.pow,x.n)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n} miembros</small></div><b>${x.wkp} pts</b></div>`).join(''):'<div class="note">Aún no hay puntos esta semana. Se ganan en las guerras.</div>')+
+     `<h3 style="margin-top:14px">🏆 Clanes más fuertes</h3>`+j.pow.map((x,i)=>`<div class="clRow"><b style="width:24px;text-align:center">${i+1}</b>${clEmbS(x.emb,x.pow,x.n)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n} miembros</small></div><b>🏆 ${x.pow.toLocaleString('es')}</b></div>`).join('');}).catch(()=>{});}
 function clNoClan(v){const d=clD,T=CORE.CLAN,pk=CORE.PACKS.findIndex(p=>p.clan),okT=d.tro>=T.tro||S.adm;
   let h=`<div class="card"><h3>🛡️ Clanes</h3><p style="font-size:14px;margin:4px 0">Únete a un clan para luchar cada día en la guerra de clanes contra clanes de tu nivel, ayudaros con energía, cumplir misiones juntos y subir en el ranking semanal. El clan también será el de la Aldea.</p></div>`;
   if(d.reqs.length)h+=`<div class="card"><div class="note" style="font-size:14px">⏳ Has pedido entrar en: ${d.reqs.map(r=>esc(r.name)).join(', ')}</div></div>`;
@@ -947,11 +954,11 @@ function clNoClan(v){const d=clD,T=CORE.CLAN,pk=CORE.PACKS.findIndex(p=>p.clan),
   if(!okT)h+=`<div class="note" style="font-size:14px">Necesitas ${T.tro} copas para fundar un clan (tienes ${d.tro}).</div>`;
   else if(!(d.tk>0)&&!S.adm)h+=`<div class="note" style="font-size:14px">Fundar un clan cuesta ${CORE.PACKS[pk].s} ⭐ de Telegram. Unirte a uno es gratis.</div><button class="btn" data-pack="${pk}" id="clBuy" style="width:100%;margin-top:8px">Comprar permiso · ${CORE.PACKS[pk].s} ⭐</button>`;
   else h+=`<input class="clIn" id="clN" maxlength="20" placeholder="Nombre del clan"><input class="clIn" id="clDs" maxlength="120" placeholder="Descripción (opcional)">
-    <div class="clEm" id="clEmP">${T.EMB.map((e,i)=>`<button data-emb="${i}" class="${(clNew.emb||0)===i?'on':''}"><img src="icons/${e}.webp" alt=""></button>`).join('')}</div>
+    <div class="clEm" id="clEmP">${Array.from({length:T.EMB},(e,i)=>`<button data-emb="${i}" class="${(clNew.emb||0)===i?'on':''}"><img src="clan/e${i}.webp" alt=""></button>`).join('')}</div>
     <select class="clIn" id="clTy">${CL_TYP.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select><button class="btn" id="clMake" style="width:100%">Fundar clan</button>`;
   v.innerHTML=h+'</div>';
   if(!clList)clSearch();}
-function clListHTML(){return clList.length?clList.map(x=>`<div class="clRow">${clEmbS(x.emb)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n}/${CORE.CLAN.max} · 🏆 ${x.pow.toLocaleString('es')}${x.mint?` · mín. ${x.mint}`:''} · ${CL_TYP[x.typ]}</small></div>${x.typ<2&&x.n<CORE.CLAN.max?`<button class="btn" data-join="${x.id}">${x.typ?'Pedir':'Unirse'}</button>`:''}</div>`).join(''):'<div class="note">No hay clanes. ¡Funda el primero!</div>';}
+function clListHTML(){return clList.length?clList.map(x=>`<div class="clRow">${clEmbS(x.emb,x.pow,x.n)}<div class="nm"><b>${esc(x.name)}</b><small>${x.n}/${CORE.CLAN.max} · 🏆 ${x.pow.toLocaleString('es')}${x.mint?` · mín. ${x.mint}`:''} · ${CL_TYP[x.typ]}</small></div>${x.typ<2&&x.n<CORE.CLAN.max?`<button class="btn" data-join="${x.id}">${x.typ?'Pedir':'Unirse'}</button>`:''}</div>`).join(''):'<div class="note">No hay clanes. ¡Funda el primero!</div>';}
 function clSearch(){clLoad('list',{q:clQ}).then(j=>{clList=j.list;const e=$('clList');if(e)e.innerHTML=clListHTML();}).catch(()=>{});}
 let clQT=0;
 $('vClan').addEventListener('input',e=>{if(e.target.id==='clQ'){clQ=e.target.value;clearTimeout(clQT);clQT=setTimeout(clSearch,400);}});

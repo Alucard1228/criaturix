@@ -77,7 +77,7 @@ var CORE = (function () {
   // mis: misiones semanales del clan (objetivo = per × miembros, mínimo 5 miembros), premio a todos los del clan
   const CLAN = { max: 30, tro: 300, atk: 2, don: 5, war: { w: [300, 15], d: [200, 10], l: [100, 5] }, wk: [200, 120, 80, 30],
     mis: [{ k: 'win', n: 'Ganad combates', per: 10, c: 200, g: 15 }, { k: 'boss', n: 'Daño al jefe del viernes', per: 3000, c: 200, g: 15 }, { k: 'star', n: 'Estrellas en las guerras', per: 3, c: 250, g: 20 }],
-    EMB: ['fire', 'water', 'plant', 'elec', 'earth', 'ice', 'light', 'shadow'] };
+    EMB: 12 }; // escudos de clan: clan/e0.webp … clan/e11.webp
   const clanDay = now => new Date(now).toISOString().slice(0, 10);
   const clanWk = now => Math.floor((Math.floor(now / 864e5) - 4) / 7); // semanas de lunes a domingo (hora UTC)
   const clanGoal = (m, n) => m.per * Math.max(5, n | 0);
@@ -1799,7 +1799,7 @@ async function ensureWar(env, C, now) {
     used.add(pick.uid); ros.push({ u: pick.uid, n: String(pick.name || 'Jugador').slice(0, 24), t: pick.tro | 0 });
   }
   const r2 = Math.abs(hash32(C.id + day)), oname = NAMES_A[r2 % 10] + ' ' + NAMES_B[(r2 >> 4) % 10];
-  await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, C.id, 0, oname, (r2 >> 8) % 8, JSON.stringify(ros)).run();
+  await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, C.id, 0, oname, (r2 >> 8) % CL.EMB, JSON.stringify(ros)).run();
   return env.DB.prepare('SELECT * FROM cwar WHERE day=? AND cid=?').bind(day, C.id).first();
 }
 // el equipo del rival de guerra: el suyo de verdad si es un jugador; si es inventado, uno parecido al tuyo (siempre el mismo ese día)
@@ -1871,7 +1871,7 @@ async function botClans(env, now) {
     const size = Math.max(4, Math.min(10, med + Math.floor(r() * 3) - 1, bots.length)), st = Math.floor(r() * Math.max(1, bots.length - size)), mem = bots.splice(st, size);
     let name = null; for (let t = 0; t < 30 && !name; t++) { const n = NAMES_A[Math.floor(r() * 10)] + ' ' + NAMES_B[Math.floor(r() * 10)]; if (!(await env.DB.prepare('SELECT 1 FROM clans WHERE name=?').bind(n).first())) name = n; }
     if (!name) name = 'Clan ' + (100 + Math.floor(r() * 900));
-    const ins = await env.DB.prepare('INSERT INTO clans (name, descr, emb, mint, typ, lead, n, ts, bot) VALUES (?,?,?,0,2,?,?,?,1)').bind(name, 'Clan rival', Math.floor(r() * 8), mem[0].uid, mem.length, now).run();
+    const ins = await env.DB.prepare('INSERT INTO clans (name, descr, emb, mint, typ, lead, n, ts, bot) VALUES (?,?,?,0,2,?,?,?,1)').bind(name, 'Clan rival', Math.floor(r() * CL.EMB), mem[0].uid, mem.length, now).run();
     const cid = ins.meta.last_row_id; await env.DB.batch(mem.map((b, i) => env.DB.prepare('INSERT OR IGNORE INTO cmem (uid, cid, role, ts) VALUES (?,?,?,?)').bind(b.uid, cid, i ? 0 : 2, now))); await clanRecount(env, cid);
   }
   await env.DB.prepare("INSERT OR REPLACE INTO cfg (k, v) VALUES ('cw_bots', ?)").bind(day).run();
@@ -1937,7 +1937,7 @@ async function clanApi(env, user, body) {
       return json({ list: r.results || [] });
     }
     if (op === 'top') { // ranking semanal de clanes
-      const wk = CORE.clanWk(now), r = await env.DB.prepare('SELECT id, name, emb, n, wkp FROM clans WHERE wk=? AND wkp>0 ORDER BY wkp DESC LIMIT 30').bind(wk).all();
+      const wk = CORE.clanWk(now), r = await env.DB.prepare('SELECT id, name, emb, n, pow, wkp FROM clans WHERE wk=? AND wkp>0 ORDER BY wkp DESC LIMIT 30').bind(wk).all();
       const r2 = await env.DB.prepare('SELECT id, name, emb, n, pow FROM clans ORDER BY pow DESC LIMIT 30').all();
       return json({ week: r.results || [], pow: r2.results || [], left: (CORE.clanWk(now) + 1) * 7 * 864e5 + 4 * 864e5 - now });
     }
@@ -1948,7 +1948,7 @@ async function clanApi(env, user, body) {
       if (C) return cErr('Ya estás en un clan'); const S = await loadS();
       if ((S.tro | 0) < CL.tro && !owner) return cErr(`Necesitas ${CL.tro} copas para fundar un clan`);
       if (!(S.clanTk > 0) && !owner) return cErr('Para fundar un clan primero compra el permiso con estrellas', 402);
-      const name = nameOk(body.name), descr = CORE.cleanName(body.descr || '', 120), emb = Math.max(0, Math.min(7, body.emb | 0)), mint = Math.max(0, Math.min(5000, body.mint | 0)), typ = Math.max(0, Math.min(2, body.typ | 0));
+      const name = nameOk(body.name), descr = CORE.cleanName(body.descr || '', 120), emb = Math.max(0, Math.min(CL.EMB - 1, body.emb | 0)), mint = Math.max(0, Math.min(5000, body.mint | 0)), typ = Math.max(0, Math.min(2, body.typ | 0));
       if (await env.DB.prepare('SELECT 1 FROM clans WHERE name=?').bind(name).first()) return cErr('Ya hay un clan con ese nombre');
       // gasta el permiso en la partida (con reintentos por si cambia a la vez)
       for (let k = 0; k < 4; k++) { const L = await loadState(env, user, owner, now);
@@ -1999,7 +1999,7 @@ async function clanApi(env, user, body) {
     }
     if (op === 'edit') {
       if (!isBoss) return cErr('Solo el líder puede cambiar el clan');
-      const descr = CORE.cleanName(body.descr || '', 120), emb = Math.max(0, Math.min(7, body.emb | 0)), mint = Math.max(0, Math.min(5000, body.mint | 0)), typ = Math.max(0, Math.min(2, body.typ | 0));
+      const descr = CORE.cleanName(body.descr || '', 120), emb = Math.max(0, Math.min(CL.EMB - 1, body.emb | 0)), mint = Math.max(0, Math.min(5000, body.mint | 0)), typ = Math.max(0, Math.min(2, body.typ | 0));
       let link = String(body.link || '').trim().slice(0, 80); if (link && !/^https:\/\/t\.me\/[A-Za-z0-9_+\/-]+$/.test(link)) return cErr('El enlace tiene que ser de Telegram (https://t.me/...)');
       await env.DB.prepare('UPDATE clans SET descr=?, emb=?, mint=?, typ=?, link=? WHERE id=?').bind(descr, emb, mint, typ, link, C.id).run(); return json({ ok: true });
     }

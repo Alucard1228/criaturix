@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-22-c",
+    "fecha": "2026-12-22",
+    "icono": "🛡️",
+    "titulo": "Escudos de clan nuevos",
+    "puntos": [
+      "12 escudos nuevos para elegir al fundar tu clan o desde sus ajustes.",
+      "El aro del escudo muestra la liga del clan (Bronce, Plata, Oro, Diamante o Leyenda) según las copas de sus miembros: de un vistazo sabes lo fuerte que es cada rival."
+    ],
+    "en": [
+      "12 new clan shields",
+      "The shield ring shows the clan league"
+    ]
+  },
+  {
     "id": "2026-12-22-b",
     "fecha": "2026-12-22",
     "icono": "🛠️",
