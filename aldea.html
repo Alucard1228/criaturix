@@ -217,12 +217,15 @@ function clampCam(){cam.z=Math.min(4,Math.max(W/756,cam.z));cam.x=Math.min(756-W
 let mode='home'; // home | place | attack
 let ghost=null,sel=null,grid=false,BT=null;
 function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,2200);}
-const ic=k=>k==='tro'?`<img src="aldea/ui/copa_aldea.webp" onerror="this.onerror=null;this.src='${ICON.star}'" alt="">`:`<img src="${ICON[k]}" alt="">`;
+// copa propia de la aldea: se comprueba una sola vez si existe (antes, al no existir, la estrella parpadeaba en cada repintado)
+const TROI=new Image();TROI.src='aldea/ui/copa_aldea.webp';
+const ic=k=>`<img src="${k==='tro'?(TROI.naturalWidth?TROI.src:ICON.star):ICON[k]}" alt="">`;
 const costH=c=>'<div class="cost">'+Object.keys(c).map(k=>`<span class="${V.res[k]<c[k]?'no':''}">${ic(k)}${c[k]}</span>`).join('')+'</div>';
 const fmtT=s=>s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m '+(s%60)+'s':s+'s';
 const kNum=n=>n>=10000?(n/1000).toFixed(n>=100000?0:1)+'k':String(Math.floor(n));
-function topUI(){if(mode==='attack'){$('top').innerHTML='';return;}const c=caps();
- $('top').innerHTML=['w','p','o'].map(k=>`<div class="pill">${ic(k)}${kNum(V.res[k])}<small>/${kNum(c[k])}</small></div>`).join('')+`<div class="pill">${ic('tro')}${V.tro}</div><div class="pill">🔨 ${builders()-busyB()}/${builders()}</div><div class="pill">⚔️ ${space()}/${CAMP[Math.max(1,cuartLv())-1]}</div>`;}
+function topUI(){if(mode==='attack'){$('top').innerHTML='';$('top')._h='';return;}const c=caps();
+ const _h=['w','p','o'].map(k=>`<div class="pill">${ic(k)}${kNum(V.res[k])}<small>/${kNum(c[k])}</small></div>`).join('')+`<div class="pill">${ic('tro')}${V.tro}</div><div class="pill">🔨 ${builders()-busyB()}/${builders()}</div><div class="pill">⚔️ ${space()}/${CAMP[Math.max(1,cuartLv())-1]}</div>`;
+ if($('top')._h!==_h){$('top')._h=_h;$('top').innerHTML=_h;}}
 function barUI(){const b=$('bar');
  if(mode==='home'){b.classList.add('coc');b.innerHTML=`<div class="cocL"><button class="rb sm" id="bMore"><span class="ri ri3">⋯</span><b>Más</b></button><button class="rb big atk" id="bAtk"><img src="ui/ico3.webp" alt=""><b>¡Atacar!</b></button></div>
   <div class="cocR"><button class="rb mid" id="bArmy"><img src="aldea/img/cuartel_1.webp" alt=""><b>Tropas</b>${V.q.length?`<i class="rbN">${V.q.length}</i>`:''}</button><button class="rb big bld" id="bBuild"><img src="aldea/img/constructor_0.webp" alt=""><b>Construir</b></button></div>`;}
@@ -513,7 +516,7 @@ class Battle{
   else if(k==='freeze'){const o=c.tg&&!c.tg.dead?ctr(c.tg):{x:c.x,y:c.y};this.B.forEach(b=>{if(!b.dead&&CAT[b.t].def){const q=ctr(b);if(Math.min(Math.hypot(q.x-o.x,q.y-o.y),Math.hypot(q.x-c.x,q.y-c.y))<=8){b.frz=4*m;this.fx.push({k:'ring',x:q.x,y:q.y,t:0});}}});}
   this.teamUI();}
  tickPw(c,DT){if(c.sh>0)c.sh-=DT;if(c.hl>0)c.hl-=DT;const P=c.pw;if(!P)return;P.t-=DT;
-  if(P.k==='heal'){P.tk-=DT;if(P.tk<=0){P.tk=1;this.cr.forEach(o=>{if(o.dead===null&&Math.hypot(o.x-c.x,o.y-c.y)<=4.5){const v=Math.round(o.max*.12*P.m);o.hp=Math.min(o.max,o.hp+v);o.sh=1.3;o.hl=.6;this.fx.push({k:'heal',x:o.x,y:o.y,t:0,v});}});}}
+  if(P.k==='heal'){P.tk-=DT;if(P.tk<=0){P.tk=1;this.cr.forEach(o=>{if(o.dead===null&&Math.hypot(o.x-c.x,o.y-c.y)<=5.5){const v=Math.round(o.max*.12*P.m);o.hp=Math.min(o.max,o.hp+v);o.sh=1.3;o.hl=.6;this.fx.push({k:'heal',x:o.x,y:o.y,t:0,v});}});}}
   if(P.k==='fire'){P.tk-=DT;if(P.tk<=0){P.tk=.5;const tg=c.tg&&!c.tg.dead?ctr(c.tg):{x:c.x,y:c.y};this.B.forEach(b=>{if(!b.dead&&!CAT[b.t].trap&&this.dist(tg,b)<=2.2)this.dmgB(b,c.dmg*1.2*P.m);});this.dh.forEach(e=>{if(e.dead===null&&Math.hypot(e.x-tg.x,e.y-tg.y)<=2.2)this.dmgC(e,c.dmg*1.2*P.m);});this.fx.push({k:'boom',x:tg.x,y:tg.y,t:0});}}
   if(P.t<=0){if(P.k==='rage'){c.dmg=P.d0;c.spd=P.s0;}c.pw=null;}}
  tap(w,quiet){if(this.done)return;const s=this.slots[this.sel];if(!s||!s.left){if(!quiet)toast('Elige otra tropa');return;}const t=toTile(w.x,w.y),i=Math.floor(t.i),j=Math.floor(t.j);
@@ -642,7 +645,7 @@ class Battle{
  bar(x,y,f,col){const s=w2s(x,y),w=26*Math.min(1.4,cam.z/1.2);cx.fillStyle='#141414cc';cx.fillRect(s.x-w/2-1,s.y-1,w+2,5);cx.fillStyle=col;cx.fillRect(s.x-w/2,s.y,w*f,3);}
  drawC(c,p,now){let fy=c.fly?-18-2*Math.sin(now/200+c.ph):0;if(c.jump&&c.dead===null){const o=this.g[Math.floor(c.x)*N+Math.floor(c.y)],ob=o&&this.byId.get(o),on=ob&&!ob.dead&&CAT[ob.t].wall;c.jh=on?Math.min(1,(c.jh||0)+.2):Math.max(0,(c.jh||0)-.12);fy=-20*Math.sin(c.jh*Math.PI/2);}const sh=w2s(p.x,p.y);if(c.dead===null){cx.fillStyle='#0004';cx.beginPath();cx.ellipse(sh.x,sh.y,(c.fly?7:10)*cam.z,(c.fly?2.5:3.5)*cam.z,0,0,7);cx.fill();}
   const P=c.pw;let H2=c.hero?34:c.big?34:c.sp>=4?28:24;if(P&&c.dead===null)H2*=1.35;
-  if(P&&P.k==='heal'&&c.dead===null){const R=4.5;const a=w2s(p.x,p.y),rx=R*TW*.707*cam.z,ry=rx/2;cx.save();cx.globalAlpha=.25+.12*Math.sin(now/180);cx.fillStyle='#5aff8a';cx.beginPath();cx.ellipse(a.x,a.y,rx,ry,0,0,7);cx.fill();cx.globalAlpha=.9;cx.strokeStyle='#b8ffc8';cx.lineWidth=3;cx.setLineDash([10,6]);cx.lineDashOffset=-now/40;cx.stroke();cx.restore();}
+  if(P&&P.k==='heal'&&c.dead===null){const R=5.5;const a=w2s(p.x,p.y),rx=R*TW*.707*cam.z,ry=rx/2;cx.save();cx.globalAlpha=.25+.12*Math.sin(now/180);cx.fillStyle='#5aff8a';cx.beginPath();cx.ellipse(a.x,a.y,rx,ry,0,0,7);cx.fill();cx.globalAlpha=.9;cx.strokeStyle='#b8ffc8';cx.lineWidth=3;cx.setLineDash([10,6]);cx.lineDashOffset=-now/40;cx.stroke();cx.restore();}
   if(c.sh>0&&c.dead===null){cx.save();cx.globalAlpha=.55;cx.strokeStyle='#8fd8ff';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(sh.x,sh.y,13*cam.z,5*cam.z,0,0,7);cx.stroke();cx.restore();}const alpha=c.dead!==null?Math.max(0,1-Math.max(0,c.dead-1.2)/.6):1;const col=c.enemy?'#ff6a5a':c.hero?'#c06bff':'#5adc5a';
   const an=c.an;if(an&&an.m&&an.walk&&an.walk.naturalWidth){const m=an.m;let k='walk',f=0;
    if(c.dead!==null){k='death';f=Math.min(m.death.n-1,Math.floor(c.dead*12));}
