@@ -63,12 +63,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .tm small{position:absolute;bottom:1px;left:0;right:0;font-size:10px;text-align:center}
 .tm .n{position:absolute;top:1px;right:4px;font-weight:700;font-size:13px;color:#ffe066;text-shadow:0 1px 2px #000}
 .hud2{position:absolute;left:8px;right:8px;top:8px;z-index:6;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.cH{display:flex;flex-direction:column;gap:1px;font-family:"Lilita One",sans-serif;color:#fff;-webkit-text-stroke:2.5px #2a1606;paint-order:stroke fill;text-shadow:0 2px 0 #2a1606}
+.cH.r{align-items:flex-end;text-align:right}.cT{font-size:18px}.cS{font-size:12px;color:#ffe9a8;-webkit-text-stroke:2px #2a1606}
+.cL{display:flex;align-items:center;gap:5px;font-size:19px;background:linear-gradient(90deg,#0007,#0000);border-radius:10px;padding:1px 10px 1px 2px;-webkit-text-stroke:0;text-shadow:0 2px 0 #000,0 0 3px #000}.cL img{width:24px!important;height:24px!important}
+.cP{font-size:34px;line-height:1;color:#ffd23f}.cTm{font-size:17px;margin-top:2px}.cH .stars img{width:34px!important;height:34px!important;filter:drop-shadow(0 2px 2px #000)}.cH .stars img.off{filter:grayscale(1) brightness(.45) drop-shadow(0 2px 2px #000)}
 .hbox{background:#1a0d06cc;border:2px solid #7a5530;border-radius:12px;padding:5px 9px;font-weight:600;font-size:14px}
 .hbox img{width:16px;height:16px;vertical-align:-3px}
 .stars{display:flex;gap:2px}.stars img{width:26px!important;height:26px!important}.stars img.off{filter:grayscale(1) brightness(.5)}
-.over{position:absolute;inset:0;z-index:10;background:#0b0d1ad0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
-.over h2{margin:0;font-family:"Luckiest Guy","Lilita One",sans-serif;font-weight:400;font-size:40px;color:var(--gold);letter-spacing:1px}
-.over .stars img{width:64px!important;height:64px!important}
+.over{position:absolute;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,#3a2410e6,#0b0d1af0 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+.over h2{margin:0;font-family:"Luckiest Guy","Lilita One",sans-serif;font-weight:400;font-size:46px;color:#ffd23f;letter-spacing:1px;-webkit-text-stroke:3px #5a2a00;paint-order:stroke fill;text-shadow:0 4px 0 #5a2a00,0 0 18px #ffb21e88;background:linear-gradient(#c8321f,#8a1a0e);padding:6px 34px;border-radius:14px;border:3px solid #ffd23f;box-shadow:0 6px 0 #4a0c04,0 10px 20px #000a}
+.over .stars img{width:72px!important;height:72px!important;filter:drop-shadow(0 4px 4px #000)}.over .stars img:nth-child(2){transform:translateY(-14px) scale(1.15)}.over .stars img.off{filter:grayscale(1) brightness(.4)}
+.over .loot{background:#0006;border:2px solid #7a5530;border-radius:14px;padding:8px 16px}
 .loot{display:flex;gap:14px;font-size:20px;font-weight:600}.loot span{display:flex;align-items:center;gap:4px}.loot img{width:34px;height:34px}
 [hidden]{display:none!important}
 </style>
@@ -408,7 +413,7 @@ function fxDraw(dt){for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t
 // =====================================================================
 // ATAQUE
 // =====================================================================
-const ANIM={0:'drakon',3:'tiburex',6:'espinox',9:'voltcub',11:'rocabu',13:'yetin',1:'ignibug',4:'pulpin',7:'hongui',26:'murcielin',25:'lucerito'},AN={};
+const ANIM={0:'drakon',3:'tiburex',6:'espinox',9:'voltcub',11:'rocabu',13:'yetin',1:'ignibug',4:'pulpin',7:'hongui',26:'murcielin',25:'lucerito',10:'kangu',2:'pyrito',20:'mamutin'},AN={};
 function animOf(l){const n=ANIM[l];if(!n)return null;if(!AN[n]){AN[n]={m:null};fetch(`aldea/sprites/${n}/anim.json`).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{AN[n].m=j;['walk','attack','death','walkb','attackb'].forEach(k=>AN[n][k]=I(`aldea/sprites/${n}/${k}.webp`));}).catch(()=>{AN[n].none=1;});}return AN[n];}
 function rnd(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function genVillage(th,seed){const R=rnd(seed),B=[];let id=1;const g=new Int32Array(N*N);
@@ -454,10 +459,11 @@ class Battle{
  pct(){const d=this.B.filter(b=>b.dead&&!CAT[b.t].wall&&!CAT[b.t].trap).length;return Math.round(100*d/this.total);}
  stars(){const p=this.pct(),th=this.B.find(b=>b.t==='ayto');return(p>=50?1:0)+(th.dead?1:0)+(p>=100?1:0);}
  ui(){$('tag').hidden=true;$('hud2').hidden=false;$('team').hidden=false;this.hud();this.teamUI();
-  $('bar').innerHTML=`<button class="b r" id="aEnd">🏳️ ${this.started?'Terminar':'Volver'}</button><button class="b s" id="aSp">×${this.speed}</button>`;
+  $('bar').classList.remove('coc');$('bar').innerHTML=`<button class="b r" id="aEnd">🏳️ ${this.started?'Terminar':'Volver'}</button><button class="b s" id="aSp">×${this.speed}</button>`;
   $('aEnd').onclick=()=>{if(!this.started){V.res.o+=50*this.th;save();endAttack();return;}this.finish();};$('aSp').onclick=()=>{this.speed=this.speed===1?2:1;$('aSp').textContent='×'+this.speed;};}
  hud(){const lt=Math.max(0,Math.ceil(this.left)),L=this.loot;
-  $('hud2').innerHTML=`<div class="hbox">Aldea rival · Ayto. ${this.th}<br><span style="font-size:12px;opacity:.85">${ic('w')} ${kNum(L.w*.2)} ${ic('p')} ${kNum(L.p*.2)} ${ic('o')} ${kNum(L.o*.2)}</span><br>Destruido: ${this.pct()}%</div><div class="hbox" style="text-align:right"><div class="stars">${[0,1,2].map(k=>`<img src="${ICON.star}" class="${k<this.stars()?'':'off'}" alt="">`).join('')}</div>${this.started?Math.floor(lt/60)+':'+String(lt%60).padStart(2,'0'):'Suelta fuera de la zona roja'}</div>`;}
+  $('hud2').innerHTML=`<div class="cH"><div class="cT">Aldea rival · Ayto. ${this.th}</div><div class="cS">Botín disponible</div>${['o','w','p'].map(k=>`<div class="cL">${ic(k)}<b>${kNum(L[k]*.2)}</b></div>`).join('')}</div>
+   <div class="cH r"><div class="stars">${[0,1,2].map(k=>`<img src="${ICON.star}" class="${k<this.stars()?'':'off'}" alt="">`).join('')}</div><div class="cP">${this.pct()}%</div><div class="cS">${this.started?'Destruido':'Suelta fuera de la zona roja'}</div><div class="cTm">${this.started?'⏱ '+Math.floor(lt/60)+':'+String(lt%60).padStart(2,'0'):''}</div></div>`;}
  teamUI(){$('team').innerHTML=this.slots.map((s,k)=>{const l=s.hero?s.hero.l:TR[s.k].l;return `<button class="tm ${s.hero?'hero':''} ${s.left?'':'used'} ${k===this.sel&&s.left?'on':''}" data-k="${k}"><span class="n">${s.hero?'':'×'+s.left}</span><img src="${crImg(l)}" alt=""><small>${s.hero?s.hero.n:TR[s.k].n}</small></button>`;}).join('');
   $('team').querySelectorAll('.tm').forEach(e=>e.onclick=()=>{const k=+e.dataset.k;if(this.slots[k].left){this.sel=k;this.teamUI();}});}
  tap(w,quiet){if(this.done)return;const s=this.slots[this.sel];if(!s||!s.left){if(!quiet)toast('Elige otra tropa');return;}const t=toTile(w.x,w.y),i=Math.floor(t.i),j=Math.floor(t.j);
