@@ -29,7 +29,7 @@ jobs:
           echo "wrangler=$?" >> /tmp/err.txt
           cd $GITHUB_WORKSPACE && node server/tools/eco.js /tmp/rows.json 2>> /tmp/err.txt || true
           [ -f eco.json ] || echo '{}' > eco.json
-          head -c 300 /tmp/rows.json | grep -o '"error[^,]*' >> /tmp/err.txt
+          grep -o '"text": *"[^"]*"\|"code": *[0-9]*\|"message": *"[^"]*"' /tmp/rows.json | head -8 >> /tmp/err.txt
           tail -n 25 /tmp/err.txt | sed 's/[0-9a-f]\{32,\}/X/g' > errores.txt
       - name: Guardar resultado en la rama eco-stats
         if: always()
