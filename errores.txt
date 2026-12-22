@@ -1,0 +1,4 @@
+wrangler=1
+"text": "A request to the Cloudflare API (/accounts/X/d1/database/a9937ce8-e65b-44b2-b5b7-7ceb9a798456/query) failed."
+"text": "The given account is not valid or is not authorized to access this service [code: 7403]"
+"code": 7403

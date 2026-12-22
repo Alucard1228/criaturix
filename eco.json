@@ -1,0 +1,111 @@
+{
+ "fecha": "2026-12-22T21:32:14.938Z",
+ "jugadores": 0,
+ "tramos": [
+  {
+   "dias": "0-1",
+   "n": 0,
+   "nivelMax": 0,
+   "nivelEquipo": 0,
+   "monedas": 0,
+   "gemas": 0,
+   "esencias": 0,
+   "partidas": 0,
+   "partidasDia": 0,
+   "victoriasPct": 0,
+   "criaturas": 0,
+   "objetos": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "nivelObjetos": 0
+  },
+  {
+   "dias": "2-3",
+   "n": 0,
+   "nivelMax": 0,
+   "nivelEquipo": 0,
+   "monedas": 0,
+   "gemas": 0,
+   "esencias": 0,
+   "partidas": 0,
+   "partidasDia": 0,
+   "victoriasPct": 0,
+   "criaturas": 0,
+   "objetos": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "nivelObjetos": 0
+  },
+  {
+   "dias": "4-7",
+   "n": 0,
+   "nivelMax": 0,
+   "nivelEquipo": 0,
+   "monedas": 0,
+   "gemas": 0,
+   "esencias": 0,
+   "partidas": 0,
+   "partidasDia": 0,
+   "victoriasPct": 0,
+   "criaturas": 0,
+   "objetos": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "nivelObjetos": 0
+  },
+  {
+   "dias": "8-14",
+   "n": 0,
+   "nivelMax": 0,
+   "nivelEquipo": 0,
+   "monedas": 0,
+   "gemas": 0,
+   "esencias": 0,
+   "partidas": 0,
+   "partidasDia": 0,
+   "victoriasPct": 0,
+   "criaturas": 0,
+   "objetos": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "nivelObjetos": 0
+  },
+  {
+   "dias": "15-999",
+   "n": 0,
+   "nivelMax": 0,
+   "nivelEquipo": 0,
+   "monedas": 0,
+   "gemas": 0,
+   "esencias": 0,
+   "partidas": 0,
+   "partidasDia": 0,
+   "victoriasPct": 0,
+   "criaturas": 0,
+   "objetos": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "nivelObjetos": 0
+  }
+ ]
+}
