@@ -102,7 +102,7 @@ const A=n=>I('aldea/img/'+n+'.webp');
 const ICON={w:'aldea/img/iconos_0.webp',p:'aldea/img/iconos_1.webp',o:'ui/r_coin.webp',star:'aldea/img/iconos_2.webp',shield:'aldea/img/iconos_3.webp'};
 let MUR=null;fetch('aldea/muros/muros.json').then(r=>r.json()).then(j=>MUR=j).catch(()=>{});
 const MAT=['madera','piedra','hierro','cristal','lava'];
-const RUINS=new Set(['ayuntamiento','aserradero','cantera','mina_oro','casa_constructores','cuartel','altar_mascotas','altar_fuego','altar_agua','altar_planta','taller']); // edificios que ya tienen su dibujo de ruinas
+const RUINS=new Set(['ayuntamiento','aserradero','cantera','mina_oro','casa_constructores','cuartel','altar_mascotas','altar_fuego','altar_agua','altar_planta','taller','nido']); // edificios que ya tienen su dibujo de ruinas
 const crImg=l=>G.imgOf?G.imgOf(l,0):'';
 // ---------- edificios ----------
 const TEST=20; // en pruebas todo produce 20 veces más rápido
