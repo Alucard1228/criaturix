@@ -67,7 +67,7 @@ var CORE = (function () {
   // runas y esferas no suben de nivel (solo la mascota); Épico y Legendario solo de cofres con estrellas o de los guardianes de la historia;
   // un objeto repetido se cambia solo por monedas (Común, Poco común) o gemas (Raro o mejor)
   const XP_NEED = v => 60 + 15 * v, AWAKE = { 10: 5, 20: 10, 30: 20, 40: 30 }, DUP_PAY = [{ c: 60 }, { c: 120 }, { g: 15 }, { g: 40 }, { g: 100 }];
-  const XP_GAIN = { win: 40, loss: 15, boss: 30, clan: 30 };
+  const XP_GAIN = { win: 40, loss: 20, boss: 30, clan: 30 };
   let LASTDUP = null; // repetidos convertidos en la última acción (se devuelven al juego para avisar)
   // ---------- clanes ----------
   // max: miembros · tro: copas para fundar · atk: ataques de guerra al día · don: regalos de energía al día

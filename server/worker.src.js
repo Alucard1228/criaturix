@@ -590,15 +590,15 @@ export default {
       const [d1, d7, fun] = await Promise.all([rt(1), rt(7), one('SELECT COUNT(*) AS n, SUM(stg>=1) AS s1, SUM(stg>=2) AS s2, SUM(stg>=3) AS s3, SUM(stg>=4) AS s4, SUM(stg>=5) AS s5 FROM players WHERE uid>0 AND born>=?', now - 30 * D)]);
       const bots = await botCount(env);
       // economía: lo que han conseguido los jugadores reales según los días que llevan jugando (para equilibrar niveles y objetos)
-      const eco = { n: 0, b: [[0, 1], [2, 3], [4, 7], [8, 14], [15, 999]].map(([a, z]) => ({ a, z, n: 0, mx: [], tm: [], co: [], ge: [], it: [0, 0, 0, 0, 0], ilv: [] })) };
+      const eco = { n: 0, b: [[0, 1], [2, 3], [4, 7], [8, 14], [15, 999]].map(([a, z]) => ({ a, z, n: 0, mx: [], tm: [], co: [], ge: [], es: [], gd: [], wr: [], it: [0, 0, 0, 0, 0], ilv: [] })) };
       const rows = (await env.DB.prepare('SELECT s.data AS data, p.born AS born FROM saves s JOIN players p ON p.uid=s.uid WHERE p.uid>0 AND p.uid<>? AND p.ts>=? ORDER BY p.ts DESC LIMIT 400').bind(OWNER, now - 14 * D).all()).results || [];
       for (const r of rows) { let O; try { O = JSON.parse(r.data); } catch (e) { continue; } if (!O || !O.cr || !O.cr.length) continue;
         const dd = Math.floor((now - (r.born || O.born || now)) / D), B = eco.b.find(x => dd >= x.a && dd <= x.z); if (!B) continue; eco.n++; B.n++;
         const lv = O.cr.map(c => c.v | 0).sort((a, b) => b - a), tm = (O.team || []).map(i => (O.cr.find(c => c.i === i) || {}).v | 0).filter(Boolean);
-        B.mx.push(lv[0] || 0); B.tm.push(tm.length ? Math.round(tm.reduce((a, b) => a + b, 0) / tm.length) : 0); B.co.push(O.coins | 0); B.ge.push(O.gems | 0);
+        B.mx.push(lv[0] || 0); B.tm.push(tm.length ? Math.round(tm.reduce((a, b) => a + b, 0) / tm.length) : 0); B.co.push(O.coins | 0); B.ge.push(O.gems | 0); B.es.push(O.ess | 0); B.gd.push(Math.round((O.games | 0) / Math.max(1, dd + 1))); B.wr.push(O.games ? Math.round(100 * (O.wins | 0) / O.games) : 0);
         (O.items || []).forEach(it => { if (it.r >= 0 && it.r < 5) B.it[it.r]++; }); const eq = []; O.cr.forEach(c => Object.values(c.eq || {}).forEach(id => { const it = (O.items || []).find(x => x.i === id); if (it) eq.push(it.lv || 1); })); if (eq.length) B.ilv.push(Math.round(eq.reduce((a, b) => a + b, 0) / eq.length)); }
       const med = a => { if (!a.length) return 0; a = a.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
-      eco.b = eco.b.map(B => ({ a: B.a, z: B.z, n: B.n, mx: med(B.mx), tm: med(B.tm), co: med(B.co), ge: med(B.ge), it: B.it, ilv: med(B.ilv) }));
+      eco.b = eco.b.map(B => ({ a: B.a, z: B.z, n: B.n, mx: med(B.mx), tm: med(B.tm), co: med(B.co), ge: med(B.ge), es: med(B.es), gd: med(B.gd), wr: med(B.wr), it: B.it, ilv: med(B.ilv) }));
       return json({ eco, dau, d1n: d1.n | 0, d1b: d1.b | 0, d7n: d7.n | 0, d7b: d7.b | 0, fun: [fun.n | 0, fun.s1 | 0, fun.s2 | 0, fun.s3 | 0, fun.s4 | 0, fun.s5 | 0], bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
         games: games.g | 0, wins: games.w | 0, buy1, buy7, buyAll, refs: ref.n | 0, refsOk: ref.ok | 0, refNew7: refNew7.n | 0, noti: noti.n | 0, series, top });
     }
