@@ -59,10 +59,11 @@ async function ensureWar(env, C, now) {
   let cand = me.bot ? null : await near(0); if (!win(cand)) cand = me.bot ? null : await near(1);
   if (win(cand)) {
     const theirs = await members(env, cand.id);
-    const ros = l => JSON.stringify(l.slice(0, CL.max).map(m => ({ u: m.uid, n: String(m.name || 'Jugador').slice(0, 24), t: m.tro | 0 })));
-    const a = await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, cand.id, me.id, me.name, me.emb, ros(mine)).run();
+    const used = new Set([...mine, ...theirs].map(m => m.uid)), base = l => l.slice(0, CL.max).map(m => ({ u: m.uid, n: String(m.name || 'Jugador').slice(0, 24), t: m.tro | 0 }));
+    const rMine = await padRoster(env, base(mine), warSize(theirs.length), used, mine.map(m => m.tro)), rTheirs = await padRoster(env, base(theirs), warSize(mine.length), used, theirs.map(m => m.tro));
+    const a = await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, cand.id, me.id, me.name, me.emb, JSON.stringify(rMine)).run();
     if (a.meta.changes) {
-      await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, me.id, cand.id, cand.name, cand.emb, ros(theirs)).run();
+      await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, me.id, cand.id, cand.name, cand.emb, JSON.stringify(rTheirs)).run();
       return env.DB.prepare('SELECT * FROM cwar WHERE day=? AND cid=?').bind(day, me.id).first();
     }
   }
@@ -77,6 +78,7 @@ async function ensureWar(env, C, now) {
     if (!pick) pick = { uid: -1e9 - ros.length, name: 'Guerrero', tro: t };
     used.add(pick.uid); ros.push({ u: pick.uid, n: String(pick.name || 'Jugador').slice(0, 24), t: pick.tro | 0 });
   }
+  await padRoster(env, ros, warSize(mine.length), used, mine.map(m => m.tro));
   const r2 = Math.abs(hash32(C.id + day)), oname = NAMES_A[r2 % 10] + ' ' + NAMES_B[(r2 >> 4) % 10];
   await env.DB.prepare('INSERT OR IGNORE INTO cwar (day, cid, opp, oname, oemb, roster) VALUES (?,?,?,?,?,?)').bind(day, C.id, 0, oname, (r2 >> 8) % CL.EMB, JSON.stringify(ros)).run();
   return env.DB.prepare('SELECT * FROM cwar WHERE day=? AND cid=?').bind(day, C.id).first();
@@ -96,7 +98,19 @@ async function warStars(env, day, cid) {
   const per = {}; let tot = 0; for (const x of r.results || []) { per[x.tgt] = x.s; tot += x.s; } return { per, tot };
 }
 // estrellas del clan rival inventado: según lo fuerte que sea el clan y un poco de suerte (siempre igual para ese día)
-function botStars(w) { const ros = JSON.parse(w.roster || '[]'), r = Math.abs(hash32('b' + w.cid + w.day)); return Math.round(ros.length * 3 * (0.35 + (r % 100) / 100 * 0.45)); } // entre el 35 % y el 80 % de las estrellas posibles
+// estrellas del clan bot: entre el 35 % y el 80 % de las que podría sacar el clan de verdad con sus ataques
+function botStars(w, n) { const ros = JSON.parse(w.roster || '[]'), r = Math.abs(hash32('b' + w.cid + w.day)), cap = Math.min(ros.length, CL.atk * Math.max(2, n | 0)); return Math.round(cap * 3 * (0.35 + (r % 100) / 100 * 0.45)); }
+// rivales de una guerra: al menos CL.wmin (o el doble de los miembros), para que los clanes pequeños siempre tengan a quién atacar
+const warSize = m => Math.min(CL.max, Math.max(CL.wmin || 10, m * 2));
+async function padRoster(env, R, T, used, refs) {
+  for (let k = 0; R.length < T && k < 60; k++) {
+    const t = refs.length ? refs[R.length % refs.length] | 0 : (R.length ? R[R.length % R.length].t | 0 : 0); let pk = null;
+    for (const wd of [100, 300, 1000, 1e6]) { const r = await env.DB.prepare('SELECT uid, name, tro FROM players WHERE tro BETWEEN ? AND ? AND (uid<0 OR EXISTS (SELECT 1 FROM saves s WHERE s.uid=players.uid)) ORDER BY RANDOM() LIMIT 12').bind(t - wd, t + wd).all(); pk = (r.results || []).find(x => !used.has(x.uid)); if (pk) break; }
+    if (!pk) pk = { uid: -1e9 - R.length - k * 100, name: 'Guerrero', tro: t };
+    used.add(pk.uid); R.push({ u: pk.uid, n: String(pk.name || 'Jugador').slice(0, 24), t: pk.tro | 0 });
+  }
+  return R;
+} // entre el 35 % y el 80 % de las estrellas posibles
 
 // cierre de las guerras de ayer y del ranking de la semana pasada (lo hace la tarea de cada 5 minutos)
 async function clanTick(env, now) {
@@ -109,7 +123,7 @@ async function clanTick(env, now) {
     const BOTC = new Set(((await env.DB.prepare('SELECT id FROM clans WHERE bot=1').all()).results || []).map(x => x.id));
     for (const w of ws.results || []) {
       if (BOTC.has(w.cid)) { q.push(env.DB.prepare('UPDATE cwar SET res=1 WHERE day=? AND cid=?').bind(w.day, w.cid)); continue; } // lo cierra la fila de su rival
-      const my = (await warStars(env, w.day, w.cid)).tot, op = w.opp && !BOTC.has(w.opp) ? (await warStars(env, w.day, w.opp)).tot : botStars(w);
+      const my = (await warStars(env, w.day, w.cid)).tot, op = w.opp && !BOTC.has(w.opp) ? (await warStars(env, w.day, w.opp)).tot : botStars(w, ((await env.DB.prepare('SELECT n FROM clans WHERE id=?').bind(w.cid).first()) || {}).n);
       if (BOTC.has(w.opp)) q.push(env.DB.prepare('UPDATE clans SET wkp=CASE WHEN wk=? THEN wkp ELSE 0 END+?, wk=? WHERE id=?').bind(CORE.clanWk(now - 864e5), op + (op > my ? 15 : op === my ? 5 : 0), CORE.clanWk(now - 864e5), w.opp));
       const res = my > op ? 2 : my === op ? 1 : 0, P = CL.war[['l', 'd', 'w'][res]];
       q.push(env.DB.prepare('UPDATE cwar SET res=?, ostars=? WHERE day=? AND cid=?').bind(res, op, w.day, w.cid));
@@ -298,11 +312,9 @@ async function clanApi(env, user, body) {
     // op 'me': todo lo de mi clan
     await clanRecount(env, C.id);
     const c = await env.DB.prepare('SELECT * FROM clans WHERE id=?').bind(C.id).first(), mem = await members(env, C.id); let w = await ensureWar(env, C, now);
-    // contra un clan inventado: si se han unido compañeros nuevos hoy, se añaden rivales para ellos
-    if (!w.opp) { const R = JSON.parse(w.roster || '[]'); if (R.length < Math.min(CL.max, mem.length)) { const used = new Set([...R.map(x => x.u), ...mem.map(m => m.uid)]);
-      for (const m of mem.slice(R.length, CL.max)) { const t = m.tro | 0; let pk = null;
-        for (const wd of [100, 300, 1000, 1e6]) { const r = await env.DB.prepare('SELECT uid, name, tro FROM players WHERE tro BETWEEN ? AND ? AND (uid<0 OR EXISTS (SELECT 1 FROM saves s WHERE s.uid=players.uid)) ORDER BY RANDOM() LIMIT 8').bind(t - wd, t + wd).all(); pk = (r.results || []).find(x => !used.has(x.uid)); if (pk) break; }
-        if (!pk) pk = { uid: -1e9 - R.length, name: 'Guerrero', tro: t }; used.add(pk.uid); R.push({ u: pk.uid, n: String(pk.name || 'Jugador').slice(0, 24), t: pk.tro | 0 }); }
+    // si el clan creció hoy o la guerra tiene pocos rivales, se añaden más (mínimo CL.wmin)
+    { const R = JSON.parse(w.roster || '[]'), T = warSize(mem.length); if (R.length < T) { const used = new Set([...R.map(x => x.u), ...mem.map(m => m.uid)]);
+      await padRoster(env, R, T, used, mem.map(m => m.tro));
       await env.DB.prepare('UPDATE cwar SET roster=? WHERE day=? AND cid=?').bind(JSON.stringify(R), w.day, C.id).run(); w = { ...w, roster: JSON.stringify(R) }; } }
     const ros = JSON.parse(w.roster || '[]'), mine = await warStars(env, w.day, C.id), oc = w.opp ? await env.DB.prepare('SELECT bot FROM clans WHERE id=?').bind(w.opp).first() : null, obot = !w.opp || (oc && oc.bot === 1), theirs = obot ? null : await warStars(env, w.day, w.opp);
     const atk = await env.DB.prepare('SELECT uid, n, tgt, stars FROM catk WHERE day=? AND cid=?').bind(w.day, C.id).all();

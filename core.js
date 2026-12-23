@@ -73,7 +73,7 @@ var CORE = (function () {
   // max: miembros · tro: copas para fundar · atk: ataques de guerra al día · don: regalos de energía al día
   // war: premio de la guerra diaria [monedas, gemas] a los que atacaron (gana / empate / pierde) · wk: gemas del ranking semanal por puesto (1º, 2º, 3º, del 4º al 10º)
   // mis: misiones semanales del clan (objetivo = per × miembros, mínimo 5 miembros), premio a todos los del clan
-  const CLAN = { max: 30, tro: 300, atk: 2, don: 5, war: { w: [300, 15], d: [200, 10], l: [100, 5] }, wk: [200, 120, 80, 30],
+  const CLAN = { max: 30, tro: 300, atk: 2, don: 5, wmin: 10, war: { w: [300, 15], d: [200, 10], l: [100, 5] }, wk: [200, 120, 80, 30],
     mis: [{ k: 'win', n: 'Ganad combates', per: 10, c: 200, g: 15 }, { k: 'boss', n: 'Daño al jefe del viernes', per: 3000, c: 200, g: 15 }, { k: 'star', n: 'Estrellas en las guerras', per: 3, c: 250, g: 20 }],
     EMB: 12 }; // escudos de clan: clan/e0.webp … clan/e11.webp
   const clanDay = now => new Date(now).toISOString().slice(0, 10);
