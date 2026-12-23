@@ -1,6 +1,7 @@
 // Diccionario español → inglés. «#» = un número y «@» = el nombre de una criatura (se respetan tal cual).
 (function () {
 var D = {
+'Aldea': 'Village',
 'Únete y vuelve aquí para recoger tu premio': 'Join and come back here to collect your reward',
 'Experiencia y cofres de calidad': 'Experience and quality chests', 'Poción de experiencia': 'Experience potion', 'Gran poción de experiencia': 'Big experience potion', 'Cofre épico': 'Epic chest', 'Cofre legendario': 'Legendary chest', 'Objeto legendario': 'Legendary item',
 'Ahora las criaturas suben de nivel combatiendo': 'Creatures now level up by fighting', '✨ Despertar': '✨ Awaken', '🧪 Usar poción': '🧪 Use potion', '⚔️ Sube combatiendo': '⚔️ Level up by fighting',
