@@ -336,7 +336,7 @@ const ringOf=(b,d)=>{d=d||1;const r=rect(b),S=new Set();for(let i=r.i0-d;i<r.i1+
 function ringWalls(b){const R=ringOf(b),others=V.b.filter(x=>x!==b&&!CAT[x.t].wall&&!CAT[x.t].trap).map(x=>ringOf(x));
  return V.b.filter(w=>CAT[w.t].wall&&R.has(w.i+','+w.j)&&!others.some(o=>o.has(w.i+','+w.j)));}
 let MOVING=new Set();
-const startMove=b=>{ghost={t:b.t,i:b.i,j:b.j,d:b.d||'i',id:b.id};MOVING=new Set(CAT[b.t].wall?[]:ringWalls(b).map(w=>w.id));setMode('place');};
+const startMove=b=>{ghost={t:b.t,i:b.i,j:b.j,d:b.d||'i',id:b.id};MOVING=new Set();setMode('place');};
 function occ(skipId){const g=new Int32Array(N*N);V.b.forEach(b=>{if(b.id===skipId||MOVING.has(b.id))return;cells(b).forEach(([i,j])=>g[i*N+j]=b.id);});return g;}
 function fits(gb,skip){const g=occ(skip);return cells(gb).every(([i,j])=>i>=1&&j>=1&&i<N-1&&j<N-1&&!g[i*N+j]);}
 function placeOk(again){const g=ghost;if(!fits(g,g.id)){toast('No cabe ahí');return;}
@@ -363,7 +363,7 @@ function selectB(b){sel=b;$('panel').hidden=true;const C=CAT[b.t],nl=b.lv+1,mx=b
   (BK[b.t]?B('sArmy','⚔️','Entrenar','g'):'')+
   (CAT[b.t].prod&&stored(b)>=1?B('sCol','🧺','Recoger','g',kNum(Math.floor(stored(b)))+ic(CAT[b.t].prod)):'')+
   B('sMove','✥','Mover','s')+
-  (b.t==='muro'?B('sRow','🧱','Mejorar fila','g'):(!C.wall&&!C.trap?B('sWall','🧱','Rodear','s'):''))+
+  (b.t==='muro'?B('sRow','🧱','Mejorar fila','g'):'')+
   (b.t!=='ayto'?B('sDem','🗑️','Demoler','r'):'')+'</div>';
  e.hidden=false;const on=(id,f)=>{const x=$(id);if(x)x.onclick=ev=>{ev.stopPropagation();f();};};
  on('sInfo',()=>openInfo(b));on('sArmy',()=>{e.hidden=true;openArmy(BK[b.t]?b.t:'cuart');});on('sMove',()=>{e.hidden=true;startMove(b);});
@@ -384,7 +384,7 @@ function openInfo(b){sel=b;$('selB').hidden=true;const C=CAT[b.t],p=$('panel');p
  const upH=b.up?`<p>⏳ Mejorando a nivel ${b.up.to}: ${fmtT(Math.max(0,Math.ceil((b.up.end-Date.now())/1000)))}</p>${ADM?'<div class="row"><button class="b g sm" id="iFast">Terminar ya (solo admin)</button></div>':''}`:
   nl>mx?`<p>${b.lv>=5?'Nivel máximo':'Mejora el Ayuntamiento para subirlo más'}</p>`:`<p>Mejorar a nivel ${nl}${btime(b.t,nl)?' · '+fmtT(btime(b.t,nl)):''}</p>${costH(cost(b.t,nl))}`;
  p.innerHTML=`<h3>${C.n} · nivel ${b.lv} <button id="pX">✕</button></h3><div class="info"><img src="${bImg(b)}" alt=""><div><p>${C.d}</p>${st}</div></div>${upH}
-  <div class="row">${!b.up&&nl<=mx?'<button class="b sm" id="iUp">⬆️ Mejorar</button>':''}<button class="b s sm" id="iMove">✥ Mover</button>${b.t==='muro'?'<button class="b sm" id="iRow">Mejorar todos los de este nivel</button>':''}${BK[b.t]?'<button class="b g sm" id="iArmy">⚔️ Entrenar</button>':''}${!C.wall&&!C.trap?'<button class="b s sm" id="iWall">🧱 Rodear con muros</button>':''}${b.t!=='ayto'?'<button class="b r sm" id="iDem">🗑️ Demoler</button>':''}</div>`;
+  <div class="row">${!b.up&&nl<=mx?'<button class="b sm" id="iUp">⬆️ Mejorar</button>':''}<button class="b s sm" id="iMove">✥ Mover</button>${b.t==='muro'?'<button class="b sm" id="iRow">Mejorar todos los de este nivel</button>':''}${BK[b.t]?'<button class="b g sm" id="iArmy">⚔️ Entrenar</button>':''}${b.t!=='ayto'?'<button class="b r sm" id="iDem">🗑️ Demoler</button>':''}</div>`;
  $('pX').onclick=()=>{p.hidden=true;sel=null;};
  p.querySelectorAll('.mPick').forEach(e=>e.onclick=()=>{V.mh=+e.dataset.l;save();openInfo(b);});
  const e=$('iUp');if(e)e.onclick=()=>{const c=cost(b.t,nl);if(!afford(c)){toast('Te faltan recursos');return;}const tt=btime(b.t,nl);
