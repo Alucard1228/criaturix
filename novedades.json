@@ -6,6 +6,8 @@
     "titulo": "¡Nuevo modo Aldea!",
     "puntos": [
       "Construye tu propia aldea: ayuntamiento, recursos, muros, defensas y cuarteles. Está en el botón Aldea del menú de abajo.",
+      "Al tocar un edificio salen botones redondos (Info, Mejorar, Mover, Entrenar, Recoger, Rodear con muros, Demoler) y las defensas muestran su alcance para que sepas dónde colocarlas.",
+      "Ritmo normal de juego: los recursos se producen a velocidad real y mejorar edificios lleva su tiempo (de 30 segundos a 6 horas según el nivel).",
       "Entrena tropas de criaturas y ataca aldeas rivales para ganar recursos, estrellas y trofeos de aldea.",
       "Tus tropas cambian a su forma evolucionada cuando subes su edificio a nivel 4, y puedes guardar tus ejércitos para repetirlos con un toque.",
       "Héroes con poderes especiales: Drakón, Tiburex, Espinox y, en el Altar mítico, tus criaturas míticas y legendarias.",
