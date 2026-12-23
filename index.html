@@ -923,7 +923,8 @@ function renderClan(){const v=$('vClan');
   if(clTab==='war'){const myS=W.my,opS=W.op;
     h+=`<div class="card"><h3>⚔️ Guerra de hoy</h3><div class="clVs"><div>${clEmbS(c.emb,c.pow,c.n)}<small>${esc(c.name)}</small><b>${myS}⭐</b></div><div style="font-size:22px">VS</div><div>${clEmbS(W.oemb,W.ros.reduce((m,x)=>m+x.t,0),W.ros.length)}<small>${esc(W.oname)}</small><b>${opS==null?'?':opS}⭐</b></div></div>
      <div class="note">Termina en ${fmt(W.ends)} · Te quedan <b>${d.me.atk}</b> de ${CORE.CLAN.atk} ataques · Cada rival da hasta 3⭐ (cuenta el mejor ataque)</div>
-     ${W.ros.map(x=>`<div class="clRow"><div class="nm"><b>${esc(x.n)}</b><small>🏆 ${x.t}</small></div>${clStars(x.st)}<button class="btn" data-atk="${x.u}" ${d.me.atk>0&&x.st<3?'':'disabled'}>Atacar</button></div>`).join('')}
+     ${W.ros.length?'':`<div class="note">Hoy no se ha encontrado rival para tu clan. Vuelve a mirar en un rato.</div>`}${d.me.atk>0&&W.ros.length&&W.ros.every(x=>x.st>=3)?`<div class="note">Todos los rivales ya tienen 3⭐. Puedes atacar igual: no sumas estrellas, pero ganas monedas y experiencia.</div>`:''}
+     ${W.ros.map(x=>`<div class="clRow"><div class="nm"><b>${esc(x.n)}</b><small>🏆 ${x.t}</small></div>${clStars(x.st)}<button class="btn" data-atk="${x.u}" ${d.me.atk>0?'':'disabled'}>Atacar</button></div>`).join('')}
      <div class="note">Gana el clan con más estrellas. Los que atacan se llevan: victoria ${CORE.CLAN.war.w[0]} monedas y ${CORE.CLAN.war.w[1]} gemas · empate ${CORE.CLAN.war.d[0]} y ${CORE.CLAN.war.d[1]} · derrota ${CORE.CLAN.war.l[0]} y ${CORE.CLAN.war.l[1]}.</div></div>`;
     if(d.prev)h+=`<div class="card"><h3>📜 Guerra anterior</h3><div class="note" style="font-size:14px">${['😞 Perdisteis','🤝 Empatasteis','🏆 Ganasteis'][d.prev.res]} contra ${esc(d.prev.oname)}: ${d.prev.my}⭐ a ${d.prev.op}⭐</div></div>`;}
   if(clTab==='mem'){

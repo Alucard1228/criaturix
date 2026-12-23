@@ -1,5 +1,20 @@
 [
   {
+    "id": "2026-12-23-a",
+    "fecha": "2026-12-23",
+    "icono": "⚔️",
+    "titulo": "Arreglo en las guerras de clanes",
+    "puntos": [
+      "Si te quedan ataques de guerra, ahora puedes usarlos aunque todos los rivales ya tengan 3⭐: no sumas estrellas, pero ganas monedas y experiencia.",
+      "Si un día no se encuentra rival para tu clan, la pestaña de Guerra ahora te lo dice.",
+      "Las misiones de estrellas del clan solo cuentan las estrellas nuevas que consigue el clan."
+    ],
+    "en": [
+      "Clan wars fix",
+      "You can now use your war attacks even if every rival already has 3 stars"
+    ]
+  },
+  {
     "id": "2026-12-22-c",
     "fecha": "2026-12-22",
     "icono": "🛡️",

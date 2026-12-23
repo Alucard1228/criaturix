@@ -191,7 +191,11 @@ async function clanPost(env, user, S, acts, res, now) {
   const getC = async () => C || (C = await (clanInit(env).then(() => myClan(env, uid))));
   for (let i = 0; i < res.length; i++) { const r = res[i], a = acts[i]; if (!r || !r.ok || !r.r) continue; const x = r.r;
     if (a && a.a === 'fightStart' && x.clan) await env.DB.prepare('INSERT OR IGNORE INTO catk (day, uid, n, cid, tgt, stars, ts) VALUES (?,?,?,?,?,0,?)').bind(x.clan.w, uid, x.clan.n, x.clan.c, x.clan.t, now).run();
-    if (x.clan && x.clan.st != null) { await env.DB.prepare('UPDATE catk SET stars=MAX(stars,?) WHERE day=? AND uid=? AND n=?').bind(x.clan.st, x.clan.w, uid, x.clan.n).run(); if (x.clan.st) await misAdd(env, x.clan.c, 'star', x.clan.st, now); }
+    if (x.clan && x.clan.st != null) { // la misión de estrellas solo cuenta las estrellas nuevas para el clan (mejora sobre el mejor ataque a ese rival)
+      const rw = await env.DB.prepare('SELECT tgt FROM catk WHERE day=? AND uid=? AND n=?').bind(x.clan.w, uid, x.clan.n).first();
+      const prev = rw ? await env.DB.prepare('SELECT MAX(stars) AS s FROM catk WHERE day=? AND cid=? AND tgt=?').bind(x.clan.w, x.clan.c, rw.tgt).first() : null;
+      await env.DB.prepare('UPDATE catk SET stars=MAX(stars,?) WHERE day=? AND uid=? AND n=?').bind(x.clan.st, x.clan.w, uid, x.clan.n).run();
+      const gain = Math.max(0, x.clan.st - ((prev && prev.s) | 0)); if (gain) await misAdd(env, x.clan.c, 'star', gain, now); }
     if (a && a.a === 'fightEnd' && x.win && !x.clan && !x.boss) { const c = await getC(); if (c) await misAdd(env, c.id, 'win', 1, now); }
     if (x.boss && x.boss.dmg > 0) { const c = await getC(); if (c) await misAdd(env, c.id, 'boss', x.boss.dmg, now); }
     if (x.don) { const d = await env.DB.prepare('UPDATE cdon SET got=got+1 WHERE id=? AND got<need').bind(x.don).run();
