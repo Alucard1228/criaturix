@@ -1571,6 +1571,22 @@ export default {
 
     if (path === '/api/clan') return clanApi(env, user, body);
 
+    // aldea: copia de seguridad en la nube (la aldea se juega en el móvil; aquí se guarda para no perderla al cambiar de dispositivo)
+    if (path === '/api/aldea') {
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS aldea (uid INTEGER PRIMARY KEY, data TEXT, ts INTEGER, tro INTEGER DEFAULT 0)').run();
+      if (body.op === 'put') {
+        const d = typeof body.d === 'string' ? body.d : ''; if (!d || d.length > 300000) return json({ error: 'Aldea demasiado grande' }, 400);
+        let O = null; try { O = JSON.parse(d); } catch (e) {} if (!O || !Array.isArray(O.b)) return json({ error: 'Aldea no válida' }, 400);
+        const ts = Math.min(Date.now(), Math.trunc(+O.ts || 0)) || Date.now();
+        const old = await env.DB.prepare('SELECT ts FROM aldea WHERE uid=?').bind(user.id).first();
+        if (old && old.ts > ts) return json({ ok: 1, stale: 1 });
+        await env.DB.prepare('INSERT INTO aldea (uid, data, ts, tro) VALUES (?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data, ts=excluded.ts, tro=excluded.tro').bind(user.id, d, ts, Math.max(0, Math.trunc(+O.tro || 0))).run();
+        return json({ ok: 1 });
+      }
+      const row = await env.DB.prepare('SELECT data, ts FROM aldea WHERE uid=?').bind(user.id).first();
+      return json({ d: row ? row.data : null, ts: row ? row.ts : 0 });
+    }
+
     // clasificación del torneo de este fin de semana
     if (path === '/api/tour') {
       const id = String(body.id || '').slice(0, 20);

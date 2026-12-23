@@ -447,7 +447,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <div class="view page" id="vEv"></div>
     <div class="view page" id="vAch"></div>
   </div>
-  <nav id="nav" style="--n:7">
+  <nav id="nav" style="--n:8">
     <button class="on" data-v="vHome"><b><img src="ui/ico1.webp" alt=""></b>Inicio</button>
     <button data-v="vSant"><b><img src="ui/ico2.webp" alt=""></b>Equipo</button>
     <button data-v="vComb"><b><img src="ui/ico3.webp" alt=""></b>Combate</button>
@@ -455,7 +455,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
     <button data-v="vShop"><b><img src="ui/ico5.webp" alt=""></b>Tienda<span class="dot" id="shopDot" hidden></span></button>
     <button data-v="vRank"><b><img src="ui/ico6.webp" alt=""></b>Ranking</button>
     <button data-v="vClan"><b><img src="ui/ico9.webp" alt=""></b>Clan</button>
-    <button data-v="vAldea" id="aldBtn" hidden><b><img src="aldea/img/ayuntamiento_0.webp" alt=""></b>Aldea</button>
+    <button data-v="vAldea" id="aldBtn"><b><img src="aldea/img/ayuntamiento_0.webp" alt=""></b>Aldea</button>
     <button data-v="vAdm" id="admBtn" hidden><b><img src="ui/ico8.webp" alt=""></b>Admin</button>
   </nav>
   <div class="ov" id="ovStart" hidden></div>
@@ -556,7 +556,7 @@ function claimGems(tries=1){if(!online)return;const g0=S.gems;sync().then(()=>{i
 let S=null;
 const G=window.G={LINES,EL,COL,BASE,ROLE,STAGE,RAR,RCOL,ITEM,IBON,PBON,LMIN,LMAX,imgOf,imgC,itemImg,inTG,itemName:null,
  get S(){return S},
- act,flushNow,
+ act,flushNow,srv:(p,b)=>online?srv(p,b):Promise.reject(new Error('sin conexión')),get uid(){return (tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id)||0;},
  save(){hud();},
  cr(id){return CORE.cr(S,id)},
  item(id){return CORE.item(S,id)},
@@ -1293,7 +1293,7 @@ const PIN='1228';let taps=0,tapT=0;
 $('rTro').parentElement.addEventListener('click',()=>{const n=Date.now();taps=n-tapT<600?taps+1:1;tapT=n;if(taps>=7&&canAdm){taps=0;if(S.adm){show('vAdm');return;}const o=$('ovPin');o.hidden=false;gt($('pinT'),'Modo administrador');$('pinI').value='';$('pinI').focus();}});
 $('pinX').onclick=()=>{$('ovPin').hidden=true;};
 $('pinOk').onclick=()=>{if(canAdm&&$('pinI').value===PIN){G.act('adm',['on']).then(()=>{$('ovPin').hidden=true;admUI();show('vAdm');toast('Modo administrador activado');}).catch(e=>toast(e.message));}else toast('PIN incorrecto');};
-function admUI(){$('admBtn').hidden=!S.adm;$('aldBtn').hidden=!S.adm;$('nav').style.setProperty('--n',S.adm?9:7);}
+function admUI(){$('admBtn').hidden=!S.adm;$('aldBtn').hidden=false;$('nav').style.setProperty('--n',S.adm?9:8);}
 let admSel=null;
 function renderAdm(){const v=$('vAdm');if(!S.adm||!canAdm){v.innerHTML='';return;}if(prz.open){renderPrizes();return;}if(sts.open){renderStats();return;}if(!G.cr(admSel))admSel=(S.cr[0]||{}).i;const c=G.cr(admSel);
   v.innerHTML=`<h2 class="gt" id="admT"></h2>

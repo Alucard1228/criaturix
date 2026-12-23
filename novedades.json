@@ -1,5 +1,23 @@
 [
   {
+    "id": "2026-12-23-b",
+    "fecha": "2026-12-23",
+    "icono": "🏰",
+    "titulo": "¡Nuevo modo Aldea!",
+    "puntos": [
+      "Construye tu propia aldea: ayuntamiento, recursos, muros, defensas y cuarteles. Está en el botón Aldea del menú de abajo.",
+      "Entrena tropas de criaturas y ataca aldeas rivales para ganar recursos, estrellas y trofeos de aldea.",
+      "Tus tropas cambian a su forma evolucionada cuando subes su edificio a nivel 4, y puedes guardar tus ejércitos para repetirlos con un toque.",
+      "Héroes con poderes especiales: Drakón, Tiburex, Espinox y, en el Altar mítico, tus criaturas míticas y legendarias.",
+      "Tu aldea se guarda también en la nube, así que no la pierdes si cambias de móvil.",
+      "Es una versión de prueba: cuéntanos qué te parece y qué cambiarías."
+    ],
+    "en": [
+      "New Village mode!",
+      "Build your own village, train creature troops and raid rival villages"
+    ]
+  },
+  {
     "id": "2026-12-23-a",
     "fecha": "2026-12-23",
     "icono": "⚔️",

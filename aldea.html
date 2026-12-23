@@ -184,13 +184,23 @@ const lvF=lv=>lv<=2?0:lv<=4?1:2;
 const rect=b=>CAT[b.t].wall?(b.d==='j'?{i0:b.i,j0:b.j,i1:b.i+1,j1:b.j+WL}:{i0:b.i,j0:b.j,i1:b.i+WL,j1:b.j+1}):{i0:b.i,j0:b.j,i1:b.i+CAT[b.t].s,j1:b.j+CAT[b.t].s};
 const cells=b=>{const r=rect(b),L=[];for(let i=r.i0;i<r.i1;i++)for(let j=r.j0;j<r.j1;j++)L.push([i,j]);return L;};
 const ctr=b=>{const r=rect(b);return{x:(r.i0+r.i1)/2,y:(r.j0+r.j1)/2};};
-// ---------- guardado (solo en este dispositivo mientras está en pruebas) ----------
-const KEY='aldea_test_v2';
+// ---------- guardado: en el móvil y con copia en la nube ----------
+const UID=(G&&G.uid)||0,KEY='aldea_v3_'+UID;
+// tu aldea de pruebas pasa a ser tu aldea de verdad
+try{if(!localStorage.getItem(KEY)&&localStorage.getItem('aldea_test_v2')&&G.S&&G.S.adm)localStorage.setItem(KEY,localStorage.getItem('aldea_test_v2'));}catch(e){}
 let V=null;
 function fresh(){const t=Date.now();return{v:2,res:{w:1500,p:1500,o:1500},tro:0,nid:6,army:{},q:[],b:[
  {id:1,t:'ayto',i:28,j:28,lv:1},{id:2,t:'casa',i:24,j:29,lv:1},{id:3,t:'aser',i:23,j:23,lv:1,last:t},{id:4,t:'cant',i:33,j:23,lv:1,last:t},{id:5,t:'cuart',i:33,j:33,lv:1}]};}
 function load(){try{V=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!V||V.v!==2)V=fresh();V.army=V.army||{};V.q=V.q||[];V.b.forEach(b=>{if(b.t==='heroe')b.t='altD';});V.q.forEach(x=>{if(!x.bk)x.bk=(TR[x.t]&&TR[x.t].bk)||'cuart';});if(!V.tidy){V.tidy=1;setTimeout(()=>{try{tidyWalls()}catch(e){}},500);}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(V));}catch(e){}}
+let cDirty=false,cBusy=false;
+function save(){V.ts=Date.now();cDirty=true;try{localStorage.setItem(KEY,JSON.stringify(V));}catch(e){}}
+function cloudPush(){if(!cDirty||cBusy||!G.srv||!UID)return;cBusy=true;cDirty=false;G.srv('/api/aldea',{op:'put',d:JSON.stringify(V)}).catch(()=>{cDirty=true;}).finally(()=>{cBusy=false;});}
+setInterval(cloudPush,15000);document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudPush();});
+// al abrir: si la copia de la nube es más nueva (otro móvil), se usa esa
+function cloudPull(){if(!G.srv||!UID)return;G.srv('/api/aldea',{op:'get'}).then(j=>{if(!j||!j.d){cDirty=true;cloudPush();return;}
+  if((j.ts||0)>(V.ts||0)+2000&&(typeof mode==='undefined'||mode!=='attack')){try{localStorage.setItem(KEY,j.d);}catch(e){}load();V.ts=j.ts;try{setMode('home');}catch(e){}}
+  else if((V.ts||0)>(j.ts||0)){cDirty=true;cloudPush();}}).catch(()=>{});}
+setTimeout(cloudPull,1200);
 load();
 const thLv=()=>V.b.find(b=>b.t==='ayto').lv||1;
 const count=t=>V.b.filter(b=>b.t===t).length;
