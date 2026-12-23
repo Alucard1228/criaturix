@@ -157,6 +157,7 @@ async function onUpdate(u, env) {
   if (t.split(' ')[0] === '/start' && /^ref_/.test(t.split(' ')[1] || '')) { await addRef(env, m.from.id, t.split(' ')[1].slice(4), Date.now());
     await hello(es ? '\n\n🤝 <b>¡Un amigo te ha invitado!</b> Juega 3 días y los dos ganaréis 100 gemas.' : '\n\n🤝 <b>A friend invited you!</b> Play 3 days and you will both get 100 gems.'); return; }
   if (t.split(' ')[0] === '/start') {
+    await addSrc(env, m.from.id, t.split(' ')[1], Date.now());
     await hello();
   } else if (m.from.id === OWNER && /^\/(aviso|arreglado)(\s|$)/.test(t)) {
     // /aviso <texto>: los jugadores ven un aviso de problema en el juego · /arreglado <texto>: aviso verde 48 h · /aviso off: quitarlo
@@ -212,11 +213,19 @@ async function onUpdate(u, env) {
 // ---------- partida oficial ----------
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const plain = r => { try { return JSON.parse(JSON.stringify(r ?? null)); } catch (e) { return null; } };
+// de dónde llega cada jugador nuevo (enlaces con ?start=algo, p. ej. ?start=adsgram para el anuncio de AdsGram)
+async function addSrc(env, uid, p, now) {
+  p = String(p || '').toLowerCase(); if (!/^[a-z0-9_]{2,24}$/.test(p) || /^ref_/.test(p)) return;
+  try { await env.DB.prepare('CREATE TABLE IF NOT EXISTS srcs (uid INTEGER PRIMARY KEY, src TEXT, ts INTEGER)').run();
+    const known = await env.DB.prepare('SELECT 1 FROM saves WHERE uid=?').bind(uid).first(); if (known) return;
+    await env.DB.prepare('INSERT OR IGNORE INTO srcs (uid, src, ts) VALUES (?,?,?)').bind(uid, p, now).run(); } catch (e) {}
+}
 async function loadState(env, user, owner, now) {
   const row = await env.DB.prepare('SELECT s.data AS data, COALESCE(v.v,0) AS v FROM saves s LEFT JOIN ver v ON v.uid=s.uid WHERE s.uid=?').bind(user.id).first();
   let S = null; if (row && row.data) { try { S = JSON.parse(row.data); } catch (e) {} }
   const isNew = !S || S.v !== 1; if (isNew) S = CORE.fresh(now);
   if (isNew && /^ref_/.test(user.start_param || '')) await addRef(env, user.id, user.start_param.slice(4), now);
+  else if (isNew && user.start_param) await addSrc(env, user.id, user.start_param, now);
   if (!S.name) S.name = String(user.first_name || 'Jugador').slice(0, 24);
   if (!S.salt) S.salt = Math.floor(rnd() * 1e9).toString(36);
   if (!S.born) S.born = now;
@@ -593,6 +602,8 @@ export default {
         one('SELECT COUNT(*) AS n FROM refs r JOIN players p ON p.uid=r.invitee WHERE p.born>=?', now - 7 * D),
         one('SELECT COUNT(*) AS n FROM players WHERE uid>0 AND noti=1'),
       ]);
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS srcs (uid INTEGER PRIMARY KEY, src TEXT, ts INTEGER)').run();
+      const srcs = ((await env.DB.prepare('SELECT r.src AS s, COUNT(*) AS n, SUM(CASE WHEN EXISTS (SELECT 1 FROM saves v WHERE v.uid=r.uid) THEN 1 ELSE 0 END) AS p, SUM(CASE WHEN pl.ts>=pl.born+? THEN 1 ELSE 0 END) AS b FROM srcs r LEFT JOIN players pl ON pl.uid=r.uid WHERE r.ts>=? GROUP BY r.src ORDER BY n DESC LIMIT 8').bind(D, now - 7 * D).all()).results || []).map(x => ({ s: x.s, n: x.n | 0, p: x.p | 0, b: x.b | 0 }));
       const days = (await env.DB.prepare('SELECT CAST((born-?)/? AS INTEGER) AS d, COUNT(*) AS n FROM players WHERE uid>0 AND born>=? GROUP BY d').bind(d0 - 13 * D, D, d0 - 13 * D).all()).results || [];
       const top = (await env.DB.prepare('SELECT name, tro, sg FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 5').all()).results || [];
       const series = Array.from({ length: 14 }, (_, i) => ({ d: CORE.day(d0 - (13 - i) * D), nw: (days.find(x => x.d === i) || {}).n || 0 }));
@@ -615,7 +626,7 @@ export default {
         (O.items || []).forEach(it => { if (it.r >= 0 && it.r < 5) B.it[it.r]++; }); const eq = []; O.cr.forEach(c => Object.values(c.eq || {}).forEach(id => { const it = (O.items || []).find(x => x.i === id); if (it) eq.push(it.lv || 1); })); if (eq.length) B.ilv.push(Math.round(eq.reduce((a, b) => a + b, 0) / eq.length)); }
       const med = a => { if (!a.length) return 0; a = a.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
       eco.b = eco.b.map(B => ({ a: B.a, z: B.z, n: B.n, mx: med(B.mx), tm: med(B.tm), co: med(B.co), ge: med(B.ge), es: med(B.es), gd: med(B.gd), wr: med(B.wr), it: B.it, ilv: med(B.ilv) }));
-      return json({ eco, dau, d1n: d1.n | 0, d1b: d1.b | 0, d7n: d7.n | 0, d7b: d7.b | 0, fun: [fun.n | 0, fun.s1 | 0, fun.s2 | 0, fun.s3 | 0, fun.s4 | 0, fun.s5 | 0], bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
+      return json({ srcs, eco, dau, d1n: d1.n | 0, d1b: d1.b | 0, d7n: d7.n | 0, d7b: d7.b | 0, fun: [fun.n | 0, fun.s1 | 0, fun.s2 | 0, fun.s3 | 0, fun.s4 | 0, fun.s5 | 0], bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
         games: games.g | 0, wins: games.w | 0, buy1, buy7, buyAll, refs: ref.n | 0, refsOk: ref.ok | 0, refNew7: refNew7.n | 0, noti: noti.n | 0, series, top });
     }
     // prueba de avisos: te manda un aviso a ti y dice cuántos quedan en cola (solo el dueño)
