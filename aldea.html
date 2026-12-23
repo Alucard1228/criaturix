@@ -19,15 +19,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .tag{position:absolute;right:8px;top:76px;z-index:5;font-size:11px;background:#c0392bcc;border-radius:8px;padding:2px 7px;pointer-events:none}
 .bar.coc{background:none;justify-content:space-between;align-items:flex-end;pointer-events:none;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
 .cocL,.cocR{display:flex;align-items:flex-end;gap:8px;pointer-events:auto}
-.selB{position:absolute;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
-.selB .sbT{font-family:"Lilita One",sans-serif;font-size:17px;color:#fff;-webkit-text-stroke:2.5px #2a1606;paint-order:stroke fill;text-shadow:0 2px 0 #2a1606}
-.selB .sbR{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px;pointer-events:auto}
-.sbB{width:62px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;color:#fff;font:12px "Lilita One",sans-serif;-webkit-text-stroke:2px #2a1606;paint-order:stroke fill}
-.sbB .ci{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:24px;-webkit-text-stroke:0;background:radial-gradient(circle at 50% 35%,#fff3c4,#ffc93a 55%,#e08a10);border:3px solid #6b3a06;box-shadow:0 4px 0 #6b3a06,0 6px 10px #0008}
+.selB{position:absolute;left:0;top:0;z-index:7;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;transform:translate(-50%,-100%);will-change:left,top}
+.selB .sbT{font-family:"Lilita One",sans-serif;font-size:13px;white-space:nowrap;color:#fff;-webkit-text-stroke:2.5px #2a1606;paint-order:stroke fill;text-shadow:0 2px 0 #2a1606}
+.selB .sbR{display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;pointer-events:auto}
+.sbB{width:44px;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;padding:0;color:#fff;font:10px "Lilita One",sans-serif;-webkit-text-stroke:2px #2a1606;paint-order:stroke fill}
+.sbB .ci{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;overflow:hidden;-webkit-text-stroke:0;background:radial-gradient(circle at 50% 35%,#fff3c4,#ffc93a 55%,#e08a10);border:3px solid #6b3a06;box-shadow:0 4px 0 #6b3a06,0 6px 10px #0008}
 .sbB.g .ci{background:radial-gradient(circle at 50% 35%,#d9ffc4,#6fd84a 55%,#2f8a14);border-color:#1f5208;box-shadow:0 4px 0 #1f5208,0 6px 10px #0008}
 .sbB.r .ci{background:radial-gradient(circle at 50% 35%,#ffd0c4,#ff6a4a 55%,#b42a10);border-color:#5a1206;box-shadow:0 4px 0 #5a1206,0 6px 10px #0008}
 .sbB.s .ci{background:radial-gradient(circle at 50% 35%,#e4ecff,#8fb0ff 55%,#3a5ad0);border-color:#16286a;box-shadow:0 4px 0 #16286a,0 6px 10px #0008}
-.sbB[disabled]{filter:grayscale(1) brightness(.7)}.sbB small{font-size:10.5px;-webkit-text-stroke:1.6px #2a1606;white-space:nowrap}
+.sbB .ci img{width:100%;height:100%;object-fit:contain}.sbB small img{width:11px;height:11px;vertical-align:-1px;margin-left:1px}
+.sbB[disabled]{filter:grayscale(1) brightness(.7)}.sbB small{font-size:9px;-webkit-text-stroke:1.6px #2a1606;white-space:nowrap}
 .rb{position:relative;display:grid;place-items:center;border-radius:50%;padding:0;background:radial-gradient(circle at 50% 35%,#fff3c4,#ffc93a 55%,#e08a10);border:3px solid #6b3a06;box-shadow:0 5px 0 #6b3a06,0 8px 14px #0008,inset 0 -4px 0 #0002}
 .rb img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 2px 2px #0008)}
 .rb b{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-family:"Lilita One",sans-serif;color:#fff;font-size:15px;white-space:nowrap;-webkit-text-stroke:3px #3b1d00;paint-order:stroke fill;text-shadow:0 2px 0 #3b1d00}
@@ -236,7 +237,7 @@ const s2w=(x,y)=>({x:(x-W/2)/cam.z+cam.x,y:(y-H/2)/cam.z+cam.y});
 function clampCam(){cam.z=Math.min(4,Math.max(W/756,cam.z));cam.x=Math.min(756-W/2/cam.z,Math.max(W/2/cam.z,cam.x));cam.y=Math.min(1344-H/2/cam.z,Math.max(H/2/cam.z,cam.y));}
 // ---------- interfaz ----------
 let mode='home'; // home | place | attack
-let ghost=null,sel=null,grid=false,BT=null;
+let ghost=null,sel=null,grid=false,BT=null,selXY=null;
 function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,2200);}
 // copa propia de la aldea: se comprueba una sola vez si existe (antes, al no existir, la estrella parpadeaba en cada repintado)
 const TROI=new Image();TROI.onload=()=>{try{$('top')._h='';topUI();}catch(e){}};TROI.src='aldea/ui/copa_aldea.webp';
@@ -348,15 +349,17 @@ function placeOk(again){const g=ghost;if(!fits(g,g.id)){toast('No cabe ahí');re
  ghost=null;setMode('home');}
 // ---------- información de un edificio ----------
 function bImg(b){const C=CAT[b.t],lv=Math.max(1,b.lv);return b.t==='muro'?`aldea/muros/${MAT[lv-1]}_sube_izq.webp`:b.t==='canon'?`aldea/img/canon_frente_${lvF(lv)}.webp`:`aldea/img/${C.img}_${lvF(lv)}.webp`;}
+const SBI={};['info','up','move','army','col','wall','dem','fast'].forEach(k=>{const im=new Image();im.onload=()=>{SBI[k]=im.src;};im.src='aldea/ui/b_'+k+'.webp';});
 function selectB(b){sel=b;$('panel').hidden=true;const C=CAT[b.t],nl=b.lv+1,mx=b.t==='ayto'?5:thLv(),e=$('selB');
- const c=!b.up&&nl<=mx?cost(b.t,nl):null,cs=c?Object.entries(c).filter(x=>x[1]).map(([k,v])=>kNum(v)+' '+({w:'madera',p:'piedra',o:'oro'}[k])).join(' · '):'';
- const B=(id,ic,t,cl,sm,dis)=>`<button class="sbB ${cl||''}" id="${id}" ${dis?'disabled':''}><span class="ci">${ic}</span>${t}${sm?`<small>${sm}</small>`:''}</button>`;
+ const c=!b.up&&nl<=mx?cost(b.t,nl):null,cs=c?Object.entries(c).filter(x=>x[1]).map(([k,v])=>kNum(v)+ic(k)).join(' '):'';
+ const IK={sInfo:'info',sUp:'up',sFast:'fast',sArmy:'army',sCol:'col',sMove:'move',sRow:'wall',sWall:'wall',sDem:'dem'};
+ const B=(id,ic,t,cl,sm,dis)=>`<button class="sbB ${cl||''}" id="${id}" ${dis?'disabled':''}><span class="ci">${SBI[IK[id]]?`<img src="${SBI[IK[id]]}" alt="">`:ic}</span>${t}${sm?`<small>${sm}</small>`:''}</button>`;
  e.innerHTML=`<div class="sbT">${C.n} · nivel ${b.lv}${b.up?' · ⏳ '+fmtT(Math.max(0,Math.ceil((b.up.end-Date.now())/1000))):''}</div><div class="sbR">`+
   B('sInfo','ℹ️','Info','s')+
   (c?B('sUp','⬆️','Mejorar','g',cs,!afford(c)):'')+
   (b.up&&ADM?B('sFast','⏩','Terminar','g','admin'):'')+
   (BK[b.t]?B('sArmy','⚔️','Entrenar','g'):'')+
-  (CAT[b.t].prod&&stored(b)>=1?B('sCol','🧺','Recoger','g',kNum(Math.floor(stored(b)))):'')+
+  (CAT[b.t].prod&&stored(b)>=1?B('sCol','🧺','Recoger','g',kNum(Math.floor(stored(b)))+ic(CAT[b.t].prod)):'')+
   B('sMove','✥','Mover','s')+
   (b.t==='muro'?B('sRow','🧱','Mejorar fila','g'):(!C.wall&&!C.trap?B('sWall','🧱','Rodear','s'):''))+
   (b.t!=='ayto'?B('sDem','🗑️','Demoler','r'):'')+'</div>';
@@ -475,7 +478,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  const items=[];const walls=V.b.filter(b=>b.t==='muro'&&b.lv>0&&!(ghost&&ghost.id===b.id)&&!MOVING.has(b.id));items.push(...wallDraw(walls));
  V.b.forEach(b=>{if(b.t==='muro'||(ghost&&ghost.id===b.id))return;const s=CAT[b.t].s;
   items.push({y:pt(b.i+s/2,b.j+s/2).y+TH*.25,f:()=>{if(grid)diamond(b.i,b.j,s,'#00000030');const r=bSprite(b,{alpha:b.lv===0?.55:null});if(!r)return;
-   if(b===sel){const s2=w2s(r.x,r.y);cx.save();cx.strokeStyle='#ffe066';cx.lineWidth=3;cx.setLineDash([6,4]);cx.strokeRect(s2.x-r.w*cam.z/2,s2.y,r.w*cam.z,r.h*cam.z);cx.restore();}
+   if(b===sel){const s2=w2s(r.x,r.y);selXY={x:s2.x,y:s2.y};cx.save();cx.strokeStyle='#ffe066';cx.lineWidth=3;cx.setLineDash([6,4]);cx.strokeRect(s2.x-r.w*cam.z/2,s2.y,r.w*cam.z,r.h*cam.z);cx.restore();}
    if(b.up){const ph=Math.floor(now/350)%3,cim=A('constructor_'+ph),cw=TW*1.6;if(cim.naturalWidth){const p=pt(b.i+s,b.j+s*.4);drawImg(cim,p.x-cw/2,p.y-cw*cim.naturalHeight/cim.naturalWidth,cw,cw*cim.naturalHeight/cim.naturalWidth);}
     const left=Math.max(0,Math.ceil((b.up.end-Date.now())/1000)),tp=w2s(r.x,r.y-4);label(tp.x,tp.y,'⏳ '+fmtT(left),'#fff');}
    if(BK[b.t]&&V.q.some(x=>x.bk===b.t)&&!b.up){const qq=V.q.filter(x=>x.bk===b.t),left=Math.max(0,Math.ceil((qq[qq.length-1].end-Date.now())/1000)),tp=w2s(r.x,r.y-4),tw=118;
@@ -488,7 +491,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(D.min){const rm=D.min*TW*1.414*cam.z;cx.strokeStyle='#ff6a4a';cx.beginPath();cx.ellipse(a.x,a.y,rm,rm*TH/TW,0,0,7);cx.stroke();}cx.restore();};
  if(sel&&!ghost)items.push({y:-1e9+1,f:()=>rng(sel.t,sel.i,sel.j)});
  if(ghost&&ghost.t!=='muro')items.push({y:-1e9+1,f:()=>rng(ghost.t,ghost.i,ghost.j)});
+ if(sel&&sel.t==='muro'){const q=ctr(sel),a=w2s(pt(q.x,q.y).x,pt(q.x,q.y).y);selXY={x:a.x,y:a.y-14};}
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+ {const e=$('selB');if(!e.hidden&&selXY){const w=e.offsetWidth,h=e.offsetHeight,x=Math.max(w/2+4,Math.min(W-w/2-4,selXY.x)),y=Math.max(h+70,Math.min(H-110,selXY.y-6));e.style.left=x+'px';e.style.top=y+'px';e.style.visibility='';}else if(!e.hidden)e.style.visibility='hidden';}
  if(wline){const g=occ();lineCells(wline.a,wline.b).forEach(([i,j])=>diamond(i,j,1,g[i*N+j]?'#ff3b3b77':'#3ddc5a88'));}
  if(ghost){const ok=fits(ghost,ghost.id),r=rect(ghost);quad(r,ok?'#3ddc5a66':'#ff3b3b77');
   if(ghost.t==='muro'){wallDraw([{...ghost,lv:ghost.id?V.b.find(x=>x.id===ghost.id).lv:1}],.85).sort((a,b)=>a.y-b.y).forEach(o=>o.f());}
