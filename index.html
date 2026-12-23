@@ -1091,7 +1091,7 @@ G.showAd=d=>showAd(d);
 function showAd(done){if(!ADS_BLOCK||!online){adFake(done);return;}
   adsLoad().then(()=>{if(!adCtl)adCtl=window.Adsgram.init({blockId:ADS_BLOCK});SFX.music(null);return adCtl.show();})
     .then(r=>{SFX.music('menu');if(r&&r.done)done();else toast('Mira el anuncio entero para recibir el premio');})
-    .catch(r=>{SFX.music('menu');toast(r&&r.description&&/skip|close/i.test(r.description)?'Mira el anuncio entero para recibir el premio':'Ahora no hay anuncios disponibles. Prueba más tarde.');});}
+    .catch(r=>{SFX.music('menu');const sk=r&&r.description&&/skip|close/i.test(r.description);toast(sk?'Mira el anuncio entero para recibir el premio':'Ahora no hay anuncios disponibles. Prueba más tarde.');if(!sk){try{act('adNoFill');if(typeof renderExp==='function'&&curV==='vExp')renderExp();}catch(e){}}});}
 // ventana «Sin energía»: anuncio, gemas o esperar
 function noEnergy(after){const o=$('ovReveal'),n=now();CORE.energy(S,n);const left=CORE.adsLeft(S,n,'en'),next=Math.max(0,(S.enTs||n)+CORE.EN_MS-n),pr=CORE.PRICE.en;
   o.hidden=false;o.style.setProperty('--g','#ffd23f');SFX.play('error');
@@ -1215,15 +1215,15 @@ $('vExp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // ---------- misiones diarias: 3 retos al día ----------
 const dailyInit=()=>CORE.dailyInit(S,now());
 G.track=()=>{};
-function dailyHTML(){const d=S.exp.daily,all=d.tasks.every(t=>t.got);
-  return`<h2 class="gt" id="dT" style="font-size:26px;margin-top:4px">Misiones de hoy</h2><p class="note" style="margin:-6px 0 10px">Se renuevan cada día. Completa las 3 y abre el cofre.</p>`+
+function dailyHTML(){const d=S.exp.daily,ad=CORE.adOk(S,now()),all=d.tasks.every(t=>t.got)&&ad;
+  return`<h2 class="gt" id="dT" style="font-size:26px;margin-top:4px">Misiones de hoy</h2><p class="note" style="margin:-6px 0 10px">Se renuevan cada día. Completa las 3 misiones y la de anuncios, y abre el cofre.</p>`+
   d.tasks.map((t,i)=>`<div class="card dtask${t.got?' got':''}"><div style="flex:1"><b>${t.t}</b><div class="bar"><i style="width:${Math.round(t.p/t.n*100)}%"></i></div><small>${t.p}/${t.n} · premio: 💰 150 · 💎 5</small></div>
-    ${t.got?'<span class="tick">✓</span>':`<button class="btn${t.done?'':' alt'}" data-dtask="${i}" ${t.done?'':'disabled'}>${t.done?'Recoger':'En curso'}</button>`}</div>`).join('')+
+    ${t.got?'<span class="tick">✓</span>':`<button class="btn${t.done?'':' alt'}" data-dtask="${i}" ${t.done?'':'disabled'}>${t.done?'Recoger':'En curso'}</button>`}</div>`).join('')+adTaskHTML()+
   `<div class="card dchest${all&&!d.chest?' ready':''}"><img src="sets/light_orb5.webp" alt=""><div style="flex:1"><b>Cofre de misiones</b><small>Un objeto, 15 fragmentos y 10 gemas</small></div>
-    ${d.chest?'<span class="tick">✓</span>':`<button class="btn" id="dChest" ${all?'':'disabled'}>${all?'¡Abrir!':'3 misiones'}</button>`}</div>`+adTaskHTML();}
+    ${d.chest?'<span class="tick">✓</span>':`<button class="btn" id="dChest" ${all?'':'disabled'}>${all?'¡Abrir!':'4 misiones'}</button>`}</div>`;}
 // misión fija de cada día: ver anuncios (cada anuncio da también su propio premio)
 function adTaskHTML(){const d=S.exp.daily,n=Math.min(CORE.AD_TASK,d.adn||0),ok=n>=CORE.AD_TASK,left=CORE.adsLeft(S,now(),'coins')+CORE.adsLeft(S,now(),'en');
-  return `<div class="card dtask${d.adg?' got':''}"><div style="flex:1"><b>📺 Mira ${CORE.AD_TASK} anuncios</b><div class="bar"><i style="width:${Math.round(n/CORE.AD_TASK*100)}%"></i></div><small>${n}/${CORE.AD_TASK} · misión fija · premio: 💰 200 · 💎 10</small></div>
+  return `<div class="card dtask${d.adg?' got':''}"><div style="flex:1"><b>📺 Mira ${CORE.AD_TASK} anuncios</b><div class="bar"><i style="width:${Math.round(n/CORE.AD_TASK*100)}%"></i></div><small>${n}/${CORE.AD_TASK} · cuenta para el cofre · premio: 💰 200 · 💎 10${!ok&&CORE.adOk(S,now())?' · hoy no hay anuncios para ti: no hace falta para el cofre':''}</small></div>
     ${d.adg?'<span class="tick">✓</span>':ok?'<button class="btn" id="dAdsC">Recoger</button>':`<button class="btn alt" id="dAdsW" ${left?'':'disabled'}>${left?'Ver anuncio':'Mañana'}</button>`}</div>`;}
 function claimTask(i){if(tryAct('claimTask',[i])!==false){toast('+150 monedas · +5 gemas');renderExp();expTick();}}
 function claimChest(){G.act('chest').then(r=>{renderExp();expTick();const it=G.item(r.it);reveal(itemImg(it),RCOL[it.r],itemName(it),rarName(it),'¡Cofre de misiones! +15 fragmentos · +10 gemas');}).catch(e=>toast(e.message));}
