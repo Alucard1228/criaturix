@@ -527,26 +527,36 @@ function genVillage(th,seed){const R=rnd(seed),B=[];let id=1;const g=new Int32Ar
  const okCells=b=>cells(b).every(([i,j])=>i>=2&&j>=2&&i<N-2&&j<N-2&&!g[i*N+j]);
  const margin=b=>{const r=rect(b);for(let i=r.i0-1;i<=r.i1;i++)for(let j=r.j0-1;j<=r.j1;j++)if(i>=0&&j>=0&&i<N&&j<N&&g[i*N+j]>0)return false;return true;};
  const put=b=>{b.id=id++;cells(b).forEach(([i,j])=>g[i*N+j]=CAT[b.t].wall?-b.id:b.id);B.push(b);return b;};
- const lvr=()=>Math.max(1,th-(R()<.5?1:0));
- put({t:'ayto',i:28,j:28,lv:th});
- // anillo interior de muros alrededor del centro y, si sobran, uno exterior
- const nW=CAT.muro.max[th-1],h=4+th,a0=30-h,b0=30+h-1;let nw=0;
- const ring=(a,b)=>{for(let k=a;k<=b;k++)for(const [i,j] of [[k,a],[k,b],[a,k],[b,k]]){if(nw>=nW)return;const w={t:'muro',i,j,lv:lvr()};if(okCells(w)){put(w);nw++;}}};
- ring(a0,b0);if(nw<nW-20)ring(a0-6,b0+6);
- const spots=(r0,r1)=>{const L=[];for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){const d=Math.max(Math.abs(i+.5-30),Math.abs(j+.5-30));if(d>=r0&&d<=r1)L.push([i,j,Math.hypot(i-30,j-30)+R()*4]);}return L.sort((x,y)=>x[2]-y[2]);};
- const place=(t,inner)=>{const s=CAT[t].s,L=inner?spots(0,h-1):spots(h+1,26);
-  for(const [i,j] of L){const b={t,i,j,lv:lvr()};if(inner&&(i<=a0||j<=a0||i+s>b0||j+s>b0))continue;if(okCells(b)&&margin(b)){put(b);return true;}}if(inner)return place(t,false);return false;};
- ['guard','rayo','fuego','hielo','altD','altT','altE'].forEach(t=>{for(let k=0;k<CAT[t].max[th-1];k++)place(t,true);});
- for(let k=0;k<CAT.canon.max[th-1];k++)place('canon',k===0);
+ const lvr=()=>Math.max(1,th-(R()<.45?1:0)-(R()<.12?1:0));
+ // cada aldea es distinta: centro desplazado, recinto cuadrado o alargado, a veces partido en dos, a veces sin anillo exterior
+ const ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+ const cx=30+ri(-4,4),cy=30+ri(-4,4),hx=3+th+ri(0,3),hy=3+th+ri(0,3);
+ const ax=cx-hx,bx=cx+hx-1,ay=cy-hy,by=cy+hy-1;
+ put({t:'ayto',i:cx-2+ri(-1,1),j:cy-2+ri(-1,1),lv:th});
+ const nW=Math.round(CAT.muro.max[th-1]*(.88+R()*.12));let nw=0;
+ const wall=(i,j)=>{if(nw>=nW)return;const w={t:'muro',i,j,lv:lvr()};if(okCells(w)){put(w);nw++;}};
+ const rect2=(x0,x1,y0,y1)=>{for(let i=x0;i<=x1;i++){wall(i,y0);wall(i,y1);}for(let j=y0;j<=y1;j++){wall(x0,j);wall(x1,j);}};
+ const style=R();
+ if(style<.7)rect2(ax,bx,ay,by);
+ else{const gap=ri(0,1);rect2(ax,bx,ay,by);const m=R()<.5;if(m){const x=ri(ax+3,bx-3);for(let j=ay+1;j<by;j++)if(!(gap&&Math.abs(j-cy)<1))wall(x,j);}else{const y=ri(ay+3,by-3);for(let i=ax+1;i<bx;i++)if(!(gap&&Math.abs(i-cx)<1))wall(i,y);}}
+ if(nw<nW-20&&R()<.75)rect2(ax-ri(4,7),bx+ri(4,7),ay-ri(4,7),by+ri(4,7));
+ const inside=(i,j,s)=>i>ax&&j>ay&&i+s<=bx&&j+s<=by;
+ const spots=(inner)=>{const L=[];for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){const ins=i>ax&&j>ay&&i<bx&&j<by;if(ins!==inner)continue;if(!inner&&(i>=ax-1&&i<=bx+1&&j>=ay-1&&j<=by+1))continue;L.push([i,j,Math.hypot(i-cx,j-cy)*(inner?1:.6)+R()*(inner?5:14)]);}return L.sort((x,y)=>x[2]-y[2]);};
+ const place=(t,inner)=>{const s=CAT[t].s,L=spots(inner);
+  for(const [i,j] of L){const b={t,i,j,lv:lvr()};if(inner&&!inside(i,j,s))continue;if(okCells(b)&&margin(b)){put(b);return true;}}if(inner)return place(t,false);return false;};
+ const sh=a=>{for(let i=a.length-1;i>0;i--){const k=Math.floor(R()*(i+1));[a[i],a[k]]=[a[k],a[i]];}return a;};
+ const defs=[];['guard','rayo','fuego','hielo','altD','altT','altE'].forEach(t=>{for(let k=0;k<CAT[t].max[th-1];k++)defs.push(t);});
+ sh(defs).forEach(t=>place(t,R()<.92));
+ for(let k=0;k<CAT.canon.max[th-1];k++)place('canon',R()<.5);
  for(let k=0;k<CAT.trampa.max[th-1];k++)place('trampa',R()<.6);
- ['aser','cant','mina','alm','casa','cuart','nido','taller'].forEach(t=>{for(let k=0;k<CAT[t].max[th-1];k++)place(t,false);});
+ sh(['aser','cant','mina','alm','casa','cuart','nido','taller'].flatMap(t=>Array.from({length:CAT[t].max[th-1]},()=>t))).forEach(t=>{if(R()<.9)place(t,R()<.15);});
  return B;}
 function startAttack(){preAnim();const th=thLv(),fee=50*th;if(V.res.o<fee){toast(`Buscar rival cuesta ${fee} de oro`);return;}
  const army=TORD.filter(k=>V.army[k]).map(k=>({k,n:V.army[k]})),hs=heroes();
  if(!army.length&&!hs.length){toast('Entrena tropas en el Cuartel primero');openArmy();return;}
  V.res.o-=fee;save();BT=new Battle(th,army,hs,Date.now()%1e9);mode='attack';grid=false;$('panel').hidden=true;$('top').innerHTML='';
  cam.x=pt(30,30).x;cam.y=pt(30,30).y;cam.z=W/(240+th*50);clampCam();BT.ui();}
-function endAttack(){mode='home';BT=null;cam.x=378;cam.y=pt(30,30).y-20;cam.z=W/330;clampCam();$('hud2').hidden=true;$('team').hidden=$('heroes').hidden=true;$('over').hidden=true;$('tag').hidden=false;barUI();topUI();}
+function endAttack(){mode='home';BT=null;cam.x=378;cam.y=pt(30,30).y-20;cam.z=W/330;clampCam();$('hud2').hidden=true;$('team').hidden=$('heroes').hidden=true;$('over').hidden=true;barUI();topUI();}
 // cola de prioridad para buscar caminos rápido
 class Heap{constructor(){this.k=[];this.v=[];this.n=0;}
  push(k,v){let i=this.n++;this.k[i]=k;this.v[i]=v;while(i>0){const p=(i-1)>>1;if(this.k[p]<=k)break;this.k[i]=this.k[p];this.v[i]=this.v[p];i=p;}this.k[i]=k;this.v[i]=v;}
@@ -566,8 +576,8 @@ class Battle{
  pct(){const d=this.B.filter(b=>b.dead&&!CAT[b.t].wall&&!CAT[b.t].trap).length;return Math.round(100*d/this.total);}
  stars(){const p=this.pct(),th=this.B.find(b=>b.t==='ayto');return(p>=50?1:0)+(th.dead?1:0)+(p>=100?1:0);}
  ui(){$('tag').hidden=true;$('hud2').hidden=false;$('team').hidden=$('heroes').hidden=false;this.hud();this.teamUI();
-  $('bar').classList.remove('coc');$('bar').innerHTML=`<button class="b r" id="aEnd">🏳️ ${this.started?'Terminar':'Volver'}</button><button class="b s" id="aSp">×${this.speed}</button>`;
-  $('aEnd').onclick=()=>{if(!this.started){V.res.o+=50*this.th;save();endAttack();return;}this.finish();};$('aSp').onclick=()=>{this.speed=this.speed===1?2:1;$('aSp').textContent='×'+this.speed;};}
+  $('bar').classList.remove('coc');const ci='style="width:48px;height:48px;font-size:19px;color:#fff;-webkit-text-stroke:2px #2a1606;paint-order:stroke fill"';$('bar').innerHTML=`<button class="sbB r mdOk" id="aEnd"><span class="ci" ${ci}>${this.started?'⚑':'↩'}</span>${this.started?'Terminar':'Volver'}</button><button class="sbB s mdOk" id="aSp"><span class="ci" ${ci}>×${this.speed}</span>Velocidad</button>`;
+  $('aEnd').onclick=()=>{if(!this.started){V.res.o+=50*this.th;save();endAttack();return;}this.finish();};$('aSp').onclick=()=>{this.speed=this.speed===1?2:1;$('aSp').querySelector('.ci').textContent='×'+this.speed;};}
  hud(){const lt=Math.max(0,Math.ceil(this.left)),L=this.loot,h=$('hud2'),st=this.stars();
   if(!h.querySelector('#hP')){h.innerHTML=`<div class="cH"><div class="cT">Aldea rival · Ayto. ${this.th}</div><div class="cS">Botín disponible</div>${['o','w','p'].map(k=>`<div class="cL">${ic(k)}<b id="hL${k}"></b></div>`).join('')}</div>
    <div class="cH r"><div class="stars">${[0,1,2].map(k=>`<img id="hS${k}" src="aldea/ui/star_off.webp" alt="">`).join('')}</div><div class="cP" id="hP"></div><div class="cS" id="hT"></div><div class="cTm" id="hC"></div></div>`;this._hs=-1;}
