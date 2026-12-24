@@ -27,6 +27,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .sbB.g .ci{background:radial-gradient(circle at 50% 35%,#d9ffc4,#6fd84a 55%,#2f8a14);border-color:#1f5208;box-shadow:0 4px 0 #1f5208,0 6px 10px #0008}
 .sbB.r .ci{background:radial-gradient(circle at 50% 35%,#ffd0c4,#ff6a4a 55%,#b42a10);border-color:#5a1206;box-shadow:0 4px 0 #5a1206,0 6px 10px #0008}
 .sbB.s .ci{background:radial-gradient(circle at 50% 35%,#e4ecff,#8fb0ff 55%,#3a5ad0);border-color:#16286a;box-shadow:0 4px 0 #16286a,0 6px 10px #0008}
+.mdTip{pointer-events:none;font:14px "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:2.5px #2a1606;paint-order:stroke fill;background:#1a0d06b3;border:2px solid #7a5530;border-radius:14px;padding:7px 12px;display:flex;align-items:center;gap:6px}.mdTip.r{border-color:#b42a10}.mdTip img{width:18px;height:18px}.mdOk{width:60px;font-size:12px}
 .sbB .ci img{width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 1px 1px #0006)}.sbB small img{width:11px;height:11px;vertical-align:-1px;margin-left:1px}
 .sbB[disabled]{filter:grayscale(1) brightness(.7)}.sbB small{font-size:9px;-webkit-text-stroke:1.6px #2a1606;white-space:nowrap}
 .rb{position:relative;display:grid;place-items:center;border-radius:50%;padding:0;background:radial-gradient(circle at 50% 35%,#fff3c4,#ffc93a 55%,#e08a10);border:3px solid #6b3a06;box-shadow:0 5px 0 #6b3a06,0 8px 14px #0008,inset 0 -4px 0 #0002}
@@ -255,8 +256,10 @@ function barUI(){const b=$('bar');
   <div class="cocR"><button class="rb mid" id="bArmy"><img src="aldea/img/cuartel_1.webp" alt=""><b>Tropas</b>${V.q.length?`<i class="rbN">${V.q.length}</i>`:''}</button><button class="rb big bld" id="bBuild"><img src="aldea/img/constructor_0.webp" alt=""><b>Construir</b></button></div>`;}
  else b.classList.remove('coc');
  if(mode==='home'){}
- else if(mode==='walls')b.innerHTML=`<span class="b s" style="pointer-events:none;font-size:13px">🧱 ${count('muro')}/${maxOf('muro')} · arrastra para hacer una línea</span><button class="b g" id="bOk">Listo</button>`;
- else if(mode==='demol')b.innerHTML=`<span class="b r" style="pointer-events:none;font-size:13px">🗑️ Toca lo que quieras quitar</span><button class="b g" id="bOk">Listo</button>`;
+ if(mode!=='place')$('selB').innerHTML=''; // (había un botón «Listo» viejo escondido aquí con el mismo nombre y se llevaba el toque)
+ const OK=`<button class="sbB g mdOk" id="bOk"><span class="ci" style="width:50px;height:50px;font-size:24px;color:#fff;-webkit-text-stroke:2px #2a1606;paint-order:stroke fill">✓</span>Listo</button>`;
+ if(mode==='walls')b.innerHTML=`<span class="mdTip">${ic('w')} Muros ${count('muro')}/${maxOf('muro')} · arrastra el dedo para hacer una hilera</span>${OK}`;
+ else if(mode==='demol')b.innerHTML=`<span class="mdTip r">Toca lo que quieras quitar</span>${OK}`;
  else if(mode==='place'){b.innerHTML='';const e=$('selB'),B=(id,ic,t,cl)=>`<button class="sbB ${cl}" id="${id}"><span class="ci" style="font-size:20px;color:#fff;-webkit-text-stroke:2px #2a1606;paint-order:stroke fill">${ic}</span>${t}</button>`;
   // al colocar o mover: botones pequeños encima de la construcción
   e.innerHTML=`<div class="sbT">${ghost?CAT[ghost.t].n:''}</div><div class="sbR">${B('bNo','✕','Cancelar','r')}${ghost&&ghost.t==='muro'?B('bRot','↻','Girar','s'):''}${B('bOk','✓',ghost&&ghost.id?'Aquí':'Colocar','g')}${ghost&&ghost.t==='muro'&&!ghost.id?B('bOk2','✓+','Y otro','g'):''}</div>`;e.hidden=false;}
