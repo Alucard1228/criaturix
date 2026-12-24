@@ -202,7 +202,9 @@ try{if(!localStorage.getItem(KEY)&&localStorage.getItem('aldea_test_v2')&&G.S&&G
 let V=null;
 function fresh(){const t=Date.now();return{v:2,res:{w:1500,p:1500,o:1500},tro:0,nid:6,army:{},q:[],b:[
  {id:1,t:'ayto',i:28,j:28,lv:1},{id:2,t:'casa',i:24,j:29,lv:1},{id:3,t:'aser',i:23,j:23,lv:1,last:t},{id:4,t:'cant',i:33,j:23,lv:1,last:t},{id:5,t:'cuart',i:33,j:33,lv:1}]};}
-function load(){try{V=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!V||V.v!==2)V=fresh();V.army=V.army||{};V.q=V.q||[];V.b.forEach(b=>{if(b.t==='heroe')b.t='altD';});V.q.forEach(x=>{if(!x.bk)x.bk=(TR[x.t]&&TR[x.t].bk)||'cuart';});if(!V.tidy){V.tidy=1;setTimeout(()=>{try{tidyWalls()}catch(e){}},500);}}
+function load(){try{V=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!V||V.v!==2)V=fresh();V.army=V.army||{};V.q=V.q||[];V.b.forEach(b=>{if(b.t==='heroe')b.t='altD';});V.q.forEach(x=>{if(!x.bk)x.bk=(TR[x.t]&&TR[x.t].bk)||'cuart';});if(!V.tidy){V.tidy=1;setTimeout(()=>{try{tidyWalls()}catch(e){}},500);}
+ // para la estadística de Admin: desde cuándo juega y cuántos días distintos ha entrado
+ const dd=Math.floor(Date.now()/864e5);if(!V.born)V.born=Date.now();if(V.dl!==dd){V.dl=dd;V.nd=(V.nd||0)+1;setTimeout(save,800);}}
 let cDirty=false,cBusy=false;
 function save(){V.ts=Date.now();cDirty=true;try{localStorage.setItem(KEY,JSON.stringify(V));}catch(e){}}
 function cloudPush(){if(!cDirty||cBusy||!G.srv||!UID)return;cBusy=true;cDirty=false;G.srv('/api/aldea',{op:'put',d:JSON.stringify(V)}).catch(()=>{cDirty=true;}).finally(()=>{cBusy=false;});}
@@ -690,7 +692,7 @@ class Battle{
  finish(){if(this.done)return;this.done=true;const st=this.stars(),p=this.pct()/100,c=caps(),L=this.loot;
   for(const k in this.used)V.army[k]=Math.max(0,(V.army[k]||0)-this.used[k]);
   const got={};['w','p','o'].forEach(k=>{got[k]=Math.max(0,Math.min(Math.round(L[k]*.2*p),c[k]-V.res[k]));V.res[k]+=got[k];});
-  const tr=st?st*8:-6;V.tro=Math.max(0,V.tro+tr);save();SFX.play(st?'win':'lose');
+  const tr=st?st*8:-6;V.tro=Math.max(0,V.tro+tr);V.na=(V.na||0)+1;save();SFX.play(st?'win':'lose');
   const o=$('over');o.hidden=false;o.innerHTML=`<div class="ban ${st?'win':'lose'}">${st?'<svg viewBox="0 0 720 224"><path id="bpw" d="M175 124 Q360 152 545 124" fill="none"/><text><textPath href="#bpw" startOffset="50%" text-anchor="middle">¡Victoria!</textPath></text></svg>':'<svg viewBox="0 0 720 303"><path id="bpl" d="M180 156 Q360 186 540 156" fill="none"/><text><textPath href="#bpl" startOffset="50%" text-anchor="middle">Derrota</textPath></text></svg>'}</div><div class="stars">${[0,1,2].map(k=>`<img src="aldea/ui/star_${k<st?'on':'off'}.webp" class="${k<st?'got':''}" style="animation-delay:${.35+k*.3}s" alt="">`).join('')}</div><div style="font-size:20px">${this.pct()}% de la aldea destruida</div>
    <div class="loot"><span>${ic('w')}+${got.w}</span><span>${ic('p')}+${got.p}</span><span>${ic('o')}+${got.o}</span></div><div style="font-size:18px;color:#ffe066"><span class="trI">${ic('tro')}</span> ${tr>=0?'+':''}${tr} trofeos de aldea</div><button class="b" id="oBack">Volver a mi aldea</button>`;
   $('oBack').onclick=endAttack;$('team').hidden=$('heroes').hidden=true;$('bar').innerHTML='';}

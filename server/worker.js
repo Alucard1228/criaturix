@@ -1641,6 +1641,11 @@ export default {
       ]);
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS srcs (uid INTEGER PRIMARY KEY, src TEXT, ts INTEGER)').run();
       const srcs = ((await env.DB.prepare('SELECT r.src AS s, COUNT(*) AS n, SUM(CASE WHEN EXISTS (SELECT 1 FROM saves v WHERE v.uid=r.uid) THEN 1 ELSE 0 END) AS p, SUM(CASE WHEN pl.ts>=pl.born+? THEN 1 ELSE 0 END) AS b FROM srcs r LEFT JOIN players pl ON pl.uid=r.uid WHERE r.ts>=? GROUP BY r.src ORDER BY n DESC LIMIT 8').bind(D, now - 7 * D).all()).results || []).map(x => ({ s: x.s, n: x.n | 0, p: x.p | 0, b: x.b | 0 }));
+      // aldea: cuántos la juegan y si vuelven
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS aldea (uid INTEGER PRIMARY KEY, data TEXT, ts INTEGER, tro INTEGER DEFAULT 0)').run();
+      const al = await env.DB.prepare("SELECT COUNT(*) AS tot, SUM(CASE WHEN ts>=? THEN 1 ELSE 0 END) AS a1, SUM(CASE WHEN ts>=? THEN 1 ELSE 0 END) AS a7, SUM(CASE WHEN COALESCE(json_extract(data,'$.nd'),1)>=2 THEN 1 ELSE 0 END) AS ret, SUM(CASE WHEN COALESCE(json_extract(data,'$.na'),0)>=1 THEN 1 ELSE 0 END) AS atk, COALESCE(SUM(COALESCE(json_extract(data,'$.na'),0)),0) AS na FROM aldea WHERE uid<>?").bind(now - D, now - 7 * D, OWNER).first();
+      const alTh = ((await env.DB.prepare("SELECT json_extract(j.value,'$.lv') AS lv, COUNT(*) AS n FROM aldea a, json_each(a.data,'$.b') j WHERE a.uid<>? AND json_extract(j.value,'$.t')='ayto' GROUP BY lv ORDER BY lv").bind(OWNER).all()).results || []).map(x => [x.lv | 0, x.n | 0]);
+      const aldea = { tot: al.tot | 0, a1: al.a1 | 0, a7: al.a7 | 0, ret: al.ret | 0, atk: al.atk | 0, na: al.na | 0, th: alTh };
       const days = (await env.DB.prepare('SELECT CAST((born-?)/? AS INTEGER) AS d, COUNT(*) AS n FROM players WHERE uid>0 AND born>=? GROUP BY d').bind(d0 - 13 * D, D, d0 - 13 * D).all()).results || [];
       const top = (await env.DB.prepare('SELECT name, tro, sg FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 5').all()).results || [];
       const series = Array.from({ length: 14 }, (_, i) => ({ d: CORE.day(d0 - (13 - i) * D), nw: (days.find(x => x.d === i) || {}).n || 0 }));
@@ -1663,7 +1668,7 @@ export default {
         (O.items || []).forEach(it => { if (it.r >= 0 && it.r < 5) B.it[it.r]++; }); const eq = []; O.cr.forEach(c => Object.values(c.eq || {}).forEach(id => { const it = (O.items || []).find(x => x.i === id); if (it) eq.push(it.lv || 1); })); if (eq.length) B.ilv.push(Math.round(eq.reduce((a, b) => a + b, 0) / eq.length)); }
       const med = a => { if (!a.length) return 0; a = a.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
       eco.b = eco.b.map(B => ({ a: B.a, z: B.z, n: B.n, mx: med(B.mx), tm: med(B.tm), co: med(B.co), ge: med(B.ge), es: med(B.es), gd: med(B.gd), wr: med(B.wr), it: B.it, ilv: med(B.ilv) }));
-      return json({ srcs, eco, dau, d1n: d1.n | 0, d1b: d1.b | 0, d7n: d7.n | 0, d7b: d7.b | 0, fun: [fun.n | 0, fun.s1 | 0, fun.s2 | 0, fun.s3 | 0, fun.s4 | 0, fun.s5 | 0], bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
+      return json({ aldea, srcs, eco, dau, d1n: d1.n | 0, d1b: d1.b | 0, d7n: d7.n | 0, d7b: d7.b | 0, fun: [fun.n | 0, fun.s1 | 0, fun.s2 | 0, fun.s3 | 0, fun.s4 | 0, fun.s5 | 0], bots, tot: tot.n | 0, act1: act1.n | 0, act7: act7.n | 0, new1: new1.n | 0, new7: new7.n | 0, retN: ret.n | 0, retB: ret.back | 0,
         games: games.g | 0, wins: games.w | 0, buy1, buy7, buyAll, refs: ref.n | 0, refsOk: ref.ok | 0, refNew7: refNew7.n | 0, noti: noti.n | 0, series, top });
     }
     // prueba de avisos: te manda un aviso a ti y dice cuántos quedan en cola (solo el dueño)
