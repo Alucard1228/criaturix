@@ -307,6 +307,12 @@ let my=[],foe=null,units=[],speed=1,running=false,auto=false;
 const POS={me:[[27,23],[15,35],[27,47]],foe:[[73,47],[85,35],[73,23]]};
 // arenas cuyo círculo de combate está más abajo: las criaturas se bajan para que pisen el círculo
 const ADY={arena_social:-9};let arK='arena';
+// criaturas con animación real: en menús se cambia la imagen fija por su versión animada (si falla, vuelve la fija)
+const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3']);
+function animSwap(i){if(!i||i.tagName!=='IMG'||i.closest('.unit'))return;const s=i.getAttribute('src')||'',m=/^img\/(\w+)\.webp$/.exec(s);if(!m||!ANIM_K.has(m[1]))return;
+  i.setAttribute('src',`cmb/${m[1]}/menu.webp`);i.addEventListener('error',function f(){i.removeEventListener('error',f);i.setAttribute('src',s);},{once:true});}
+new MutationObserver(L=>L.forEach(r=>{if(r.type==='attributes')animSwap(r.target);else r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')animSwap(n);else n.querySelectorAll&&n.querySelectorAll('img').forEach(animSwap);});})).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+document.querySelectorAll('img').forEach(animSwap);
 const imgOf=G.imgOf;
 // dibujos que miran hacia la derecha (el resto mira a la izquierda): se giran al revés que los demás
 const RF=new Set(['story/g1.webp','img/plant5.webp','img/shadow4.webp','img/shadow5.webp','img/shadow6.webp','leg/fire2.webp','leg/fire3.webp']);
@@ -677,14 +683,18 @@ function cmbAttach(u){const k=cmbKey(u);if(!k)return;cmbLoad(k).then(d=>{if(!d||
 function cmbSize(u){const c=u.cm,h=c.im.clientHeight||c.im.getBoundingClientRect().height;if(!h)return;if(c.h===h)return;c.h=h;const r=Math.min(2,devicePixelRatio||1),W=h*3,H=h*1.35;
   c.cv.style.width=W+'px';c.cv.style.height=H+'px';c.cv.width=Math.round(W*r);c.cv.height=Math.round(H*r);c.r=r;}
 function cmbPlay(u,seg){const c=u&&u.cm;if(!c||!c.d.m[seg])return 0;if(c.seg==='death'&&seg!=='idle')return 0;if(seg==='attack'&&c.seg==='power'&&!c.end)return 0;
-  c.seg=seg;c.t0=performance.now();c.end=false;cmbRun();const m=c.d.m[seg];return m.n/m.fps*1000/speed;}
+  cmbSnap(c,performance.now());c.seg=seg;c.t0=performance.now();c.end=false;cmbRun();const m=c.d.m[seg];return m.n/m.fps*1000/speed;}
+function cmbLoopF(m,f){if(!m.pp)return ((f%m.n)+m.n)%m.n;const L=Math.max(1,2*m.n-2),g=((f%L)+L)%L;return g<m.n?g:L-g;}
+function cmbSnap(c,now){if(c.f!=null&&c.d.m[c.seg])c.pv={seg:c.seg,f:c.f,t:now};}
+function cmbDraw(c,seg,f,al){const M=c.d.m[seg],I=c.d.S[seg];if(!M||!I)return;f=Math.min(f,M.n-1);const cols=M.cols||M.n,x=(f%cols)*M.w,y=Math.floor(f/cols)*M.h,k=c.h*.95/200*c.r,cx=c.cv.width/2,by=c.cv.height-2*c.r,ctx=c.ctx;
+  ctx.globalAlpha=al;ctx.drawImage(I,x,y,M.w,M.h,cx-M.ax*k,by-M.ay*k,M.w*k,M.h*k);ctx.globalAlpha=1;}
 let cmbOn=false;
 function cmbRun(){if(cmbOn)return;cmbOn=true;requestAnimationFrame(cmbTick);}
 function cmbTick(now){const L=units.filter(u=>u.cm&&u.el&&u.el.isConnected);if(!L.length){cmbOn=false;return;}
   L.forEach(u=>{const c=u.cm;cmbSize(u);const m=c.d.m[c.seg],img=c.d.S[c.seg];if(!m||!img||!c.h)return;let f=Math.floor((now-c.t0)/1000*m.fps*(m.loop?1:speed));
-    if(m.loop)f=((f%m.n)+m.n)%m.n;else if(f>=m.n){if(c.seg==='death')f=m.n-1;else{c.end=true;c.seg='idle';c.t0=now;f=0;}}
-    const M=c.d.m[c.seg],I=c.d.S[c.seg],cols=M.cols||M.n,x=(f%cols)*M.w,y=Math.floor(f/cols)*M.h,k=c.h*.95/200*c.r,cx=c.cv.width/2,by=c.cv.height-2*c.r,ctx=c.ctx;
-    ctx.clearRect(0,0,c.cv.width,c.cv.height);ctx.drawImage(I,x,y,M.w,M.h,cx-M.ax*k,by-M.ay*k,M.w*k,M.h*k);});
+    if(m.loop)f=cmbLoopF(m,f);else if(f>=m.n){if(c.seg==='death')f=m.n-1;else{cmbSnap(c,now);c.end=true;c.seg='idle';c.t0=now;f=0;}}
+    c.f=f;const ctx=c.ctx;ctx.clearRect(0,0,c.cv.width,c.cv.height);cmbDraw(c,c.seg,f,1);
+    if(c.pv){const q=(now-c.pv.t)/(160/Math.min(speed,2));if(q>=1)c.pv=null;else cmbDraw(c,c.pv.seg,c.pv.f,1-q);}});
   requestAnimationFrame(cmbTick);}
 function pose(u,t,ms){if(u&&u.cm){if(ms>2)cmbPlay(u,t==='a'?'attack':t==='h'?'hit':t);return;}if(!u||u.boss||!ATK.has(u.img)||!u.el)return;const im=u.el.querySelector('.body img');if(!im)return;clearTimeout(u.pT);
   im.src=atkSrc(u.img,t);u.pT=setTimeout(()=>{im.src=u.img;},ms);}

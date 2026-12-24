@@ -6,11 +6,13 @@
   "titulo": "Criaturas con animaciones de verdad",
   "foto": "bg/banner.jpg",
   "puntos": [
-   "Drakón, Pyrodrake, Infernyx, Tiburex, Marekor y Abyssor ya se mueven de verdad en los combates: respiran, atacan, lanzan su poder, reciben golpes y caen al ser derrotados.",
+   "Drakón, Pyrodrake, Infernyx, Tiburex, Marekor y Abyssor ya se mueven de verdad: respiran, atacan, lanzan su poder, reciben golpes y caen al ser derrotados.",
+   "También se mueven en el menú principal, en el equipo y en el resto de pantallas.",
    "Pronto llegarán más criaturas animadas."
   ],
   "en": [
-   "Drakón, Pyrodrake, Infernyx, Tiburex, Marekor and Abyssor now have real battle animations",
+   "Drakón, Pyrodrake, Infernyx, Tiburex, Marekor and Abyssor now have real animations",
+   "They also move on the main menu, team and other screens",
    "More animated creatures coming soon"
   ]
  },

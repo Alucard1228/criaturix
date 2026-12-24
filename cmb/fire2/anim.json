@@ -1,56 +1,62 @@
 {
  "idle": {
-  "n": 23,
-  "cols": 23,
+  "n": 48,
+  "cols": 48,
   "w": 192,
   "h": 203,
   "ax": 95,
-  "ay": 203,
-  "fps": 12,
-  "loop": true
+  "ay": 202,
+  "fps": 24,
+  "loop": true,
+  "pp": true
  },
  "attack": {
-  "n": 16,
-  "cols": 16,
-  "w": 284,
-  "h": 196,
+  "n": 21,
+  "cols": 21,
+  "w": 283,
+  "h": 199,
   "ax": 98,
-  "ay": 196,
+  "ay": 198,
   "fps": 12,
-  "loop": false
+  "loop": false,
+  "pp": false
  },
  "power": {
-  "n": 18,
-  "cols": 18,
-  "w": 429,
+  "n": 23,
+  "cols": 23,
+  "w": 420,
   "h": 206,
-  "ax": 179,
-  "ay": 206,
+  "ax": 178,
+  "ay": 205,
   "fps": 12,
-  "loop": false
+  "loop": false,
+  "pp": false
  },
  "hit": {
-  "n": 12,
-  "cols": 12,
-  "w": 441,
-  "h": 227,
-  "ax": 192,
-  "ay": 212,
+  "n": 17,
+  "cols": 17,
+  "w": 425,
+  "h": 230,
+  "ax": 183,
+  "ay": 211,
   "fps": 12,
-  "loop": false
+  "loop": false,
+  "pp": false
  },
  "death": {
-  "n": 18,
-  "cols": 18,
-  "w": 274,
-  "h": 199,
-  "ax": 124,
-  "ay": 185,
+  "n": 16,
+  "cols": 16,
+  "w": 300,
+  "h": 206,
+  "ax": 150,
+  "ay": 190,
   "fps": 12,
-  "loop": false
+  "loop": false,
+  "pp": false
  },
  "_info": {
   "alto_cuerpo": 200,
-  "mira": "derecha"
+  "mira": "derecha",
+  "v": 2
  }
 }
