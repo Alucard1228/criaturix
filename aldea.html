@@ -205,6 +205,9 @@ function fresh(){const t=Date.now();return{v:2,res:{w:1500,p:1500,o:1500},tro:0,
  {id:1,t:'ayto',i:28,j:28,lv:1},{id:2,t:'casa',i:24,j:29,lv:1},{id:3,t:'aser',i:23,j:23,lv:1,last:t},{id:4,t:'cant',i:33,j:23,lv:1,last:t},{id:5,t:'cuart',i:33,j:33,lv:1}]};}
 function load(){try{V=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!V||V.v!==2)V=fresh();V.army=V.army||{};V.q=V.q||[];V.b.forEach(b=>{if(b.t==='heroe')b.t='altD';});V.q.forEach(x=>{if(!x.bk)x.bk=(TR[x.t]&&TR[x.t].bk)||'cuart';});if(!V.tidy){V.tidy=1;setTimeout(()=>{try{tidyWalls()}catch(e){}},500);}
  // para la estadística de Admin: desde cuándo juega y cuántos días distintos ha entrado
+ setTimeout(()=>{try{if(V.b.some(b=>b.t==='casa'))return;const a=V.b.find(b=>b.t==='ayto')||{i:N/2,j:N/2};
+   for(let r=2;r<N;r++)for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const g={t:'casa',i:a.i+di,j:a.j+dj};
+    if(fits(g)){V.b.push({id:V.nid++,t:'casa',i:g.i,j:g.j,lv:1,last:Date.now()});save();try{toast('Te hemos devuelto la casa de constructores');setMode(mode);}catch(e){}return;}}}catch(e){}},900);
  const dd=Math.floor(Date.now()/864e5);if(!V.born)V.born=Date.now();if(V.dl!==dd){V.dl=dd;V.nd=(V.nd||0)+1;setTimeout(save,800);}}
 let cDirty=false,cBusy=false;
 function save(){V.ts=Date.now();cDirty=true;try{localStorage.setItem(KEY,JSON.stringify(V));}catch(e){}}
@@ -369,7 +372,7 @@ function selectB(b){sel=b;$('panel').hidden=true;const C=CAT[b.t],nl=b.lv+1,mx=b
   (CAT[b.t].prod&&stored(b)>=1?B('sCol','🧺','Recoger','g',kNum(Math.floor(stored(b)))+ic(CAT[b.t].prod)):'')+
   B('sMove','✥','Mover','s')+
   (b.t==='muro'?B('sRow','🧱','Mejorar fila','g'):'')+
-  (b.t!=='ayto'?B('sDem','🗑️','Demoler','r'):'')+'</div>';
+  (b.t!=='ayto'&&b.t!=='casa'?B('sDem','🗑️','Demoler','r'):'')+'</div>';
  e.hidden=false;const on=(id,f)=>{const x=$(id);if(x)x.onclick=ev=>{ev.stopPropagation();f();};};
  on('sInfo',()=>openInfo(b));on('sArmy',()=>{e.hidden=true;openArmy(BK[b.t]?b.t:'cuart');});on('sMove',()=>{e.hidden=true;startMove(b);});
  on('sCol',()=>{V.b.filter(x=>x.t===b.t&&x.lv>0&&!x.up&&stored(x)>=1).forEach((x,k)=>setTimeout(()=>collect(x),k*90));setTimeout(()=>selectB(b),400);});
@@ -400,7 +403,7 @@ function openInfo(b){sel=b;$('selB').hidden=true;const C=CAT[b.t],p=$('panel');p
  $('iMove').onclick=()=>startMove(b);
  const rw=$('iRow');if(rw)rw.onclick=()=>{let n=0;V.b.filter(x=>x.t==='muro'&&x.lv===b.lv).forEach(x=>{if(x.lv+1>thLv())return;const c=cost('muro',x.lv+1);if(afford(c)){pay(c);x.lv++;n++;}});save();toast(n?`${n} muros mejorados`:(b.lv+1>thLv()?'Mejora el Ayuntamiento':'No alcanza'));openInfo(b);topUI();};}
 // quitar un edificio o muro: devuelve la mitad de lo que costó su nivel (el Ayuntamiento no se puede quitar)
-function demolish(b){if(!b||b.t==='ayto'){toast('El Ayuntamiento no se puede quitar');return;}const c=cost(b.t,Math.max(1,b.up?b.up.to:b.lv)),cp=caps();
+function demolish(b){if(!b||b.t==='ayto'){toast('El Ayuntamiento no se puede quitar');return;}if(b.t==='casa'){toast('La casa de constructores no se puede quitar');return;}const c=cost(b.t,Math.max(1,b.up?b.up.to:b.lv)),cp=caps();
  for(const k in c)V.res[k]=Math.min(cp[k],V.res[k]+Math.round(c[k]/2));V.b=V.b.filter(x=>x!==b);
  const q=ctr(b),p=pt(q.x,q.y);fx.push({k:'txt',x:p.x,y:p.y-30,s:'🗑️',t:0,c:'#fff'});SFX.play('tap');save();topUI();barUI();}
 // ---------- tiempo: obras, entrenamiento y producción ----------
