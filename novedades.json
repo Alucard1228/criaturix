@@ -1,176 +1,191 @@
 [
-  {
-    "id": "2026-12-23-b",
-    "fecha": "2026-12-23",
-    "icono": "🏰",
-    "titulo": "¡Nuevo modo Aldea!",
-    "puntos": [
-      "Construye tu propia aldea: ayuntamiento, recursos, muros, defensas y cuarteles. Está en el botón Aldea del menú de abajo.",
-      "Al tocar un edificio salen botones redondos (Info, Mejorar, Mover, Entrenar, Recoger, Demoler) y las defensas muestran su alcance para que sepas dónde colocarlas.",
-      "Ritmo normal de juego: los recursos se producen a velocidad real y mejorar edificios lleva su tiempo (de 30 segundos a 6 horas según el nivel).",
-      "Entrena tropas de criaturas y ataca aldeas rivales para ganar recursos, estrellas y trofeos de aldea.",
-      "Tus tropas cambian a su forma evolucionada cuando subes su edificio a nivel 4, y puedes guardar tus ejércitos para repetirlos con un toque.",
-      "Héroes con poderes especiales: Drakón, Tiburex, Espinox y, en el Altar mítico, tus criaturas míticas y legendarias.",
-      "Tu aldea se guarda también en la nube, así que no la pierdes si cambias de móvil.",
-      "Es una versión de prueba: cuéntanos qué te parece y qué cambiarías."
-    ],
-    "en": [
-      "New Village mode!",
-      "Build your own village, train creature troops and raid rival villages"
-    ]
-  },
-  {
-    "id": "2026-12-23-a",
-    "fecha": "2026-12-23",
-    "icono": "⚔️",
-    "titulo": "Arreglo en las guerras de clanes",
-    "puntos": [
-      "Las guerras de clanes ahora tienen siempre al menos 10 rivales (o el doble de los miembros del clan), así los clanes pequeños también tienen a quién atacar. Las guerras de hoy se amplían al abrir la pestaña de Guerra.",
-      "Si te quedan ataques de guerra, ahora puedes usarlos aunque todos los rivales ya tengan 3⭐: no sumas estrellas, pero ganas monedas y experiencia.",
-      "Si un día no se encuentra rival para tu clan, la pestaña de Guerra ahora te lo dice.",
-      "Las misiones de estrellas del clan solo cuentan las estrellas nuevas que consigue el clan.",
-      "Misiones diarias: la misión de anuncios ahora va antes del cofre y cuenta para abrirlo. Si en tu zona no hay anuncios disponibles, no te bloquea el cofre."
-    ],
-    "en": [
-      "Clan wars fix",
-      "Clan wars now always have at least 10 rivals",
-      "You can now use your war attacks even if every rival already has 3 stars"
-    ]
-  },
-  {
-    "id": "2026-12-22-c",
-    "fecha": "2026-12-22",
-    "icono": "🛡️",
-    "titulo": "Escudos de clan nuevos",
-    "puntos": [
-      "12 escudos nuevos para elegir al fundar tu clan o desde sus ajustes.",
-      "El aro del escudo muestra la liga del clan (Bronce, Plata, Oro, Diamante o Leyenda) según las copas de sus miembros: de un vistazo sabes lo fuerte que es cada rival."
-    ],
-    "en": [
-      "12 new clan shields",
-      "The shield ring shows the clan league"
-    ]
-  },
-  {
-    "id": "2026-12-22-b",
-    "fecha": "2026-12-22",
-    "icono": "🛠️",
-    "titulo": "Mejoras y arreglos",
-    "puntos": [
-      "Al elegir una criatura para tu equipo ya ves sus 4 poderes: qué hacen, cuánto daño o curación dan y cuándo se desbloquean.",
-      "Arreglado el botón «Recoger» del premio diario de la pantalla de inicio.",
-      "En el Coliseo de las Estrellas las criaturas ya pisan el círculo de combate.",
-      "Nuevos clanes rivales en las guerras y en el ranking semanal desde el primer día."
-    ],
-    "en": [
-      "See all 4 powers of a creature when picking your team",
-      "Fixed the daily prize button on the home screen",
-      "More rival clans in wars and the weekly ranking"
-    ]
-  },
-  {
-    "id": "2026-12-22-a",
-    "fecha": "2026-12-22",
-    "icono": "🛠️",
-    "titulo": "Pequeño arreglo",
-    "puntos": [
-      "El poder de tus criaturas ya se ve entero en la pantalla Equipo, aunque sea un número muy grande."
-    ],
-    "en": [
-      "Creature power now shows in full on the Team screen"
-    ]
-  },
-  {
-    "id": "2026-12-21-d",
-    "fecha": "2026-12-21",
-    "icono": "🏅",
-    "titulo": "Logros con medallas nuevas",
-    "puntos": [
-      "Cada logro tiene ahora su propia medalla dibujada, y al conseguirlo sale la suya.",
-      "Arreglada la pantalla negra que salía en algunos móviles al volver al juego después de minimizarlo."
-    ],
-    "en": [
-      "Every achievement now has its own medal",
-      "Fixed a black screen when coming back to the game after minimizing it"
-    ]
-  },
-  {
-    "id": "2026-12-21-c",
-    "fecha": "2026-12-21",
-    "icono": "🛠️",
-    "titulo": "Arreglo: misión de unirse al canal",
-    "puntos": [
-      "La misión de unirse al canal oficial ya no cierra el juego, ni en el móvil ni en el ordenador. En el ordenador se abre una página con el botón para ir al canal y el juego sigue abierto en su ventana."
-    ],
-    "en": [
-      "The join-the-channel mission no longer closes the game"
-    ]
-  },
-  {
-    "id": "2026-12-21-b",
-    "fecha": "2026-12-21",
-    "icono": "🛡️",
-    "titulo": "¡Llegan los clanes! (beta)",
-    "puntos": [
-      "Nueva pantalla Clan: únete gratis a un clan o funda el tuyo.",
-      "Guerra de clanes cada día contra un clan de vuestro nivel: 2 ataques por jugador y premio para los que atacan.",
-      "Regalaos energía entre compañeros, cumplid misiones semanales juntos y subid en el ranking semanal de clanes.",
-      "Tronagrifo ya tiene su vídeo de entrada en el modo historia."
-    ],
-    "en": [
-      "New Clan screen: join a clan for free or found your own",
-      "Daily clan war against a clan of your level, with prizes for everyone who attacks",
-      "Give energy to clanmates, complete weekly missions together and climb the weekly clan ranking"
-    ]
-  },
-  {
-    "id": "2026-12-21-a",
-    "fecha": "2026-12-21",
-    "icono": "🎬",
-    "titulo": "Nuevos vídeos en el modo historia",
-    "puntos": [
-      "Excavatitán, Yetiglaz, Leonsol y Umbradrako ya tienen su vídeo de entrada al llegar a su combate de guardián.",
-      "Puedes verlos también en la galería de vídeos."
-    ],
-    "en": [
-      "Excavatitán, Yetiglaz, Leonsol and Umbradrako now have their own entrance video in story mode"
-    ]
-  },
-  {
-    "id": "2026-12-19-b",
-    "fecha": "2026-12-19",
-    "icono": "🛠️",
-    "titulo": "Arreglo en el modo historia",
-    "puntos": [
-      "Los guardianes de la historia, como Tronagrifo del Pico Tormenta, ya usan su propio dibujo al lanzar la definitiva (antes salía la de Fenrayo, el lobo eléctrico)."
-    ],
-    "en": [
-      "Story guardians now show their own art when using their ultimate"
-    ]
-  },
-  {
-    "id": "2026-12-19-a",
-    "fecha": "2026-12-19",
-    "icono": "🛠️",
-    "titulo": "Novedades y arreglos de Criaturix",
-    "foto": "bg/banner.jpg",
-    "puntos": [
-      "El juego abre mucho más rápido con mala conexión y ya no se queda atascado en la pantalla de carga.",
-      "Al abrir el juego ya no suena la música antigua antes de la nueva.",
-      "Vampiro Umbral ya mira hacia el lado correcto en los combates.",
-      "La misión de unirse al canal ya no cierra el juego en el ordenador.",
-      "Nuevo: misión diaria fija «Mira 5 anuncios», con 200 monedas y 10 gemas de premio.",
-      "Nuevo: al ganar un combate puedes duplicar las monedas viendo un anuncio.",
-      "7 criaturas más tienen su vídeo de evolución: Espinox, Ignibug, Pulpín, Hongui, Pyrito, Ajolín y Pandi."
-    ],
-    "en": [
-      "Faster loading on slow connections",
-      "Old music no longer plays at start",
-      "Vampiro Umbral now faces the right way",
-      "The channel mission no longer closes the game on desktop",
-      "New daily mission: watch 5 ads for 200 coins and 10 gems",
-      "Double your coins after a win with an ad",
-      "7 more creatures with evolution videos"
-    ]
-  }
+ {
+  "id": "2026-12-24-a",
+  "fecha": "2026-12-24",
+  "icono": "🔥",
+  "titulo": "Criaturas con animaciones de verdad",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Pyrodrake e Infernyx ya se mueven de verdad en los combates: respiran, atacan, lanzan su poder, reciben golpes y caen al ser derrotados.",
+   "Pronto llegarán más criaturas animadas."
+  ],
+  "en": [
+   "Pyrodrake and Infernyx now have real battle animations",
+   "More animated creatures coming soon"
+  ]
+ },
+ {
+  "id": "2026-12-23-b",
+  "fecha": "2026-12-23",
+  "icono": "🏰",
+  "titulo": "¡Nuevo modo Aldea!",
+  "puntos": [
+   "Construye tu propia aldea: ayuntamiento, recursos, muros, defensas y cuarteles. Está en el botón Aldea del menú de abajo.",
+   "Al tocar un edificio salen botones redondos (Info, Mejorar, Mover, Entrenar, Recoger, Demoler) y las defensas muestran su alcance para que sepas dónde colocarlas.",
+   "Ritmo normal de juego: los recursos se producen a velocidad real y mejorar edificios lleva su tiempo (de 30 segundos a 6 horas según el nivel).",
+   "Entrena tropas de criaturas y ataca aldeas rivales para ganar recursos, estrellas y trofeos de aldea.",
+   "Tus tropas cambian a su forma evolucionada cuando subes su edificio a nivel 4, y puedes guardar tus ejércitos para repetirlos con un toque.",
+   "Héroes con poderes especiales: Drakón, Tiburex, Espinox y, en el Altar mítico, tus criaturas míticas y legendarias.",
+   "Tu aldea se guarda también en la nube, así que no la pierdes si cambias de móvil.",
+   "Es una versión de prueba: cuéntanos qué te parece y qué cambiarías."
+  ],
+  "en": [
+   "New Village mode!",
+   "Build your own village, train creature troops and raid rival villages"
+  ]
+ },
+ {
+  "id": "2026-12-23-a",
+  "fecha": "2026-12-23",
+  "icono": "⚔️",
+  "titulo": "Arreglo en las guerras de clanes",
+  "puntos": [
+   "Las guerras de clanes ahora tienen siempre al menos 10 rivales (o el doble de los miembros del clan), así los clanes pequeños también tienen a quién atacar. Las guerras de hoy se amplían al abrir la pestaña de Guerra.",
+   "Si te quedan ataques de guerra, ahora puedes usarlos aunque todos los rivales ya tengan 3⭐: no sumas estrellas, pero ganas monedas y experiencia.",
+   "Si un día no se encuentra rival para tu clan, la pestaña de Guerra ahora te lo dice.",
+   "Las misiones de estrellas del clan solo cuentan las estrellas nuevas que consigue el clan.",
+   "Misiones diarias: la misión de anuncios ahora va antes del cofre y cuenta para abrirlo. Si en tu zona no hay anuncios disponibles, no te bloquea el cofre."
+  ],
+  "en": [
+   "Clan wars fix",
+   "Clan wars now always have at least 10 rivals",
+   "You can now use your war attacks even if every rival already has 3 stars"
+  ]
+ },
+ {
+  "id": "2026-12-22-c",
+  "fecha": "2026-12-22",
+  "icono": "🛡️",
+  "titulo": "Escudos de clan nuevos",
+  "puntos": [
+   "12 escudos nuevos para elegir al fundar tu clan o desde sus ajustes.",
+   "El aro del escudo muestra la liga del clan (Bronce, Plata, Oro, Diamante o Leyenda) según las copas de sus miembros: de un vistazo sabes lo fuerte que es cada rival."
+  ],
+  "en": [
+   "12 new clan shields",
+   "The shield ring shows the clan league"
+  ]
+ },
+ {
+  "id": "2026-12-22-b",
+  "fecha": "2026-12-22",
+  "icono": "🛠️",
+  "titulo": "Mejoras y arreglos",
+  "puntos": [
+   "Al elegir una criatura para tu equipo ya ves sus 4 poderes: qué hacen, cuánto daño o curación dan y cuándo se desbloquean.",
+   "Arreglado el botón «Recoger» del premio diario de la pantalla de inicio.",
+   "En el Coliseo de las Estrellas las criaturas ya pisan el círculo de combate.",
+   "Nuevos clanes rivales en las guerras y en el ranking semanal desde el primer día."
+  ],
+  "en": [
+   "See all 4 powers of a creature when picking your team",
+   "Fixed the daily prize button on the home screen",
+   "More rival clans in wars and the weekly ranking"
+  ]
+ },
+ {
+  "id": "2026-12-22-a",
+  "fecha": "2026-12-22",
+  "icono": "🛠️",
+  "titulo": "Pequeño arreglo",
+  "puntos": [
+   "El poder de tus criaturas ya se ve entero en la pantalla Equipo, aunque sea un número muy grande."
+  ],
+  "en": [
+   "Creature power now shows in full on the Team screen"
+  ]
+ },
+ {
+  "id": "2026-12-21-d",
+  "fecha": "2026-12-21",
+  "icono": "🏅",
+  "titulo": "Logros con medallas nuevas",
+  "puntos": [
+   "Cada logro tiene ahora su propia medalla dibujada, y al conseguirlo sale la suya.",
+   "Arreglada la pantalla negra que salía en algunos móviles al volver al juego después de minimizarlo."
+  ],
+  "en": [
+   "Every achievement now has its own medal",
+   "Fixed a black screen when coming back to the game after minimizing it"
+  ]
+ },
+ {
+  "id": "2026-12-21-c",
+  "fecha": "2026-12-21",
+  "icono": "🛠️",
+  "titulo": "Arreglo: misión de unirse al canal",
+  "puntos": [
+   "La misión de unirse al canal oficial ya no cierra el juego, ni en el móvil ni en el ordenador. En el ordenador se abre una página con el botón para ir al canal y el juego sigue abierto en su ventana."
+  ],
+  "en": [
+   "The join-the-channel mission no longer closes the game"
+  ]
+ },
+ {
+  "id": "2026-12-21-b",
+  "fecha": "2026-12-21",
+  "icono": "🛡️",
+  "titulo": "¡Llegan los clanes! (beta)",
+  "puntos": [
+   "Nueva pantalla Clan: únete gratis a un clan o funda el tuyo.",
+   "Guerra de clanes cada día contra un clan de vuestro nivel: 2 ataques por jugador y premio para los que atacan.",
+   "Regalaos energía entre compañeros, cumplid misiones semanales juntos y subid en el ranking semanal de clanes.",
+   "Tronagrifo ya tiene su vídeo de entrada en el modo historia."
+  ],
+  "en": [
+   "New Clan screen: join a clan for free or found your own",
+   "Daily clan war against a clan of your level, with prizes for everyone who attacks",
+   "Give energy to clanmates, complete weekly missions together and climb the weekly clan ranking"
+  ]
+ },
+ {
+  "id": "2026-12-21-a",
+  "fecha": "2026-12-21",
+  "icono": "🎬",
+  "titulo": "Nuevos vídeos en el modo historia",
+  "puntos": [
+   "Excavatitán, Yetiglaz, Leonsol y Umbradrako ya tienen su vídeo de entrada al llegar a su combate de guardián.",
+   "Puedes verlos también en la galería de vídeos."
+  ],
+  "en": [
+   "Excavatitán, Yetiglaz, Leonsol and Umbradrako now have their own entrance video in story mode"
+  ]
+ },
+ {
+  "id": "2026-12-19-b",
+  "fecha": "2026-12-19",
+  "icono": "🛠️",
+  "titulo": "Arreglo en el modo historia",
+  "puntos": [
+   "Los guardianes de la historia, como Tronagrifo del Pico Tormenta, ya usan su propio dibujo al lanzar la definitiva (antes salía la de Fenrayo, el lobo eléctrico)."
+  ],
+  "en": [
+   "Story guardians now show their own art when using their ultimate"
+  ]
+ },
+ {
+  "id": "2026-12-19-a",
+  "fecha": "2026-12-19",
+  "icono": "🛠️",
+  "titulo": "Novedades y arreglos de Criaturix",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "El juego abre mucho más rápido con mala conexión y ya no se queda atascado en la pantalla de carga.",
+   "Al abrir el juego ya no suena la música antigua antes de la nueva.",
+   "Vampiro Umbral ya mira hacia el lado correcto en los combates.",
+   "La misión de unirse al canal ya no cierra el juego en el ordenador.",
+   "Nuevo: misión diaria fija «Mira 5 anuncios», con 200 monedas y 10 gemas de premio.",
+   "Nuevo: al ganar un combate puedes duplicar las monedas viendo un anuncio.",
+   "7 criaturas más tienen su vídeo de evolución: Espinox, Ignibug, Pulpín, Hongui, Pyrito, Ajolín y Pandi."
+  ],
+  "en": [
+   "Faster loading on slow connections",
+   "Old music no longer plays at start",
+   "Vampiro Umbral now faces the right way",
+   "The channel mission no longer closes the game on desktop",
+   "New daily mission: watch 5 ads for 200 coins and 10 gems",
+   "Double your coins after a win with an ad",
+   "7 more creatures with evolution videos"
+  ]
+ }
 ]
