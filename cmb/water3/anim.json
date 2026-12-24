@@ -1,0 +1,56 @@
+{
+ "idle": {
+  "n": 8,
+  "cols": 8,
+  "w": 158,
+  "h": 204,
+  "ax": 80,
+  "ay": 203,
+  "fps": 12,
+  "loop": true
+ },
+ "attack": {
+  "n": 12,
+  "cols": 12,
+  "w": 185,
+  "h": 209,
+  "ax": 80,
+  "ay": 208,
+  "fps": 12,
+  "loop": false
+ },
+ "power": {
+  "n": 26,
+  "cols": 26,
+  "w": 185,
+  "h": 283,
+  "ax": 80,
+  "ay": 283,
+  "fps": 12,
+  "loop": false
+ },
+ "hit": {
+  "n": 11,
+  "cols": 11,
+  "w": 185,
+  "h": 209,
+  "ax": 80,
+  "ay": 209,
+  "fps": 12,
+  "loop": false
+ },
+ "death": {
+  "n": 22,
+  "cols": 22,
+  "w": 185,
+  "h": 212,
+  "ax": 80,
+  "ay": 196,
+  "fps": 12,
+  "loop": false
+ },
+ "_info": {
+  "alto_cuerpo": 200,
+  "mira": "derecha"
+ }
+}

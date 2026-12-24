@@ -668,7 +668,7 @@ const ATK=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1','
 const atkSrc=(f,t)=>'atk/'+({img:'',myth:'m_',leg:'l_',story:'s_',skin:'k_'}[f.split('/')[0]]||'')+f.split('/')[1].replace('.webp',`_${t}.webp`);
 ATK.forEach(f=>['a','h'].forEach(t=>ld(atkSrc(f,t))));
 // animaciones de combate (vídeos de Flow): idle/attack/power/hit/death; si no cargan queda la imagen fija
-const CMB=new Set(['fire2','fire3']),CMBD={};
+const CMB=new Set(['fire1','fire2','fire3','water1','water2','water3']),CMBD={};
 function cmbKey(u){if(u.boss||u.sk||u.gd!=null)return null;const m=/^img\/(\w+)\.webp$/.exec(u.img||'');return m&&CMB.has(m[1])?m[1]:null;}
 function cmbLoad(k){return CMBD[k]||(CMBD[k]=fetch(`cmb/${k}/anim.json`).then(r=>r.json()).then(async m=>{const S={};await Promise.all(Object.keys(m).filter(x=>x[0]!=='_').map(x=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{S[x]=i;ok();};i.onerror=no;i.src=`cmb/${k}/${x}.webp`;})));return {m,S};}).catch(()=>null));}
 function cmbAttach(u){const k=cmbKey(u);if(!k)return;cmbLoad(k).then(d=>{if(!d||!u.el||!u.el.isConnected||u.cm)return;const bd=u.el.querySelector('.body'),im=bd&&bd.querySelector('img');if(!im)return;
