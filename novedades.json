@@ -1,5 +1,20 @@
 [
  {
+  "id": "2026-12-26-e",
+  "fecha": "2026-12-26",
+  "icono": "🎨",
+  "titulo": "Inicio más limpio",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "En el inicio ahora solo se ve el nivel encima de la cabeza de cada criatura.",
+   "Arreglado el giro de los círculos mágicos de las criaturas de los lados."
+  ],
+  "en": [
+   "Home screen now shows only the level above each creature",
+   "Fixed the side magic circles spinning wrong"
+  ]
+ },
+ {
   "id": "2026-12-26-d",
   "fecha": "2026-12-26",
   "icono": "🔗",
