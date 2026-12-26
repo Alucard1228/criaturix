@@ -331,6 +331,9 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .mon .fig{height:calc(100% - 34px)}
 .mon.l img{transform:scaleX(-1)}
 .mon.l .fig{animation-delay:-1s}.mon.r .fig{animation-delay:-2s}
+.mon .fig{position:relative}.mon.ma .fig{animation:none}.mon.ma .fig>img{visibility:hidden}
+.mon .mac{position:absolute;bottom:0;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 8px 6px #000a)}.mon .mac.fx{transform:translateX(-50%) scaleX(-1)}
+.trio.intro .mon.c .mac{animation:monLead 1.6s ease-out 1.1s both}
 /* entrada épica del equipo: aparecen una a una con un destello de su color sobre el círculo */
 .trio.intro .mon{animation:monIn .75s cubic-bezier(.2,1.4,.4,1) both}
 .trio.intro .mon.l{animation-delay:.15s}.trio.intro .mon.r{animation-delay:.55s}.trio.intro .mon.c{animation-delay:1s}
@@ -499,7 +502,7 @@ const {LINES,EL,BASE,ROLE,SMUL,LMIN,LMAX,RAR,ITEM,IBON,PBON,ANY_I,ANY_P,EN_MAX,E
 const COL={fire:'#ff6a2a',water:'#3fa9ff',plant:'#4fcf4a',elec:'#ffd23f',earth:'#c8873a',ice:'#7fdcff',light:'#ffe680',shadow:'#a64dff'};
 const STAGE=['Cría','Adulta','Forma final'],RCOL=['#b9c2cc','#4fe06a','#4a9bff','#c06bff','#ffa22e'];
 // criaturas con animación real: en menús se cambia la imagen fija por su versión animada (si falla, vuelve la fija)
-const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3']);
+const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1']);
 function animSwap(i){if(!i||i.tagName!=='IMG'||i.closest('.unit'))return;const s=i.getAttribute('src')||'',m=/^img\/(\w+)\.webp$/.exec(s);if(!m||!ANIM_K.has(m[1]))return;
   i.setAttribute('src',`cmb/${m[1]}/menu.webp`);const back=()=>{if(i.getAttribute('src')!==s&&/cmb\//.test(i.getAttribute('src')||''))i.setAttribute('src',s);};i.addEventListener('error',back,{once:true});i.addEventListener('load',()=>{if(!i.naturalWidth)back();},{once:true});setTimeout(()=>{if(i.isConnected&&(!i.complete||!i.naturalWidth))back();},9000);}
 new MutationObserver(L=>L.forEach(r=>{if(r.type==='attributes')animSwap(r.target);else r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')animSwap(n);else n.querySelectorAll&&n.querySelectorAll('img').forEach(animSwap);});})).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
@@ -1442,6 +1445,31 @@ $('vAdm').addEventListener('change',e=>{if(e.target.dataset.k){prz.sel[e.target.
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 // ---------- inicio: el equipo de 3 en pose ----------
+// equipo del inicio vivo: respiran, cada rato una hace un gesto y al tocarla reacciona (vídeos de Flow en cmb/<k>/m)
+const MENU_K=new Set(['fire1','water1','plant1']),MAD={},MAS={};let maOn=false,maLastG=0;
+function maLoad(k){return MAD[k]||(MAD[k]=fetch(`cmb/${k}/m/anim.json`).then(r=>r.json()).then(m=>{const S={},ld=x=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{S[x]=i;ok();};i.onerror=no;i.src=`cmb/${k}/m/${x}.webp`;});
+  return ld('idle').then(()=>{ld('gesto').catch(()=>{});ld('toque').catch(()=>{});return {m,S};});}).catch(()=>null));}
+function maAttach(mon,k,pos){maLoad(k).then(d=>{if(!d||!mon.isConnected||mon.querySelector('.mac'))return;const fig=mon.querySelector('.fig'),im=fig&&fig.querySelector('img');if(!im)return;
+  const cv=document.createElement('canvas');cv.className='mac'+(pos==='l'?'':' fx');fig.appendChild(cv);mon.classList.add('ma');
+  const st=MAS[pos]&&MAS[pos].k===k?MAS[pos]:(MAS[pos]={k,seg:'idle',t0:performance.now(),next:performance.now()+4000+Math.random()*5000});
+  st.d=d;st.cv=cv;st.ctx=cv.getContext('2d');st.im=im;st.mon=mon;st.h=0;maRun();});}
+function maPlay(st,seg){if(!st||!st.d||!st.d.S[seg])return 0;st.pv={seg:st.seg,f:st.f|0,t:performance.now()};st.seg=seg;st.t0=performance.now();const m=st.d.m[seg];return m.n/m.fps*1000;}
+function maRun(){if(maOn)return;maOn=true;requestAnimationFrame(maTick);}
+function maDraw(st,seg,f,al){const M=st.d.m[seg],I=st.d.S[seg];if(!M||!I)return;f=Math.min(f,M.n-1);const cols=M.cols||M.n,k=st.h*.97/200*st.r,cx=st.cv.width/2,by=st.cv.height-1;
+  st.ctx.globalAlpha=al;st.ctx.drawImage(I,(f%cols)*M.w,Math.floor(f/cols)*M.h,M.w,M.h,cx-M.ax*k,by-M.ay*k,M.w*k,M.h*k);st.ctx.globalAlpha=1;}
+function maTick(now){const L=Object.values(MAS).filter(st=>st.cv&&st.cv.isConnected);if(!L.length){maOn=false;return;}
+  if(document.hidden||!document.querySelector('#vHome.on')){requestAnimationFrame(maTick);return;}
+  L.forEach(st=>{const fig=st.cv.parentElement,ih=st.im.naturalHeight?Math.min(fig.clientHeight,st.im.clientWidth*st.im.naturalHeight/st.im.naturalWidth||1e9):fig.clientHeight;
+    if(ih&&Math.abs(ih-st.h)>1){st.h=ih;st.r=Math.min(2,devicePixelRatio||1);const W=ih*2.4,H=ih*1.35;st.cv.style.width=W+'px';st.cv.style.height=H+'px';st.cv.width=Math.round(W*st.r);st.cv.height=Math.round(H*st.r);}
+    if(!st.h)return;
+    if(st.seg==='idle'&&now>st.next&&now-maLastG>3500&&st.d.S.gesto&&!document.querySelector('#trio.intro[data-intro="1"]')){maLastG=now;maPlay(st,'gesto');st.next=now+7000+Math.random()*7000;}
+    const m=st.d.m[st.seg];let f=Math.floor((now-st.t0)/1000*m.fps);
+    if(m.pp){const P=Math.max(1,2*m.n-2),g=f%P;f=g<m.n?g:P-g;}else if(f>=m.n){st.pv={seg:st.seg,f:m.n-1,t:now};st.seg='idle';st.t0=now;f=0;}
+    st.f=f;st.ctx.clearRect(0,0,st.cv.width,st.cv.height);maDraw(st,st.seg,f,1);
+    if(st.pv){const q=(now-st.pv.t)/180;if(q>=1)st.pv=null;else maDraw(st,st.pv.seg,st.pv.f,1-q);}});
+  requestAnimationFrame(maTick);}
+function maHome(ord){['c','l','r'].forEach((p,i)=>{const c=ord[i],mon=document.querySelector(`#trio .mon.${p}`);if(!c||!mon)return;const m=/^img\/(\w+)\.webp$/.exec(imgC(c));if(m&&MENU_K.has(m[1]))maAttach(mon,m[1],p);});}
+
 // entrada: se ve al abrir el juego, al volver al inicio tras un rato fuera o si cambia el equipo
 let hiKey='',hiAt=0,hiT=0;
 function homeIntro(ord){const tr=$('trio'),k=ord.map(c=>c?c.i+'.'+c.s:'-').join(),t=Date.now();
@@ -1462,9 +1490,12 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
-  homeIntro(ord);
+  homeIntro(ord);maHome(ord);
   const ready=S.exp&&expAct().filter(x=>now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
-$('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
+$('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;
+  const p=['c','l','r'].find(x=>m.classList.contains(x)),st=MAS[p];
+  if(st&&st.cv&&st.cv.isConnected&&st.d.S.toque&&st.seg!=='toque'){maPlay(st,'toque');const c=G.cr(+m.dataset.c);try{SFX.play(c?LINES[c.l].e:'tap')}catch(e){}if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}setTimeout(()=>{if(document.querySelector('#vHome.on'))show('vSant');},700);return;}
+  show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hStory').onclick=()=>show('vStory');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
 G.on(()=>{if(document.querySelector('#vHome.on'))renderHome();});
 // si la app se cerró sin poder mandar el final de un combate, se manda ahora (así no cuenta como derrota)

@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-26-b",
+  "fecha": "2026-12-26",
+  "icono": "✨",
+  "titulo": "Tu equipo cobra vida en el inicio",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Al abrir el juego tu equipo aparece uno a uno con un destello de su elemento.",
+   "Drakón, Tiburex y Espinox ya están vivos en el inicio: respiran, de vez en cuando hacen un gesto y si los tocas reaccionan.",
+   "Pronto llegarán más criaturas."
+  ],
+  "en": [
+   "Your team now makes an entrance on the home screen",
+   "Drakón, Tiburex and Espinox breathe, do gestures and react when tapped",
+   "More creatures coming soon"
+  ]
+ },
+ {
   "id": "2026-12-26-a",
   "fecha": "2026-12-26",
   "icono": "🌋",
