@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-26-f",
+  "fecha": "2026-12-26",
+  "icono": "🐾",
+  "titulo": "Pantalla de equipo renovada y mascotas en la arena",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Las mascotas ahora te acompañan en la arena, junto a su criatura.",
+   "En la pantalla de equipo: tamaños según la etapa (cría, adulta, forma final), la mascota siempre a escala y los huecos de runa, esfera y mascota a la vista.",
+   "Letras más pequeñas en la cabecera para que se vea mejor tu criatura."
+  ],
+  "en": [
+   "Pets now join their creature in the arena",
+   "Team screen: sizes by stage, pets to scale, rune/orb/pet slots visible",
+   "Smaller header text"
+  ]
+ },
+ {
   "id": "2026-12-26-e",
   "fecha": "2026-12-26",
   "icono": "🎨",

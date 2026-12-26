@@ -152,6 +152,13 @@ button:disabled{opacity:.45;cursor:default}
 @keyframes ghin{from{opacity:0;transform:translate(-50%,40%) scale(.5)}}
 .unit.ko{filter:none;opacity:1}
 .unit.ko .body{display:none}
+/* mascota junto a su criatura en la arena (solo se ve; su bonus ya va en las estadísticas) */
+.unit .upet{position:absolute;bottom:0;left:-14%;height:30%;width:auto;pointer-events:none;z-index:-1;transform-origin:50% 100%;animation:upHop var(--ph,1.6s) ease-in-out infinite;filter:drop-shadow(0 0 5px var(--g)) drop-shadow(0 3px 2px #0008)}
+.unit.foe .upet{left:auto;right:-14%}
+.unit .upet.fly{bottom:42%;height:26%;animation:upFly 2.4s ease-in-out infinite}
+.unit.ko .upet{display:none}
+@keyframes upHop{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-12%) scale(.96,1.05)}60%{transform:translateY(0) scale(1.06,.94)}}
+@keyframes upFly{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14%) rotate(3deg)}}
 .unit.ko .hp b{background:#555}
 .cin{position:absolute;inset:0;z-index:186;pointer-events:none;overflow:hidden}
 .cine{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);cursor:pointer}.cine canvas{display:block}.cine .sk2{position:absolute;right:10px;bottom:10px;font:600 12px system-ui;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:5px 10px}.cine .nm2{position:absolute;left:0;right:0;bottom:9%;text-align:center;font-size:28px;pointer-events:none}
@@ -343,6 +350,14 @@ function protUI(){units.forEach(u=>{if(!u.el||u.gd==null)return;const p=!!(B?B.p
 setInterval(()=>{fitCtl();protUI();},400);
 // combates que no gastan energía: jefe, torneo, historia nueva y modo admin
 const freeF=()=>!!(G.clanMode||G.bossMode||G.tourMode||(G.storyMode!=null&&G.storyMode>=(G.S.sto|0))||(G.S.adm&&G.S.freeEn));
+const PFLY=new Set(['fire_pet4','fire_pet5','elec_pet1','shadow_pet1','shadow_pet3']),PFLIP=new Set(['fire_pet2','fire_pet4','plant_pet3','plant_pet4','plant_pet5']);
+function petAdd(u){if(u.boss||u.gd!=null||!u.el)return;try{
+  let c,it;if(u.side==='me'){const SN=B&&G.S.fight&&G.S.fight.snap,L=SN?SN.cr:my;c=L&&L[u.i];const id=c&&c.eq&&c.eq.pet;it=id&&(((SN&&SN.items)||[]).find(x=>x.i===id)||CORE.item(G.S,id));}
+  else{c=foe&&foe.team&&foe.team[u.i];const id=c&&c.eq&&c.eq.pet;it=id&&(foe.items||[]).find(x=>x.i===id);}
+  if(!it||it.t!=='pet'||!it.e)return;const key=`${it.e}_pet${it.r+1}`,im=document.createElement('img');im.className='upet'+(PFLY.has(key)?' fly':'');im.alt='';im.dataset.k=key;im.src=`sets/${key}_f1.webp`;
+  im.style.setProperty('--g',(G.RCOL||[])[it.r]||'#fff');im.style.setProperty('--ph',(1.3+Math.random()*.6).toFixed(2)+'s');
+  const fl=PFLIP.has(key)!==(u.side==='foe');if(fl)im.style.scale='-1 1';im.onerror=()=>im.remove();u.el.appendChild(im);petTick();}catch(e){}}
+let petT=0;function petTick(){if(petT)return;let f=0;petT=setInterval(()=>{const L=document.querySelectorAll('.unit .upet');if(!L.length){clearInterval(petT);petT=0;return;}f^=1;L.forEach(i=>{i.src=`sets/${i.dataset.k}_f${f+1}.webp`;});},340);}
 function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
 function drawPick(){$('myTeam').innerHTML=[0,1,2].map(i=>{const m=my[i];return m?`<button class="pick" data-i="${i}" style="--c:${COL[LINES[m.l].e]}"><img src="${G.imgC(m)}" class="${RF.has(G.imgC(m))?'':'me'}" alt=""><span><img class="eic" src="icons/${LINES[m.l].e}.webp" alt="">${esc((m.nick||LINES[m.l].n[m.s]))} · ${m.v}</span></button>`:`<button class="pick" data-i="${i}" style="--c:#7a5530"><span style="font-size:30px;line-height:62px">＋</span><span>Vacío</span></button>`}).join('');
@@ -370,7 +385,7 @@ function setup(){if(!foe)return;if(bossPV){bossPV.stop();bossPV=null;}{const a=C
   units.forEach(u=>{const [x,b]=u.boss?[65,20]:gdT&&u.side==='foe'?GPOS[slotOf(u)]:POS[u.side][slotOf(u)],e=document.createElement('div');
     e.className='unit '+u.side+(u.boss?' bossu':'')+(u.gd!=null?' gdu':'')+(u.myth&&!u.boss?' fly':'')+(RF.has(u.img)?' rf':'');e.style.setProperty('--ia',(2.2+Math.random()*1.1).toFixed(2)+'s');e.style.setProperty('--id',(-Math.random()*3).toFixed(2)+'s');e.style.setProperty('--tl',(Math.random()<.5?-1:1)*(.6+Math.random()*.8)+'deg');e.style.left=x+'%';e.style.bottom=(b+(u.boss?0:ADY[arK]||0))+'%';e.style.height=(u.boss?Math.min(46,scr.clientWidth*.62/.649/Math.max(1,scr.clientHeight)*100):u.gd!=null?HGT[2]*1.25:HGT[u.s])+'%';e.style.zIndex=100-b;e.style.setProperty('--c',COL[u.k]);
     e.innerHTML=`<div class="hp"><b><img class="eic" src="icons/${u.k}.webp" alt="${EL[u.k]}">${esc(u.name)} · ${u.lvl}</b><div class="bar"><i></i><span></span></div><div class="st"></div></div><div class="body"><img src="${u.img}" alt="${esc(u.name)}"></div>`;
-    scr.appendChild(e);u.el=e;bar(u);
+    scr.appendChild(e);u.el=e;bar(u);petAdd(u);
     cmbAttach(u);
     if(u.boss&&window.PVid){const bd=e.querySelector('.body'),im=bd.querySelector('img'),cv=document.createElement('canvas');cv.width=432;cv.height=666;cv.className='bv';bd.appendChild(cv);
       bossPV=PVid(cv,{onShow:()=>{im.style.opacity=0;cv.style.opacity=1;},onFail:()=>{im.style.opacity=1;cv.remove();}});
