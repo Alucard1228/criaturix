@@ -356,7 +356,8 @@ function petAdd(u){if(u.boss||u.gd!=null||!u.el)return;try{
   else{c=foe&&foe.team&&foe.team[u.i];const id=c&&c.eq&&c.eq.pet;it=id&&(foe.items||[]).find(x=>x.i===id);}
   if(!it||it.t!=='pet'||!it.e)return;const key=`${it.e}_pet${it.r+1}`,im=document.createElement('img');im.className='upet'+(PFLY.has(key)?' fly':'');im.alt='';im.dataset.k=key;im.src=`sets/${key}_f1.webp`;
   im.style.setProperty('--g',(G.RCOL||[])[it.r]||'#fff');im.style.setProperty('--ph',(1.3+Math.random()*.6).toFixed(2)+'s');
-  const fl=PFLIP.has(key)!==(u.side==='foe');if(fl)im.style.scale='-1 1';im.onerror=()=>im.remove();u.el.appendChild(im);petTick();}catch(e){}}
+  // las mascotas miran a la izquierda (las de PFLIP al revés); en tu lado las criaturas miran a la derecha, así que se giran igual que ellas
+  const fl=PFLIP.has(key)!==(u.side==='me');im.style.scale=fl?'-1 1':'1 1';im.onerror=()=>im.remove();u.el.appendChild(im);petTick();}catch(e){}}
 let petT=0;function petTick(){if(petT)return;let f=0;petT=setInterval(()=>{const L=document.querySelectorAll('.unit .upet');if(!L.length){clearInterval(petT);petT=0;return;}f^=1;L.forEach(i=>{i.src=`sets/${i.dataset.k}_f${f+1}.webp`;});},340);}
 function preview(){const B=new CORE.Battle(G.S,my,foe.team,1,foe.items);return B.units;}
 let slot=0;
