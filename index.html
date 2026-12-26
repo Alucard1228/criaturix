@@ -331,6 +331,23 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .mon .fig{height:calc(100% - 34px)}
 .mon.l img{transform:scaleX(-1)}
 .mon.l .fig{animation-delay:-1s}.mon.r .fig{animation-delay:-2s}
+/* entrada épica del equipo: aparecen una a una con un destello de su color sobre el círculo */
+.trio.intro .mon{animation:monIn .75s cubic-bezier(.2,1.4,.4,1) both}
+.trio.intro .mon.l{animation-delay:.15s}.trio.intro .mon.r{animation-delay:.55s}.trio.intro .mon.c{animation-delay:1s}
+@keyframes monIn{0%{opacity:0;transform:translateX(-50%) translateY(-18%) scale(.55)}55%{opacity:1}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+.mon .fl{position:absolute;left:50%;bottom:22px;width:150%;aspect-ratio:2.6;transform:translate(-50%,50%) scale(.1);border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,#fff 0,var(--c) 35%,color-mix(in srgb,var(--c) 40%,transparent) 60%,transparent 100%);mix-blend-mode:screen;z-index:-1}
+.mon .bm{position:absolute;left:50%;bottom:22px;width:46%;height:120%;transform:translateX(-50%) scaleY(0);transform-origin:50% 100%;pointer-events:none;opacity:0;
+  background:linear-gradient(to top,color-mix(in srgb,var(--c) 85%,#fff),transparent);filter:blur(6px);mix-blend-mode:screen}
+.trio.intro .mon .fl{animation:monFl .9s ease-out both}.trio.intro .mon .bm{animation:monBm .8s ease-out both}
+.trio.intro .mon.l .fl,.trio.intro .mon.l .bm{animation-delay:.1s}.trio.intro .mon.r .fl,.trio.intro .mon.r .bm{animation-delay:.5s}.trio.intro .mon.c .fl,.trio.intro .mon.c .bm{animation-delay:.95s}
+@keyframes monFl{0%{opacity:0;transform:translate(-50%,50%) scale(.1)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,50%) scale(1.25)}}
+@keyframes monBm{0%{opacity:0;transform:translateX(-50%) scaleY(0)}30%{opacity:.9;transform:translateX(-50%) scaleY(1)}100%{opacity:0;transform:translateX(-50%) scaleY(1.1)}}
+.trio.intro .mon .nm{animation:monNm .4s ease-out both}.trio.intro .mon.l .nm{animation-delay:.6s}.trio.intro .mon.r .nm{animation-delay:1s}.trio.intro .mon.c .nm{animation-delay:1.45s}
+@keyframes monNm{0%{opacity:0;transform:translateY(8px) scale(.8)}100%{opacity:1;transform:none}}
+.trio.intro .mon.c .fig img{animation:monLead 1.6s ease-out 1.1s both}
+@keyframes monLead{0%{filter:drop-shadow(0 8px 6px #000a) brightness(2.2)}30%{filter:drop-shadow(0 0 18px var(--c)) brightness(1.3)}100%{filter:drop-shadow(0 8px 6px #000a)}}
+@media (prefers-reduced-motion:reduce){.trio.intro .mon,.trio.intro .mon *{animation:none!important}}
 @keyframes hb{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985) translateY(1%)}}
 .mon.empty .fig{opacity:.35;font-size:60px;align-items:center}
 .hbtns{position:absolute;left:12px;right:12px;bottom:14px;z-index:3;display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
@@ -1425,6 +1442,16 @@ $('vAdm').addEventListener('change',e=>{if(e.target.dataset.k){prz.sel[e.target.
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 // ---------- inicio: el equipo de 3 en pose ----------
+// entrada: se ve al abrir el juego, al volver al inicio tras un rato fuera o si cambia el equipo
+let hiKey='',hiAt=0,hiT=0;
+function homeIntro(ord){const tr=$('trio'),k=ord.map(c=>c?c.i+'.'+c.s:'-').join(),t=Date.now();
+  const go=k!==hiKey||t-hiAt>90e3;hiKey=k;if(!go){if(tr.dataset.intro!=='1')tr.classList.remove('intro');return;}
+  hiAt=t;tr.classList.remove('intro');void tr.offsetWidth;tr.classList.add('intro');tr.dataset.intro='1';clearTimeout(hiT);
+  const el={};ord.forEach((c,i)=>{if(c)el[['c','l','r'][i]]=LINES[c.l].e;});
+  [['l',150],['r',550],['c',1000]].forEach(([p,ms])=>{if(el[p])setTimeout(()=>{try{SFX.play(el[p])}catch(e){}},ms);});
+  hiT=setTimeout(()=>{tr.dataset.intro='';},2800);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiAt=Math.min(hiAt,Date.now()-80e3);});
+function homeIntroAgain(){hiKey='';renderHome();}
 function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
   gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
   {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${CORE.isVip(S,now())?'👑 ':''}${esc(S.name||'Tú')}</small>${CORE.achCount(S)||CORE.socLeft(S)?'<span class="dot"></span>':''}`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
@@ -1434,7 +1461,8 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
    evHome();s1Home();avHome();}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
-    const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
+    const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
+  homeIntro(ord);
   const ready=S.exp&&expAct().filter(x=>now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;show('vSant');};
 $('hFight').onclick=()=>show('vComb');$('hStory').onclick=()=>show('vStory');$('hTeam').onclick=()=>show('vSant');$('hExp').onclick=()=>show('vExp');
