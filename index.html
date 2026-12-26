@@ -484,7 +484,7 @@ const STAGE=['Cría','Adulta','Forma final'],RCOL=['#b9c2cc','#4fe06a','#4a9bff'
 // criaturas con animación real: en menús se cambia la imagen fija por su versión animada (si falla, vuelve la fija)
 const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3']);
 function animSwap(i){if(!i||i.tagName!=='IMG'||i.closest('.unit'))return;const s=i.getAttribute('src')||'',m=/^img\/(\w+)\.webp$/.exec(s);if(!m||!ANIM_K.has(m[1]))return;
-  i.setAttribute('src',`cmb/${m[1]}/menu.webp`);i.addEventListener('error',function f(){i.removeEventListener('error',f);i.setAttribute('src',s);},{once:true});}
+  i.setAttribute('src',`cmb/${m[1]}/menu.webp`);const back=()=>{if(i.getAttribute('src')!==s&&/cmb\//.test(i.getAttribute('src')||''))i.setAttribute('src',s);};i.addEventListener('error',back,{once:true});i.addEventListener('load',()=>{if(!i.naturalWidth)back();},{once:true});setTimeout(()=>{if(i.isConnected&&(!i.complete||!i.naturalWidth))back();},9000);}
 new MutationObserver(L=>L.forEach(r=>{if(r.type==='attributes')animSwap(r.target);else r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')animSwap(n);else n.querySelectorAll&&n.querySelectorAll('img').forEach(animSwap);});})).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
 document.querySelectorAll('img').forEach(animSwap);
 const imgOf=(l,s)=>LINES[l].leg?`leg/${LINES[l].e}${s+1}.webp`:LINES[l].myth?`myth/${LINES[l].e}${s+1}.webp`:`img/${LINES[l].e}${LINES[l].b+s+1}.webp`;
