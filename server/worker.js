@@ -172,8 +172,12 @@ var CORE = (function () {
   }
   // ---------- jefe mundial (los viernes, hora UTC) ----------
   const BOSS_ATT = 3, BOSS_ROUNDS = 6, BOSS_NAME = 'Golem de Magma';
-  function bossId(now, S) { if (S && S.adm && S.bossTest) return 'test-' + day(now); return new Date(now).getUTCDay() === 5 ? day(now) : null; }
-  function bossNext(now) { const d = new Date(now), w = d.getUTCDay(), add = (5 - w + 7) % 7 || 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add); }
+  // el viernes del jefe va por la hora de Cuba (UTC-5): de 00:00 a 24:00 del viernes allí (antes iba por UTC y acababa el viernes a las 19:00 en Cuba)
+  const BOSS_TZ = 5 * 36e5, BOSS_TZ_FROM = Date.UTC(2026, 11, 26, 5);
+  const bossT = now => now >= BOSS_TZ_FROM ? now - BOSS_TZ : now, bossZ = now => now >= BOSS_TZ_FROM ? BOSS_TZ : 0;
+  function bossId(now, S) { if (S && S.adm && S.bossTest) return 'test-' + day(now); const t = bossT(now); return new Date(t).getUTCDay() === 5 ? day(t) : null; }
+  function bossNext(now) { const t = Math.max(bossT(now), BOSS_TZ_FROM - BOSS_TZ), d = new Date(t), w = d.getUTCDay(), add = (5 - w + 7) % 7 || 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add) + BOSS_TZ; }
+  function bossEnd(now) { const t = bossT(now), d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) + bossZ(now); }
   function bossInit(S, now) { const id = bossId(now, S); if (!id) return null; if (!S.boss || S.boss.id !== id) { if (S.boss && !S.boss.paid && S.boss.dmg > 0) S.bossOld = S.boss; S.boss = { id, att: 0, dmg: 0, best: 0 }; } return S.boss; }
   // el jefe pega en proporción a la vida de tu equipo (para que aguantes las 6 rondas), pero su defensa es fija: cuanto más fuerte tu equipo, más daño haces
   function bossFoe(S) {
@@ -1029,7 +1033,7 @@ var CORE = (function () {
   return {
     adOk, s1Reset, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossEnd, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();
@@ -1416,7 +1420,7 @@ async function notify(env) {
       env.DB.prepare("INSERT INTO outbox (uid, text, ts) SELECT uid, ?, ? FROM players WHERE uid>0 AND noti=1 AND ts>? AND lang='en'").bind('EN:' + en, now, active)]);
   };
   const w = d.getUTCDay(), today = CORE.day(now), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  if (w === 5) await once('boss' + today, `🌋 <b>¡El ${CORE.BOSS_NAME} ha despertado!</b>\nHoy es el jefe mundial: todos atacamos al mismo jefe. Tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.`, `🌋 <b>The Magma Golem has woken up!</b>\nToday is the world boss: we all attack the same boss. You have ${CORE.BOSS_ATT} attacks and those who deal the most damage win prizes.`);
+  if (w === 5 && CORE.bossId(now)) await once('boss' + today, `🌋 <b>¡El ${CORE.BOSS_NAME} ha despertado!</b>\nHoy es el jefe mundial: todos atacamos al mismo jefe. Tienes ${CORE.BOSS_ATT} ataques y los que más daño hagan se llevan premio.`, `🌋 <b>The Magma Golem has woken up!</b>\nToday is the world boss: we all attack the same boss. You have ${CORE.BOSS_ATT} attacks and those who deal the most damage win prizes.`);
   if (w === 6) await once('tour' + today, `🏆 <b>¡Empieza el torneo del fin de semana!</b>\nSábado y domingo: ${CORE.T_FIGHTS} combates para hacer tu mejor marca. Los mejores ganan premio.`, `🏆 <b>The weekend tournament starts!</b>\nSaturday and Sunday: ${CORE.T_FIGHTS} battles to set your best score. The best win prizes.`);
   if (today === CORE.day(CORE.EV.from)) await once('ev-start', '🎄 <b>¡Empieza la Navidad mágica en Criaturix!</b>\nHasta el 6 de enero: abre un regalo cada día, gana copos de nieve combatiendo y cámbialos por el avatar, el marco y la arena de Navidad.', '🎄 <b>Magical Christmas starts in Criaturix!</b>\nUntil January 6: open a gift every day, earn snowflakes by battling and trade them for the Christmas avatar, frame and arena.');
   if (today.endsWith('-12-25') && now < CORE.EV.to) await once('ev-25' + today, '🎁 <b>¡Feliz Navidad!</b>\nHoy el regalo diario es especial: 40 copos, 100 gemas y 10 esencias. ¡Entra a abrirlo!', "🎁 <b>Merry Christmas!</b>\nToday's daily gift is special: 40 snowflakes, 100 gems and 10 essences. Come and open it!");

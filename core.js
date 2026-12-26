@@ -170,8 +170,12 @@ var CORE = (function () {
   }
   // ---------- jefe mundial (los viernes, hora UTC) ----------
   const BOSS_ATT = 3, BOSS_ROUNDS = 6, BOSS_NAME = 'Golem de Magma';
-  function bossId(now, S) { if (S && S.adm && S.bossTest) return 'test-' + day(now); return new Date(now).getUTCDay() === 5 ? day(now) : null; }
-  function bossNext(now) { const d = new Date(now), w = d.getUTCDay(), add = (5 - w + 7) % 7 || 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add); }
+  // el viernes del jefe va por la hora de Cuba (UTC-5): de 00:00 a 24:00 del viernes allí (antes iba por UTC y acababa el viernes a las 19:00 en Cuba)
+  const BOSS_TZ = 5 * 36e5, BOSS_TZ_FROM = Date.UTC(2026, 11, 26, 5);
+  const bossT = now => now >= BOSS_TZ_FROM ? now - BOSS_TZ : now, bossZ = now => now >= BOSS_TZ_FROM ? BOSS_TZ : 0;
+  function bossId(now, S) { if (S && S.adm && S.bossTest) return 'test-' + day(now); const t = bossT(now); return new Date(t).getUTCDay() === 5 ? day(t) : null; }
+  function bossNext(now) { const t = Math.max(bossT(now), BOSS_TZ_FROM - BOSS_TZ), d = new Date(t), w = d.getUTCDay(), add = (5 - w + 7) % 7 || 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add) + BOSS_TZ; }
+  function bossEnd(now) { const t = bossT(now), d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) + bossZ(now); }
   function bossInit(S, now) { const id = bossId(now, S); if (!id) return null; if (!S.boss || S.boss.id !== id) { if (S.boss && !S.boss.paid && S.boss.dmg > 0) S.bossOld = S.boss; S.boss = { id, att: 0, dmg: 0, best: 0 }; } return S.boss; }
   // el jefe pega en proporción a la vida de tu equipo (para que aguantes las 6 rondas), pero su defensa es fija: cuanto más fuerte tu equipo, más daño haces
   function bossFoe(S) {
@@ -1027,7 +1031,7 @@ var CORE = (function () {
   return {
     adOk, s1Reset, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
-    SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
+    SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossEnd, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
   };
 })();

@@ -874,7 +874,13 @@ function renderStory(){const v=$('vStory'),n=S.sto|0,K=CORE.ST_K,cur=Math.min(CO
     </div>`;}).join('');}
 $('vStory').onclick=e=>{const h=e.target.closest('[data-ch]');if(h){const c=+h.dataset.ch;stOpen=stOpen===c?-1:c;renderStory();return;}
   const b=e.target.closest('[data-si]');if(b&&!b.disabled){const si=+b.dataset.si,ck={0:'volcan',4:'magmadon',5:'abisal',9:'leviamar',10:'bosque',14:'ancestron',15:'tormenta',19:'tronagrifo',20:'mina',24:'excavatitan',25:'glaciar',29:'yetiglaz',30:'templo',34:'leonsol',35:'abismo',39:'umbradrako'}[si]||null;if(ck&&!cineSeen(ck)&&si>=(S.sto|0)){playCine(ck,()=>b.click(),true);return;}G.storyMode=+b.dataset.si;show('vComb');G.storyMode=+b.dataset.si;try{$('fComb').contentWindow.onShow&&$('fComb').contentWindow.onShow();}catch(x){}}};
-function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();if(bsPV){bsPV.stop();bsPV=null;}
+let bsTick=0;
+// el contador avanza solo; si el jefe despierta o se duerme mientras miras, se vuelve a pintar la pantalla
+function renderBossCd(){const v=$('vBoss');if(v.hidden)return;const id=CORE.bossId(now(),S),c=$('bsCd');
+  if(!!id!==!c){renderBoss();return;}
+  if(c){const t=Math.max(0,+c.dataset.to-now()),b=c.querySelectorAll('b');b[0].textContent=Math.floor(t/864e5);b[1].textContent=Math.floor(t%864e5/36e5);b[2].textContent=Math.floor(t%36e5/6e4);}
+  clearTimeout(bsTick);bsTick=setTimeout(renderBossCd,20000);}
+function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();clearTimeout(bsTick);bsTick=setTimeout(renderBossCd,20000);if(bsPV){bsPV.stop();bsPV=null;}
   const embers=Array.from({length:16},()=>`<i style="left:${Math.random()*100}%;animation-delay:${-Math.random()*4}s;animation-duration:${3+Math.random()*3}s"></i>`).join('');
   const rew=`<div class="card"><h3>🎁 Premios</h3><div class="bsRw">
      <div><img src="ui/r_coin.webp" alt=""><b>Cada ataque</b><span>Monedas según el daño</span></div>
@@ -882,11 +888,11 @@ function renderBoss(){const v=$('vBoss'),id=CORE.bossId(now(),S),n0=now();if(bsP
      <div class="g1"><em>🥇</em><b>1.º en daño</b><span>300 💎 · 30 esencias</span></div>
      <div class="g2"><em>🥈</em><b>2.º a 10.º</b><span>150 💎 · 15 esencias</span></div>
      <div class="g3"><em>🥉</em><b>11.º a 100.º</b><span>50 💎 · 5 esencias</span></div></div>
-    <details class="bsHow"><summary>¿Cómo funciona?</summary><p>Cada viernes tienes ${CORE.BOSS_ATT} ataques de ${CORE.BOSS_ROUNDS} rondas. El jefe no se puede aturdir ni congelar. Cuanto más fuerte tu equipo, más daño haces. Los premios llegan solos al terminar el día.</p></details></div>`;
+    <details class="bsHow"><summary>¿Cómo funciona?</summary><p>Cada viernes (de 00:00 a 24:00, hora de Cuba) tienes ${CORE.BOSS_ATT} ataques de ${CORE.BOSS_ROUNDS} rondas. El jefe no se puede aturdir ni congelar. Cuanto más fuerte tu equipo, más daño haces. Los premios llegan solos al terminar el día.</p></details></div>`;
   if(!id){const t=CORE.bossNext(n0)-n0,dd=Math.floor(t/864e5),hh=Math.floor(t%864e5/36e5),mm=Math.floor(t%36e5/6e4);
     v.innerHTML=`<div class="bsHero sleep"><div class="bsBg"></div><div class="bsTag">JEFE MUNDIAL</div><div class="bsImg"><img src="ui/boss1.webp" alt=""></div><div class="zz">💤</div>
       <h3 class="gt" id="bsT"></h3><p class="bsSub">Duerme bajo el volcán… despierta el viernes</p>
-      <div class="bsCd"><div><b>${dd}</b><span>días</span></div><div><b>${hh}</b><span>horas</span></div><div><b>${mm}</b><span>min</span></div></div></div>`+rew;
+      <div class="bsCd" id="bsCd" data-to="${CORE.bossNext(n0)}"><div><b>${dd}</b><span>días</span></div><div><b>${hh}</b><span>horas</span></div><div><b>${mm}</b><span>min</span></div></div></div>`+rew;
     gt($('bsT'),CORE.BOSS_NAME);return;}
   const Bm=(S.boss&&S.boss.id===id)?S.boss:{att:0,dmg:0},left=CORE.BOSS_ATT-Bm.att,d=bsData&&bsData.id===id?bsData:null,pc=d?Math.max(0,d.hp/d.max*100):100,dead=d&&d.hp<=0;
   const top=d&&d.top.length?d.top[0].dmg:1;

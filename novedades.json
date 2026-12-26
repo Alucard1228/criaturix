@@ -1,5 +1,20 @@
 [
  {
+  "id": "2026-12-26-a",
+  "fecha": "2026-12-26",
+  "icono": "🌋",
+  "titulo": "Jefe del viernes con hora de Cuba",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "El jefe mundial ahora dura todo el viernes en hora de Cuba, de 00:00 a 24:00 (antes se acababa el viernes a las 7 de la tarde).",
+   "El contador de la pantalla del jefe ya avanza solo, sin tener que salir y volver a entrar."
+  ],
+  "en": [
+   "The world boss now lasts all Friday, Cuba time (00:00–24:00)",
+   "The boss countdown now updates by itself"
+  ]
+ },
+ {
   "id": "2026-12-24-a",
   "fecha": "2026-12-24",
   "icono": "🔥",
