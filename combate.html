@@ -841,7 +841,7 @@ $('ovPause').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(pendingChoice){pendingChoice('quit');}setTimeout(()=>end(false,true),150);}};
 $('go').onclick=()=>{if(running||!foe||$('go').disabled)return;if(!freeF()&&G.energy()<1){G.noEnergy(()=>drawPick());return;}$('go').disabled=true;
   G.act('fightStart',G.clanMode?['clan',G.clanMode.t]:G.bossMode?['boss']:G.tourMode?[true]:G.storyMode!=null?['story',G.storyMode]:[]).then(r=>{if(r.lost)G.toast('El combate anterior sin terminar cuenta como derrota');const F=G.S.fight;foe=F.foe;
-    B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed,F.foe.items);CH=[];setup();G.navLock(true);battle();})
+    B=new CORE.Battle(F.snap,F.snap.cr,F.foe.team,F.seed,F.foe.items);CH=[];setup();G.navLock(true);if(B.syn&&B.syn.me)setTimeout(()=>banner('¡Sinergia! +5% vida y ataque','syn'),250);battle();})
    .catch(e=>{if(/energía/.test(e.message))G.noEnergy(()=>drawPick());else G.toast(e.message);}).finally(()=>{$('go').disabled=false;});};
 $('myTeam').onclick=e=>{const b=e.target.closest('.pick');if(b&&!running)openPicker(+b.dataset.i);};
 // al tocar una criatura se ven sus poderes (qué hacen y cuánto daño), y se elige con el botón

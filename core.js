@@ -586,6 +586,8 @@ var CORE = (function () {
     return { name: pick(FOES, rnd), tro: Math.max(0, S.tro + rint(61, rnd) - 30), team, items: [] };
   }
   // copia del equipo de un jugador para usarlo como rival
+  const SYN_BONUS = .05;
+  function synergy(ks) { return ks.length === 3 && ks.every(k => k) && new Set(ks).size === 3; }
   function teamSnap(S) { const cs = fightTeam(S).slice(0, 3), items = []; cs.forEach(c => TYPES.forEach(t => { const it = item(S, (c.eq || {})[t]); if (it) items.push(JSON.parse(JSON.stringify(it))); })); return { team: cs.map(c => ({ l: c.l, s: c.s, v: c.v, nick: c.nick || undefined, eq: JSON.parse(JSON.stringify(c.eq || {})) })), items, tn: S.teamName || undefined }; }
   // Motor de combate: mismo resultado en el juego y en el servidor con la misma semilla y las mismas decisiones
   function Battle(S, myCs, foeTeam, seed, foeItems) {
@@ -593,6 +595,8 @@ var CORE = (function () {
     const FS = { items: foeItems || [] }, mk = (c, side, i) => { if (c.boss) { const b = c.boss; return { k: b.k, l: -1, boss: true, dotRef: b.ref, myth: false, s: 2, side, i, name: b.n, lvl: b.lv, hp: b.hp, max: b.hp, atk: b.atk, def: b.def, spd: b.spd, cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; }
       const L = LINES[c.l], st = stats(side === 'me' ? S : FS, c), pw = side === 'foe' && c.pw ? Math.max(.5, Math.min(2.2, c.pw)) : 1; if (pw !== 1) { st.hp = Math.round(st.hp * pw); st.atk = Math.round(st.atk * pw); st.def = Math.round(st.def * pw); } return { k: L.e, l: c.l, myth: !!(L.myth || L.leg), s: c.s, side, i, gd: c.gd, sk: skinOf(c), name: c.nick || L.n[c.s], lvl: c.v, hp: st.hp, max: st.hp, atk: st.atk, def: st.def, spd: st.spd + Math.floor(rnd() * 3), cd: [0, 0, 2, 3], burn: 0, poison: 0, shield: 0, stun: 0, frz: false, slow: 0, curse: 0, regen: 0, mirror: 0, roots: 0 }; };
     B.units = []; myCs.forEach((m, i) => B.units.push(mk(m, 'me', i))); foeTeam.forEach((t, i) => B.units.push(mk(t, 'foe', i)));
+    // sinergia: 3 criaturas de elementos distintos en un bando → +5% de vida y ataque (vale igual para los dos bandos)
+    B.syn = {}; ['me', 'foe'].forEach(sd => { const us = B.units.filter(u => u.side === sd); if (synergy(us.map(u => u.boss ? null : u.k))) { B.syn[sd] = true; us.forEach(u => { u.hp = u.max = Math.round(u.max * (1 + SYN_BONUS)); u.atk = Math.round(u.atk * (1 + SYN_BONUS)); }); } });
     B.maxR = (foeTeam[0] && foeTeam[0].boss && foeTeam[0].boss.rounds) || MAX_ROUNDS;
   }
   Battle.prototype.alive = function (side) { return this.units.filter(u => u.side === side && u.hp > 0); };
@@ -1029,6 +1033,7 @@ var CORE = (function () {
   }
 
   return {
+    synergy, SYN_BONUS,
     adOk, s1Reset, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossEnd, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,

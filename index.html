@@ -334,6 +334,14 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .mon .fig{position:relative}.mon.ma .fig{animation:none}.mon.ma .fig>img{visibility:hidden}
 .mon .mac{position:absolute;bottom:0;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 8px 6px #000a)}.mon .mac.fx{transform:translateX(-50%) scaleX(-1)}
 .trio.intro .mon.c .mac{animation:monLead 1.6s ease-out 1.1s both}
+/* rayos de sinergia entre las tres */
+.trio .synL{position:absolute;height:6px;margin-top:-3px;transform-origin:0 50%;pointer-events:none;border-radius:5px;z-index:0;opacity:0;
+  background-size:200% 100%;
+  animation:synIn .6s ease-out both,synFl 2.4s linear infinite}
+@keyframes synIn{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes synFl{0%{background-position:0 0}100%{background-position:-200% 0}}
+.synP{color:#ffe27a;text-shadow:0 0 6px #ffb800}
+@media (prefers-reduced-motion:reduce){.trio .synL{animation:none;opacity:.6}}
 /* círculo mágico de su elemento girando bajo los pies (arte de Juan, ui/circ) */
 .mon .nm{position:relative;z-index:4}
 .mon .rc{position:absolute;left:50%;bottom:36px;z-index:0;width:118%;aspect-ratio:1;transform:translate(-50%,50%) scaleY(.3);pointer-events:none}
@@ -1506,8 +1514,15 @@ function homeIntro(ord){const tr=$('trio'),k=ord.map(c=>c?c.i+'.'+c.s:'-').join(
   hiT=setTimeout(()=>{tr.dataset.intro='';},2800);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiAt=Math.min(hiAt,Date.now()-80e3);});
 function homeIntroAgain(){hiKey='';renderHome();}
+// sinergia: si las 3 son de elementos distintos, rayos de energía las unen (en combate: +5% de vida y ataque)
+function synHome(ord){const tr=$('trio');tr.querySelectorAll('.synL').forEach(e=>e.remove());const cs=ord.filter(Boolean);
+  if(cs.length!==3||!CORE.synergy(cs.map(c=>LINES[c.l].e)))return;
+  requestAnimationFrame(()=>{const P={};['l','c','r'].forEach(p=>{const m=tr.querySelector('.mon.'+p),f=m&&m.querySelector('.fig');if(!f)return;P[p]={x:m.offsetLeft,y:m.offsetTop+f.offsetTop+f.offsetHeight-4,c:getComputedStyle(m).getPropertyValue('--c').trim()};});
+    if(!P.l||!P.c||!P.r)return;const dl=tr.classList.contains('intro')?1.7:0;
+    [['l','c'],['c','r'],['l','r']].forEach(([a,b],i)=>{const A=P[a],B=P[b],dx=B.x-A.x,dy=B.y-A.y,L=document.createElement('i');L.className='synL';
+      L.style.cssText=`left:${A.x}px;top:${A.y}px;width:${Math.hypot(dx,dy)}px;transform:rotate(${Math.atan2(dy,dx)}rad);background-image:linear-gradient(90deg,${A.c||'#fff'},#fff 50%,${B.c||'#fff'});filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 9px ${A.c||'#fff'});animation-delay:${dl+i*.15}s,${dl+i*.15}s`;tr.prepend(L);});});}
 function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean),pw=t.reduce((m,c)=>m+G.power(c),0);
-  gt($('hT'),'Tu equipo');$('hP').textContent=`Poder total ${pw.toLocaleString('es')}`;
+  gt($('hT'),'Tu equipo');$('hP').innerHTML=`Poder total ${pw.toLocaleString('es')}`+(t.length===3&&CORE.synergy(t.map(c=>LINES[c.l].e))?' · <b class="synP">Sinergia +5%</b>':'');
   {const P=myProf();$('hProf').innerHTML=avatarHTML(P.av,P.fr,56)+`<small>${CORE.isVip(S,now())?'👑 ':''}${esc(S.name||'Tú')}</small>${CORE.achCount(S)||CORE.socLeft(S)?'<span class="dot"></span>':''}`;const bp=CORE.bpInit(S,now()),n=bpClaimable();$('hPass').innerHTML=`<img src="ui/it6.webp" alt=""><small>Pase · Nv ${CORE.bpLevel(bp)}</small>${n?'<span class="dot"></span>':''}`;
    const tid=CORE.tourId(now(),S),T=S.tour&&S.tour.id===tid?S.tour:null;$('hTour').innerHTML=`<img src="ui/it4.webp" alt=""><small>${tid?'¡Torneo!':'Torneo'}</small>${tid&&(!T||T.run||!T.runs)?'<span class="dot"></span>':''}`;
    const bid=CORE.bossId(now(),S),BB=S.boss&&S.boss.id===bid?S.boss:null;$('hBoss').innerHTML=`<img src="ui/boss1.webp" alt=""><small>${bid?'¡Jefe!':'Jefe'}</small>${bid&&(!BB||BB.att<CORE.BOSS_ATT)?'<span class="dot"></span>':''}`;
@@ -1516,7 +1531,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><i class="rc"><img src="ui/circ/${L.e}.webp" alt="" onerror="this.parentNode.remove()"></i><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i>${p==='c'?'<i class="ld"></i>':''}<i class="pt pt-${L.e}">${PT6}</i><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
-  homeIntro(ord);maHome(ord);
+  homeIntro(ord);maHome(ord);synHome(ord);
   const ready=S.exp&&expAct().filter(x=>now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;
   const p=['c','l','r'].find(x=>m.classList.contains(x)),st=MAS[p];

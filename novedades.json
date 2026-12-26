@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-26-d",
+  "fecha": "2026-12-26",
+  "icono": "🔗",
+  "titulo": "Nueva sinergia de equipo",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Si tu equipo tiene 3 criaturas de elementos distintos, se activa la Sinergia: +5% de vida y ataque en combate.",
+   "En el inicio verás rayos de energía uniendo a tus tres criaturas cuando la sinergia está activa.",
+   "Los rivales también la tienen si cumplen la regla, ¡así que elige bien tu equipo!"
+  ],
+  "en": [
+   "Team Synergy: 3 creatures of different elements get +5% HP and attack",
+   "Energy beams link your team on the home screen when it is active",
+   "Rivals get it too if they meet the rule"
+  ]
+ },
+ {
   "id": "2026-12-26-c",
   "fecha": "2026-12-26",
   "icono": "✨",
