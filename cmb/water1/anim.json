@@ -11,13 +11,13 @@
   "pp": true
  },
  "attack": {
-  "n": 17,
-  "cols": 17,
+  "n": 34,
+  "cols": 34,
   "w": 207,
   "h": 202,
   "ax": 83,
   "ay": 201,
-  "fps": 12,
+  "fps": 24,
   "loop": false,
   "pp": false
  },
@@ -33,13 +33,13 @@
   "pp": false
  },
  "hit": {
-  "n": 9,
-  "cols": 9,
+  "n": 17,
+  "cols": 17,
   "w": 207,
   "h": 234,
   "ax": 83,
   "ay": 217,
-  "fps": 12,
+  "fps": 24,
   "loop": false,
   "pp": false
  },
