@@ -334,6 +334,14 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .mon .fig{position:relative}.mon.ma .fig{animation:none}.mon.ma .fig>img{visibility:hidden}
 .mon .mac{position:absolute;bottom:0;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 8px 6px #000a)}.mon .mac.fx{transform:translateX(-50%) scaleX(-1)}
 .trio.intro .mon.c .mac{animation:monLead 1.6s ease-out 1.1s both}
+/* círculo mágico de su elemento girando bajo los pies (arte de Juan, ui/circ) */
+.mon .nm{position:relative;z-index:4}
+.mon .rc{position:absolute;left:50%;bottom:36px;z-index:0;width:118%;aspect-ratio:1;transform:translate(-50%,50%) scaleY(.3);pointer-events:none}
+.mon .rc img{display:block;width:100%;height:100%;opacity:1;animation:rcSp 30s linear infinite;filter:brightness(1.35) drop-shadow(0 0 8px var(--c))}
+.mon.r .rc img{animation-direction:reverse}.mon.c .rc{width:128%}.mon.c .rc img{opacity:.95}
+@keyframes rcSp{to{transform:rotate(360deg)}}
+.trio.intro .mon .rc{animation:rcIn .9s ease-out both}.trio.intro .mon.l .rc{animation-delay:.1s}.trio.intro .mon.r .rc{animation-delay:.5s}.trio.intro .mon.c .rc{animation-delay:.95s}
+@keyframes rcIn{0%{opacity:0;filter:brightness(3)}40%{opacity:1;filter:brightness(2)}100%{opacity:1;filter:none}}
 /* partículas del elemento y brillo dorado bajo la líder */
 .mon .pt{position:absolute;left:50%;bottom:14px;width:110%;height:115%;transform:translateX(-50%);pointer-events:none;z-index:3}
 .mon .pt b{position:absolute;left:var(--x);bottom:var(--y,0);width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:var(--pc,var(--c));box-shadow:0 0 9px 4px var(--pg,var(--c)),0 0 2px 1px #fff8;opacity:0;animation:ptUp var(--d) ease-in var(--w) infinite}
@@ -1507,7 +1515,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
    evHome();s1Home();avHome();}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
-    const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i>${p==='c'?'<i class="ld"></i>':''}<i class="pt pt-${L.e}">${PT6}</i><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
+    const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><i class="rc"><img src="ui/circ/${L.e}.webp" alt="" onerror="this.parentNode.remove()"></i><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i>${p==='c'?'<i class="ld"></i>':''}<i class="pt pt-${L.e}">${PT6}</i><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
   homeIntro(ord);maHome(ord);
   const ready=S.exp&&expAct().filter(x=>now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;
