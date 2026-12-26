@@ -1524,6 +1524,13 @@ function homeIntro(ord){const tr=$('trio'),k=ord.map(c=>c?c.i+'.'+c.s:'-').join(
   hiT=setTimeout(()=>{tr.dataset.intro='';},2800);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiAt=Math.min(hiAt,Date.now()-80e3);});
 function homeIntroAgain(){hiKey='';renderHome();}
+// coloca al equipo sobre el anillo de runas del suelo en cualquier pantalla: calcula dónde cae el anillo con el fondo a pantalla completa
+// (suelo 756x1344, anillo centrado en 378,875 con radios 235x98; la capa ocupa la pantalla más un 3% por cada lado, ajustada abajo)
+function placeTrio(){const h=$('home'),t=$('trio');if(!h||!t)return;const W=h.clientWidth,H=h.clientHeight;if(!W||!H)return;
+  const Lw=W*1.06,Lh=H*1.06,k=Math.max(Lw/756,Lh/1344),x0=(Lw-756*k)/2,y0=Lh-1344*k,cx=-.03*W+x0+378*k,cy=-.03*H+y0+875*k,rx=235*k,ry=98*k;
+  const Ht=Math.min(H*.62,rx*2.7),Wt=Math.min(W,rx*2.9),feet=cy+ry*.45;
+  t.style.left=(cx-Wt/2)+'px';t.style.right='auto';t.style.width=Wt+'px';t.style.top=(feet+Ht*.02-Ht)+'px';t.style.bottom='auto';t.style.height=Ht+'px';}
+{let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if($('vHome')&&$('vHome').classList.contains('on'))renderHome();},200);});}
 // escenario: luz según la hora del móvil y profundidad (se mueve con el giroscopio o, si no hay, con un vaivén suave)
 const SCN={x:0,y:0,tx:0,ty:0,gy:0};
 function scnTime(){const h=new Date().getHours(),c=h>=7&&h<17?'':h>=17&&h<20?'sunset':'night',e=$('scn');if(e)e.className='scn'+(c?' '+c:'');}
@@ -1553,7 +1560,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
     const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><i class="rc"><img src="ui/circ/${L.e}.webp" alt="" onerror="this.parentNode.remove()"></i><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i>${p==='c'?'<i class="ld"></i>':''}<i class="pt pt-${L.e}">${PT6}</i><div class="nm" title="${esc(L.n[c.s])}">Nv ${c.v}</div></div>`}).join('');
-  homeIntro(ord);maHome(ord);synHome(ord);lvHome();
+  placeTrio();homeIntro(ord);maHome(ord);synHome(ord);lvHome();
   const ready=S.exp&&expAct().filter(x=>now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;
   const p=['c','l','r'].find(x=>m.classList.contains(x)),st=MAS[p];
