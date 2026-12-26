@@ -1,5 +1,20 @@
 [
  {
+  "id": "2026-12-26-h",
+  "fecha": "2026-12-26",
+  "icono": "🏰",
+  "titulo": "Aldea: torre de fuego y cola de tropas",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "La torre de fuego hace menos daño y su explosión es más pequeña: ya no mata a las tropas de uno o dos golpes.",
+   "Al entrenar, cada tropa sale en un solo cuadrito con su número (x10, x12…) y un botón rojo para quitar una si te pasas. Te devuelve el oro."
+  ],
+  "en": [
+   "Fire tower nerfed: less damage and smaller splash",
+   "Training queue groups troops with a counter and a button to remove one (gold refunded)"
+  ]
+ },
+ {
   "id": "2026-12-26-g",
   "fecha": "2026-12-26",
   "icono": "🌄",

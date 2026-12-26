@@ -63,6 +63,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .info img{width:92px;height:92px;object-fit:contain;flex:none}
 .info p{margin:2px 0;font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.tq{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.tqc{position:relative;width:58px;height:58px;border-radius:10px;background:#0007;border:2px solid #ffd36b55;display:grid;place-items:center}
+.tqc img{width:46px;height:46px;object-fit:contain}.tqc:first-child{border-color:#ffd36b}
+.tqn{position:absolute;right:2px;top:1px;font:800 13px Fredoka,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
+.tqt{position:absolute;left:0;right:0;bottom:-1px;text-align:center;font:700 10px Fredoka,sans-serif;color:#ffe9a8;background:#000a;border-radius:0 0 8px 8px}
+.tqx{position:absolute;left:-6px;top:-6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#d33;color:#fff;font:800 15px/1 Fredoka,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer}
 .q{display:flex;gap:4px;flex-wrap:wrap;font-size:12px}.q span{background:#0006;border-radius:8px;padding:2px 6px;display:flex;align-items:center;gap:3px}.q img{width:20px;height:20px;object-fit:contain}
 .toast{position:absolute;left:50%;top:110px;transform:translateX(-50%);z-index:9;background:#000c;border-radius:12px;padding:8px 14px;font-weight:600;max-width:90%;text-align:center;pointer-events:none;transition:opacity .3s}
 .team{position:absolute;left:0;right:0;bottom:64px;display:flex;gap:5px;z-index:6;padding:10px 8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
@@ -151,7 +157,7 @@ const CAT={
  nido:{n:'Nido de voladores',img:'nido',bk:1,s:3,hp:1000,c:{w:500,p:400},max:[0,0,1,1,1],d:'Entrena criaturas que vuelan sobre los muros. Cada nivel desbloquea voladores nuevos.'},
  taller:{n:'Taller de asedio',img:'taller',bk:1,s:4,hp:1500,c:{w:700,p:700},max:[0,0,0,1,1],d:'Entrena bestias de asedio: grandes, lentas y muy duras contra los edificios.'},
  muro:{n:'Muro',s:1,hp:420,c:{p:40},max:[80,110,150,220,300],wall:1,d:'Arrastra el dedo para hacer líneas de muro. Mejora: madera, piedra, hierro, cristal y lava.'},
- fuego:{n:'Torre de fuego',img:'torre_fuego',s:3,hp:1100,c:{w:300,p:400},max:[1,1,2,2,3],def:{rng:6,dmg:50,cd:1.6,pj:'fire',area:1.4,air:1},d:'Bolas de fuego que dañan en área. Da a voladores.'},
+ fuego:{n:'Torre de fuego',img:'torre_fuego',s:3,hp:1100,c:{w:300,p:400},max:[1,1,2,2,3],def:{rng:6,dmg:36,cd:1.7,pj:'fire',area:1.2,air:1},d:'Bolas de fuego que dañan en área. Da a voladores.'},
  canon:{n:'Cañón de roca',img:'canon',s:3,hp:1000,c:{w:300,p:300},max:[1,2,2,3,3],def:{rng:7,dmg:90,cd:2.2,pj:'rock'},d:'Mucho daño a una sola criatura. No da a voladores.'},
  hielo:{n:'Torre de hielo',img:'torre_hielo',s:3,hp:1100,c:{w:400,p:400},max:[0,1,1,2,2],def:{rng:6,dmg:24,cd:1.2,pj:'ice',slow:2.5,air:1},d:'Ralentiza a las criaturas. Da a voladores.'},
  rayo:{n:'Torre de rayo',img:'torre_rayo',s:3,hp:1100,c:{w:500,p:600},max:[0,0,1,1,2],def:{rng:5,dmg:42,cd:1.8,pj:'bolt',chain:3,air:1},d:'Rayo que salta entre criaturas. Da a voladores.'},
@@ -295,7 +301,8 @@ function openArmy(){preAnim();return openArmy2(...arguments);}
 function openArmy2(tab){$('selB').hidden=true;const p=$('panel'),cl=cuartLv();p.hidden=false;sel=null;const cap=CAMP[Math.max(1,cl)-1],used=space();
  if(!cl){p.innerHTML=`<h3>Tropas <button id="pX">✕</button></h3><p>Construye un Cuartel para entrenar tropas.</p>`;$('pX').onclick=()=>p.hidden=true;return;}
  const hs=heroes();openArmy.tab=tab||openArmy.tab||'cuart';const T=openArmy.tab,tl=bkLv(T);
- const qOf=k=>V.q.filter(x=>x.bk===k),qH=k=>{const q=qOf(k);return q.length?`<div class="q">${q.slice(0,12).map((x,i)=>`<span><img src="${crImg(TR[x.t].l)}" alt="">${i===0?fmtT(Math.max(0,Math.ceil((x.end-Date.now())/1000))):''}</span>`).join('')}</div>`:'';};
+ const qOf=k=>V.q.filter(x=>x.bk===k),qH=k=>{const q=qOf(k);if(!q.length)return'';const G2=[];q.forEach(x=>{let g=G2.find(y=>y.t===x.t);if(!g)G2.push(g={t:x.t,n:0,first:x});g.n++;});
+   return `<div class="tq">${G2.map((g,i)=>`<div class="tqc"><img src="${crImg(TR[g.t].l)}" alt="${TR[g.t].n}">${g.n>1?`<b class="tqn">x${g.n}</b>`:''}${i===0?`<small class="tqt">${fmtT(Math.max(0,Math.ceil((q[0].end-Date.now())/1000)))}</small>`:''}<button class="tqx" data-rm="${g.t}" aria-label="Quitar uno">−</button></div>`).join('')}</div>`;};
  p.innerHTML=`<h3>Tropas · ${used}/${cap} <button id="pX">✕</button></h3>
   <div class="q">${TORD.filter(k=>V.army[k]).map(k=>`<span><img src="${crImg(TR[k].l)}" alt="">×${V.army[k]}</span>`).join('')||'<span>Aún no tienes tropas</span>'}</div>
   <h4>Ejércitos guardados</h4><div class="sv">${[0,1,2].map(i=>{const a=(V.sav||[])[i];return a?`<div class="svr"><b>Ejército ${i+1}</b><span class="svl">${TORD.filter(k=>a[k]).map(k=>`<span><img src="${crImg(TR[k].l)}" alt="">×${a[k]}</span>`).join('')}</span><button class="b g sm svT" data-i="${i}">Entrenar</button><button class="b s sm svD" data-i="${i}" aria-label="Borrar">✕</button></div>`:`<div class="svr"><b>Ejército ${i+1}</b><span class="svl"><small>Vacío</small></span><button class="b sm svS" data-i="${i}">Guardar el actual</button></div>`;}).join('')}</div>
@@ -314,6 +321,9 @@ function openArmy2(tab){$('selB').hidden=true;const p=$('panel'),cl=cuartLv();p.
   for(const k of TORD){const t=TR[k];let need=(a[k]||0)-(have[k]||0);if(need<=0)continue;if(bkLv(t.bk)<t.lv){why=`${t.n} está bloqueado`;continue;}
    while(need>0){if(space()+t.sp>cap){why='No cabe más';break;}if(V.res.o<t.c){why='Te falta oro';break;}V.res.o-=t.c;gold+=t.c;const q=qOf(t.bk),st=q.length?q[q.length-1].end:Date.now();V.q.push({t:k,bk:t.bk,end:Math.max(st,Date.now())+t.tt*1000});need--;n++;}}
   if(n){SFX.play('tap');save();topUI();}toast(n?`Entrenando ${n} tropas (${gold} de oro)${why?' · '+why:''}`:(why||'Ya tienes este ejército completo'));openArmy();});
+ p.querySelectorAll('[data-rm]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.rm,bk=TR[k].bk,q=qOf(bk);let ix=-1;for(let i=V.q.length-1;i>=0;i--)if(V.q[i].t===k){ix=i;break;}if(ix<0)return;
+  const head=q[0],rm=V.q[ix];V.q.splice(ix,1);V.res.o+=TR[k].c;const now=Date.now();let prev=now;qOf(bk).forEach((x,i)=>{if(i===0&&x===head){prev=x.end;return;}x.end=Math.max(prev,now)+TR[x.t].tt*1000;prev=x.end;});
+  SFX.play('tap');save();topUI();openArmy();});
  p.querySelectorAll('button.card').forEach(e=>e.onclick=()=>{const k=e.dataset.k,t=TR[k],lv=bkLv(t.bk);if(lv<t.lv){toast(lv?`Mejora el ${BK[t.bk]} a nivel ${t.lv}`:`Construye el ${BK[t.bk]}`);return;}
   if(space()+t.sp>cap){toast('No hay más espacio. Mejora el Cuartel.');return;}if(V.res.o<t.c){toast('Te falta oro');return;}
   V.res.o-=t.c;const q=qOf(t.bk),st=q.length?q[q.length-1].end:Date.now();V.q.push({t:k,bk:t.bk,end:Math.max(st,Date.now())+t.tt*1000});SFX.play('tap');save();openArmy();topUI();});}
