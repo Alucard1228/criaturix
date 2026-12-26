@@ -308,7 +308,7 @@ const POS={me:[[27,23],[15,35],[27,47]],foe:[[73,47],[85,35],[73,23]]};
 // arenas cuyo círculo de combate está más abajo: las criaturas se bajan para que pisen el círculo
 const ADY={arena_social:-9};let arK='arena';
 // criaturas con animación real: en menús se cambia la imagen fija por su versión animada (si falla, vuelve la fija)
-const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1']);
+const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1','water4','elec1','ice7','earth1','ice1','water7']);
 function animSwap(i){if(!i||i.tagName!=='IMG'||i.closest('.unit'))return;const s=i.getAttribute('src')||'',m=/^img\/(\w+)\.webp$/.exec(s);if(!m||!ANIM_K.has(m[1]))return;
   i.setAttribute('src',`cmb/${m[1]}/menu.webp`);const back=()=>{if(i.getAttribute('src')!==s&&/cmb\//.test(i.getAttribute('src')||''))i.setAttribute('src',s);};i.addEventListener('error',back,{once:true});i.addEventListener('load',()=>{if(!i.naturalWidth)back();},{once:true});setTimeout(()=>{if(i.isConnected&&(!i.complete||!i.naturalWidth))back();},9000);}
 new MutationObserver(L=>L.forEach(r=>{if(r.type==='attributes')animSwap(r.target);else r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')animSwap(n);else n.querySelectorAll&&n.querySelectorAll('img').forEach(animSwap);});})).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
@@ -674,7 +674,7 @@ const ATK=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1','
 const atkSrc=(f,t)=>'atk/'+({img:'',myth:'m_',leg:'l_',story:'s_',skin:'k_'}[f.split('/')[0]]||'')+f.split('/')[1].replace('.webp',`_${t}.webp`);
 ATK.forEach(f=>['a','h'].forEach(t=>ld(atkSrc(f,t))));
 // animación de reposo (vídeos de Flow): solo respirar en su sitio; atacar, poderes, golpes y derrota usan las imágenes fijas de siempre
-const CMB=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1']),CMBD={};
+const CMB=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1','water4','elec1','ice7','earth1','ice1','water7']),CMBD={};
 function cmbKey(u){if(u.boss||u.sk||u.gd!=null)return null;const m=/^img\/(\w+)\.webp$/.exec(u.img||'');return m&&CMB.has(m[1])?m[1]:null;}
 function cmbLoad(k){return CMBD[k]||(CMBD[k]=fetch(`cmb/${k}/anim.json`).then(r=>r.json()).then(async m=>{const S={};await Promise.all(['idle'].filter(x=>m[x]).map(x=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{S[x]=i;ok();};i.onerror=no;i.src=`cmb/${k}/${x}.webp`;})));return {m,S};}).catch(()=>null));}
 function cmbAttach(u){const k=cmbKey(u);if(!k)return;cmbLoad(k).then(d=>{if(!d||!u.el||!u.el.isConnected||u.cm)return;const bd=u.el.querySelector('.body'),im=bd&&bd.querySelector('img');if(!im)return;

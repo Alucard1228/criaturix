@@ -1,5 +1,20 @@
 [
  {
+  "id": "2026-12-26-c",
+  "fecha": "2026-12-26",
+  "icono": "✨",
+  "titulo": "Más criaturas vivas en el inicio",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Pulpín, Voltcub, Pingüi, Rocabú, Yetín y Ajolín ya respiran, hacen gestos y reaccionan al tocarlos en el inicio.",
+   "Cada criatura tiene ahora un círculo mágico de su elemento girando bajo sus pies."
+  ],
+  "en": [
+   "Pulpín, Voltcub, Pingüi, Rocabú, Yetín and Ajolín now come alive on the home screen",
+   "Each creature now has a spinning magic circle of its element"
+  ]
+ },
+ {
   "id": "2026-12-26-b",
   "fecha": "2026-12-26",
   "icono": "✨",

@@ -526,7 +526,7 @@ const {LINES,EL,BASE,ROLE,SMUL,LMIN,LMAX,RAR,ITEM,IBON,PBON,ANY_I,ANY_P,EN_MAX,E
 const COL={fire:'#ff6a2a',water:'#3fa9ff',plant:'#4fcf4a',elec:'#ffd23f',earth:'#c8873a',ice:'#7fdcff',light:'#ffe680',shadow:'#a64dff'};
 const STAGE=['Cría','Adulta','Forma final'],RCOL=['#b9c2cc','#4fe06a','#4a9bff','#c06bff','#ffa22e'];
 // criaturas con animación real: en menús se cambia la imagen fija por su versión animada (si falla, vuelve la fija)
-const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1']);
+const ANIM_K=new Set(['fire1','fire2','fire3','water1','water2','water3','plant1','water4','elec1','ice7','earth1','ice1','water7']);
 function animSwap(i){if(!i||i.tagName!=='IMG'||i.closest('.unit'))return;const s=i.getAttribute('src')||'',m=/^img\/(\w+)\.webp$/.exec(s);if(!m||!ANIM_K.has(m[1]))return;
   i.setAttribute('src',`cmb/${m[1]}/menu.webp`);const back=()=>{if(i.getAttribute('src')!==s&&/cmb\//.test(i.getAttribute('src')||''))i.setAttribute('src',s);};i.addEventListener('error',back,{once:true});i.addEventListener('load',()=>{if(!i.naturalWidth)back();},{once:true});setTimeout(()=>{if(i.isConnected&&(!i.complete||!i.naturalWidth))back();},9000);}
 new MutationObserver(L=>L.forEach(r=>{if(r.type==='attributes')animSwap(r.target);else r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')animSwap(n);else n.querySelectorAll&&n.querySelectorAll('img').forEach(animSwap);});})).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
@@ -1472,7 +1472,7 @@ $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textCo
 // partículas de su elemento que suben desde los pies (6 puntos de luz, cada uno con su ritmo)
 const PT6=[0,1,2,3,4,5,6,7].map(i=>`<b style="--x:${[14,30,46,62,78,38,56,22][i]}%;--d:${(2.4+i*.31).toFixed(2)}s;--w:${(-i*.71).toFixed(2)}s;--s:${[1,.75,.9,.65,.85,.6,.95,.7][i]};--y:${[10,34,4,46,22,58,16,40][i]}px"></b>`).join('');
 // equipo del inicio vivo: respiran, cada rato una hace un gesto y al tocarla reacciona (vídeos de Flow en cmb/<k>/m)
-const MENU_K=new Set(['fire1','water1','plant1']),MAD={},MAS={};let maOn=false,maLastG=0;
+const MENU_K=new Set(['fire1','water1','plant1','water4','elec1','ice7','earth1','ice1','water7']),MAD={},MAS={};let maOn=false,maLastG=0;
 function maLoad(k){return MAD[k]||(MAD[k]=fetch(`cmb/${k}/m/anim.json`).then(r=>r.json()).then(m=>{const S={},ld=x=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{S[x]=i;ok();};i.onerror=no;i.src=`cmb/${k}/m/${x}.webp`;});
   return ld('idle').then(()=>{ld('gesto').catch(()=>{});ld('toque').catch(()=>{});return {m,S};});}).catch(()=>null));}
 function maAttach(mon,k,pos){maLoad(k).then(d=>{if(!d||!mon.isConnected||mon.querySelector('.mac'))return;const fig=mon.querySelector('.fig'),im=fig&&fig.querySelector('img');if(!im)return;

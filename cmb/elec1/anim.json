@@ -1,0 +1,18 @@
+{
+ "_info": {
+  "alto_cuerpo": 200,
+  "mira": "derecha",
+  "v": 2
+ },
+ "idle": {
+  "n": 26,
+  "cols": 26,
+  "w": 155,
+  "h": 201,
+  "ax": 78,
+  "ay": 201,
+  "fps": 24,
+  "loop": true,
+  "pp": true
+ }
+}
