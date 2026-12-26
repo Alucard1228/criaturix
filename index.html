@@ -334,6 +334,22 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .mon .fig{position:relative}.mon.ma .fig{animation:none}.mon.ma .fig>img{visibility:hidden}
 .mon .mac{position:absolute;bottom:0;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 8px 6px #000a)}.mon .mac.fx{transform:translateX(-50%) scaleX(-1)}
 .trio.intro .mon.c .mac{animation:monLead 1.6s ease-out 1.1s both}
+/* partículas del elemento y brillo dorado bajo la líder */
+.mon .pt{position:absolute;left:50%;bottom:14px;width:110%;height:115%;transform:translateX(-50%);pointer-events:none;z-index:3}
+.mon .pt b{position:absolute;left:var(--x);bottom:var(--y,0);width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:var(--pc,var(--c));box-shadow:0 0 9px 4px var(--pg,var(--c)),0 0 2px 1px #fff8;opacity:0;animation:ptUp var(--d) ease-in var(--w) infinite}
+@keyframes ptUp{0%{opacity:0;transform:translate(0,0) scale(.6)}30%{opacity:.95}75%{opacity:.6}100%{opacity:0;transform:translate(var(--dx,8px),calc(-1*var(--hy,120px))) scale(.3)}}
+.pt-fire{--pc:#ffd36b;--pg:#ff6a1a;--hy:140px}
+.pt-water b{background:transparent;border:1.5px solid #bff0ff;box-shadow:0 0 5px #6fd0ff;width:calc(13px*var(--s));height:calc(13px*var(--s))}.pt-water{--hy:110px;--dx:-6px}
+.pt-plant{--pc:#b9ff7a;--pg:#4fd34a;--hy:100px;--dx:14px}.pt-plant b{border-radius:60% 0}
+.pt-elec{--pc:#fff7b0;--pg:#ffd400;--hy:90px}.pt-elec b{animation-timing-function:steps(6)}
+.pt-ice{--pc:#fff;--pg:#a8e6ff;--hy:100px;--dx:-10px}
+.pt-earth{--pc:#e2b07a;--pg:#8a5a2b;--hy:60px;--dx:16px}
+.pt-light{--pc:#fff6c8;--pg:#ffd75a;--hy:130px}
+.pt-shadow{--pc:#d7a6ff;--pg:#7a2bd0;--hy:110px;--dx:-8px}
+.mon .ld{position:absolute;left:50%;bottom:22px;width:140%;aspect-ratio:3;transform:translate(-50%,50%);border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(closest-side,#fff0a8a0,#ffcf4a70 50%,transparent);animation:ldP 3.2s ease-in-out infinite;mix-blend-mode:screen}
+@keyframes ldP{0%,100%{opacity:.55;transform:translate(-50%,50%) scale(.92)}50%{opacity:1;transform:translate(-50%,50%) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.mon .pt,.mon .ld{display:none}}
 /* entrada épica del equipo: aparecen una a una con un destello de su color sobre el círculo */
 .trio.intro .mon{animation:monIn .75s cubic-bezier(.2,1.4,.4,1) both}
 .trio.intro .mon.l{animation-delay:.15s}.trio.intro .mon.r{animation-delay:.55s}.trio.intro .mon.c{animation-delay:1s}
@@ -1445,6 +1461,8 @@ $('vAdm').addEventListener('change',e=>{if(e.target.dataset.k){prz.sel[e.target.
 $('vAdm').addEventListener('input',e=>{if(e.target.id==='admR')$('admLv').textContent=e.target.value;});
 
 // ---------- inicio: el equipo de 3 en pose ----------
+// partículas de su elemento que suben desde los pies (6 puntos de luz, cada uno con su ritmo)
+const PT6=[0,1,2,3,4,5,6,7].map(i=>`<b style="--x:${[14,30,46,62,78,38,56,22][i]}%;--d:${(2.4+i*.31).toFixed(2)}s;--w:${(-i*.71).toFixed(2)}s;--s:${[1,.75,.9,.65,.85,.6,.95,.7][i]};--y:${[10,34,4,46,22,58,16,40][i]}px"></b>`).join('');
 // equipo del inicio vivo: respiran, cada rato una hace un gesto y al tocarla reacciona (vídeos de Flow en cmb/<k>/m)
 const MENU_K=new Set(['fire1','water1','plant1']),MAD={},MAS={};let maOn=false,maLastG=0;
 function maLoad(k){return MAD[k]||(MAD[k]=fetch(`cmb/${k}/m/anim.json`).then(r=>r.json()).then(m=>{const S={},ld=x=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{S[x]=i;ok();};i.onerror=no;i.src=`cmb/${k}/m/${x}.webp`;});
@@ -1489,7 +1507,7 @@ function renderHome(){if(!S)return;const t=S.team.map(i=>G.cr(i)).filter(Boolean
    evHome();s1Home();avHome();}
   const pos=['c','l','r'],ord=[t[0],t[1],t[2]];
   $('trio').innerHTML=pos.map((p,i)=>{const c=ord[i];if(!c)return`<div class="mon ${p} empty" data-e="1" style="--c:#7a5530"><div class="fig">＋</div><div class="nm">Hueco libre</div></div>`;
-    const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
+    const L=LINES[c.l];return`<div class="mon ${p}" data-c="${c.i}" style="--c:${COL[L.e]};--sz:${[.78,.9,1][c.s]}"><div class="fig"><img src="${imgC(c)}" alt="${esc(L.n[c.s])}"></div><div class="sh"></div><i class="fl"></i><i class="bm"></i>${p==='c'?'<i class="ld"></i>':''}<i class="pt pt-${L.e}">${PT6}</i><div class="nm"><img class="eic" src="icons/${L.e}.webp" alt="">${esc(L.n[c.s])} · ${c.v}</div></div>`}).join('');
   homeIntro(ord);maHome(ord);
   const ready=S.exp&&expAct().filter(x=>now()>=x.start+x.h*3600e3).length;$('hExp').hidden=!ready;if(ready)$('hExp').textContent=`🗺️ ${ready===1?'Una criatura ha vuelto':ready+' criaturas han vuelto'} de expedición. ¡Recoge el premio!`;}
 $('trio').onclick=e=>{const m=e.target.closest('.mon');if(!m)return;G.selPending=m.dataset.c?+m.dataset.c:null;
