@@ -316,6 +316,16 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 
 /* pantalla de inicio: el equipo en pose */
 .home{position:absolute;inset:0;background:#1b2a1a url(bg/santuario.webp) center/cover;overflow:hidden}
+/* escenario vivo por capas (arte de Juan, bg/capas): cielo según la hora, fondo, niebla, ruinas y suelo con profundidad */
+.scn{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.scn .ly{position:absolute;inset:-3%;background:center bottom/cover no-repeat;will-change:transform;transition:filter 3s,opacity 3s}
+.scn .sky{background-image:url(bg/capas/cielo_day.webp)}.scn.sunset .sky{background-image:url(bg/capas/cielo_sunset.webp)}.scn.night .sky{background-image:url(bg/capas/cielo_night.webp)}
+.scn .far{background-image:url(bg/capas/far.webp)}.scn .mid{background-image:url(bg/capas/mid.webp)}.scn .flo{background-image:url(bg/capas/floor.webp)}
+.scn .fog{inset:0;background:radial-gradient(40% 9% at 30% 44%,#fff5,transparent 70%),radial-gradient(35% 7% at 72% 40%,#fff4,transparent 70%),radial-gradient(50% 8% at 50% 50%,#fff3,transparent 70%);animation:fogM 38s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes fogM{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+.scn.sunset .far,.scn.sunset .mid,.scn.sunset .flo{filter:sepia(.22) saturate(1.15) hue-rotate(-10deg) brightness(.96)}
+.scn.night .far,.scn.night .mid,.scn.night .flo{filter:brightness(.55) saturate(.75) hue-rotate(14deg)}.scn.night .fog{opacity:.5}
+@media (prefers-reduced-motion:reduce){.scn .fog{animation:none}}
 .home::before{content:"";position:absolute;inset:0;background:linear-gradient(#0008,#0000 30%,#0000 62%,#000b)}
 .hplate{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;text-align:center;background:linear-gradient(#5a3a22,#2e1c10);border:3px solid #1a0d06;border-radius:16px;padding:6px 18px 8px;box-shadow:inset 0 0 0 2px #e8b04a,0 5px 0 #1a0d06,0 8px 14px #0008;white-space:nowrap}
 .hplate .gt{font-size:26px}
@@ -468,7 +478,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
   <div class="topbar" id="topbar" hidden><button class="bk" id="back" aria-label="Volver al inicio"><i>‹</i>Inicio</button><span class="gt tt" id="tbT"></span><span class="tbr" id="tbR"></span></div>
   <div class="views">
     <div class="view on" id="vHome">
-      <div class="home" id="home">
+      <div class="home" id="home"><div class="scn" id="scn" aria-hidden="true"><i class="ly sky"></i><i class="ly far"></i><i class="ly fog"></i><i class="ly mid"></i><i class="ly flo"></i></div>
         <button class="hprof" id="hProf" aria-label="Tu perfil"></button>
         <button class="hpass" id="hPass" aria-label="Pase de temporada"></button>
         <button class="htour" id="hTour" aria-label="Torneo"></button>
@@ -1514,6 +1524,15 @@ function homeIntro(ord){const tr=$('trio'),k=ord.map(c=>c?c.i+'.'+c.s:'-').join(
   hiT=setTimeout(()=>{tr.dataset.intro='';},2800);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiAt=Math.min(hiAt,Date.now()-80e3);});
 function homeIntroAgain(){hiKey='';renderHome();}
+// escenario: luz según la hora del móvil y profundidad (se mueve con el giroscopio o, si no hay, con un vaivén suave)
+const SCN={x:0,y:0,tx:0,ty:0,gy:0};
+function scnTime(){const h=new Date().getHours(),c=h>=7&&h<17?'':h>=17&&h<20?'sunset':'night',e=$('scn');if(e)e.className='scn'+(c?' '+c:'');}
+scnTime();setInterval(scnTime,5*60e3);
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;SCN.gy=Date.now();SCN.tx=Math.max(-1,Math.min(1,e.gamma/25));SCN.ty=Math.max(-1,Math.min(1,((e.beta||45)-45)/25));});
+(function scnLoop(t){requestAnimationFrame(scnLoop);const v=$('vHome');if(document.hidden||!v||!v.classList.contains('on'))return;
+  if(Date.now()-SCN.gy>2500){SCN.tx=Math.sin(t/4200)*.6;SCN.ty=Math.sin(t/5300)*.3;}
+  SCN.x+=(SCN.tx-SCN.x)*.06;SCN.y+=(SCN.ty-SCN.y)*.06;const L=$('scn')&&$('scn').children;if(!L)return;
+  [[0,12],[1,8],[3,4],[4,0]].forEach(([i,k])=>{const el=L[i];if(el)el.style.transform=`translate3d(${(-SCN.x*k).toFixed(2)}px,${(-SCN.y*k*.5).toFixed(2)}px,0)`;});})(0);
 function lvHome(){const go=()=>$('trio').querySelectorAll('.mon').forEach(m=>{const f=m.querySelector('.fig'),im=f&&f.querySelector('img'),nm=m.querySelector('.nm');if(!im||!nm)return;
   const H=f.offsetHeight,W=im.offsetWidth,ih=im.naturalWidth?Math.min(H,W*im.naturalHeight/im.naturalWidth):H,top=m.classList.contains('ma')?H-ih:(H-ih)/2;nm.style.top=Math.max(0,f.offsetTop+top-2)+'px';});
   requestAnimationFrame(go);$('trio').querySelectorAll('.mon .fig>img').forEach(i=>{if(!i.complete)i.addEventListener('load',go,{once:true});});setTimeout(go,1500);}

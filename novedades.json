@@ -1,5 +1,20 @@
 [
  {
+  "id": "2026-12-26-g",
+  "fecha": "2026-12-26",
+  "icono": "🌄",
+  "titulo": "Escenario vivo en el inicio",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "El inicio tiene un escenario nuevo con profundidad: el fondo se mueve un poco al inclinar el móvil.",
+   "La luz cambia con la hora: de día, atardecer naranja y noche con luna y auroras."
+  ],
+  "en": [
+   "New layered home scene with depth that moves when you tilt your phone",
+   "Lighting follows the time of day: day, sunset and night"
+  ]
+ },
+ {
   "id": "2026-12-26-f",
   "fecha": "2026-12-26",
   "icono": "🐾",
