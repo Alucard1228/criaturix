@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-27-b",
+  "fecha": "2026-12-27",
+  "icono": "✨",
+  "titulo": "Más criaturas vivas en 2D",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Pyrito, Hongui, Pandi, Potrillama, Krakenito, Mantisita y Tigrichispa ya se mueven en el inicio.",
+   "Drakón y Tiburex tienen animaciones nuevas en 2D, iguales a su dibujo del juego.",
+   "Las legendarias Aurín, Aurorave, Chispón, Petardragón y Dragón Pirotecnia ya miran hacia el lado correcto."
+  ],
+  "en": [
+   "7 more creatures come alive on the home screen",
+   "New 2D animations for Drakón and Tiburex",
+   "Legendary creatures now face the right way"
+  ]
+ },
+ {
   "id": "2026-12-27-a",
   "fecha": "2026-12-27",
   "icono": "✨",
