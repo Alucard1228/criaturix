@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-27-a",
+  "fecha": "2026-12-27",
+  "icono": "✨",
+  "titulo": "10 criaturas más cobran vida",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Tortuguí, Kangú, Ignibug, Escarchi, Lumi, Topillo, Chispardilla, Murcielín, Lucerito y Umbrit ya respiran, hacen gestos y reaccionan al tocarlos en el inicio.",
+   "Arreglados los huecos transparentes de Frostdragón y Pandi, y la cola de Tigrichispa.",
+   "Las mascotas en la arena miran hacia el mismo lado que su criatura."
+  ],
+  "en": [
+   "10 more creatures come alive on the home screen",
+   "Fixed transparent holes on Frostdragón and Pandi, and Tigrichispa's tail",
+   "Arena pets now face the same way as their creature"
+  ]
+ },
+ {
   "id": "2026-12-26-h",
   "fecha": "2026-12-26",
   "icono": "🏰",
