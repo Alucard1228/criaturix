@@ -126,7 +126,7 @@ var CORE = (function () {
   function grantReward(S, r, rnd) {
     if (r.coins) S.coins += r.coins; if (r.gems) S.gems += r.gems; if (r.frags) S.frags += r.frags; if (r.cry) S.crystals += r.cry; if (r.ess) S.ess = (S.ess || 0) + r.ess;
     if (r.en) { S.en = Math.max(S.en, EN_MAX); }
-    let it = null; if (r.item) it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, r.item));
+    let it = null; if (r.item) it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), randRarity(rnd, r.item), 1); // lo que promete el premio se cumple también en la Temporada 1
     if (r.egg) { const have = new Set(S.cr.map(c => c.l)), free = NORMAL.filter(i => !have.has(i)); if (free.length) addCreature(S, pick(free, rnd), 0, 1); else S.frags += 40; }
     const o = own(S); if (r.av != null && !o.av.includes(r.av)) o.av.push(r.av); if (r.fr != null && !o.fr.includes(r.fr)) o.fr.push(r.fr); if (r.ar != null) { o.ar = o.ar || []; if (!o.ar.includes(r.ar)) o.ar.push(r.ar); }
     if (r.myth != null) { if (S.cr.some(c => c.l === r.myth)) S.ess = (S.ess || 0) + 100; else addCreature(S, r.myth, 0, 1); }
@@ -149,7 +149,7 @@ var CORE = (function () {
     const li = league(S), R = SZN[li], parts = [];
     S.coins += R.coins; S.gems += R.gems; parts.push(`${R.coins.toLocaleString('es')} monedas`, `${R.gems} gemas`);
     if (R.ess) { S.ess = (S.ess || 0) + R.ess; parts.push(`${R.ess} esencias míticas`); }
-    if (R.item) { const r = seedR('szn' + S.szn + (S.salt || '')), it = addItem(S, TYPES[Math.floor(r() * 3)], ELS[Math.floor(r() * ELS.length)], 3); parts.push('un objeto épico'); }
+    if (R.item) { const r = seedR('szn' + S.szn + (S.salt || '')), it = addItem(S, TYPES[Math.floor(r() * 3)], ELS[Math.floor(r() * ELS.length)], 3, 1); parts.push('un objeto épico'); }
     if (S.szn === '2026-12') { const pi = FRAMES.findIndex(f => f.pio); if (!own(S).fr.includes(pi)) own(S).fr.push(pi); S.gems += 200; parts.push('marco «Pionero» y 200 gemas por jugar la Beta'); }
     const before = S.tro; if (R.reset != null && S.tro > R.reset) S.tro = R.reset;
     S.sznRew = { id: S.szn, li, t: parts.join(' · '), from: before, to: S.tro, sg: S.sg || 0, sw: S.sw || 0 }; S.sg = 0; S.sw = 0; S.szn = id; S.bestDiv = divKey(S); return true;
@@ -188,7 +188,7 @@ var CORE = (function () {
   function bossPrize(S, rank, dead, dmg, rnd) {
     const parts = []; let g = 0, e = 0; const c = Math.min(5000, Math.round(dmg / 4));
     if (rank === 1) { g = 300; e = 30; } else if (rank <= 10) { g = 150; e = 15; } else if (rank <= 100) { g = 50; e = 5; }
-    if (dead) { g += 100; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 3); parts.push('cofre de victoria: objeto épico'); }
+    if (dead) { g += 100; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 3, 1); parts.push('cofre de victoria: objeto épico'); }
     S.coins += c; S.gems += g; S.ess = (S.ess || 0) + e; parts.unshift(`${c.toLocaleString('es')} monedas`); if (g) parts.push(`${g} gemas`); if (e) parts.push(`${e} esencias`);
     return `Jefe mundial: ${dead ? '¡derrotado entre todos!' : 'sobrevivió esta vez'} · quedaste ${rank}.º en daño · ${parts.join(' · ')}`;
   }
@@ -511,7 +511,8 @@ var CORE = (function () {
     const d = day(now), n = S.mk && S.mk.d === d ? S.mk.n : 0, r = seedR('m' + d + (S.salt || '') + ':' + n), out = [];
     for (let i = 0; i < MK_N; i++) {
       const x = i < 4 ? 0 : r();
-      if (x < .6) { const rr = randRarity(r, [55, 32, 11, 2, 0]), e = ELS[Math.floor(r() * ELS.length)], t = TYPES[Math.floor(r() * 3)]; out.push({ k: 'item', t, e, r: rr, p: MK_IPRICE[rr] }); }
+      if (x < .6) { const rr = Math.min(S.s1 ? 2 : 4, randRarity(r, [55, 32, 11, 2, 0])), // en la Temporada 1 el mercado no ofrece épicos (no se podrían entregar)
+         e = ELS[Math.floor(r() * ELS.length)], t = TYPES[Math.floor(r() * 3)]; out.push({ k: 'item', t, e, r: rr, p: MK_IPRICE[rr] }); }
       else if (x < .88) out.push({ k: 'frag', n: 20, p: 700 });
       else out.push({ k: 'cry', n: 1, p: 6000 });
     }
@@ -538,7 +539,7 @@ var CORE = (function () {
     if (p.chest) { const r = randRarity(rnd, p.chest), e = S.cr.length && rnd() < .5 ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, r, 1); parts.push(it.dupT ? `objeto ${RAR[r].toLowerCase()} repetido: ${it.dupT}` : `${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
     if (p.frags) { S.frags += p.frags; parts.push(`+${p.frags} fragmentos`); }
     if (p.cry) { S.crystals += p.cry; parts.push(`+${p.cry} cristal`); }
-    if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
+    if (p.item != null) { const e = S.cr.length ? LINES[S.cr[0].l].e : pick(ELS, rnd), it = addItem(S, pick(TYPES, rnd), e, p.item, 1); parts.push(`${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}`); }
     return `${p.t}: ${parts.join(' · ')}. ¡Gracias por tu compra!`;
   }
   // la misión de anuncios cuenta para el cofre: hecha, o sin anuncios disponibles hoy (2 intentos fallidos o límite diario agotado)
@@ -817,7 +818,7 @@ var CORE = (function () {
     buy(S, [k], ctx) {
       const p = PRICE[k]; if (!p) throw E('No existe'); if (S.gems < p) throw E('No tienes gemas suficientes'); S.gems -= p; const rnd = ctx.rnd;
       if (k === 'egg') { const have = new Set(S.cr.map(c => c.l)), free = NORMAL.filter(i => !have.has(i)); if (!free.length) { S.frags += 40; return { all: 1 }; } const l = pick(free, rnd); addCreature(S, l, 0, 1); return { l }; }
-      if (k === 'box') { S.pity = (S.pity || 0) + 1; let r = randRarity(rnd); if (r < 3 && S.pity >= PITY) r = rnd() < .15 ? 4 : 3; if (r >= 3) S.pity = 0; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), r); return { it: it.i, lucky: r >= 3 }; }
+      if (k === 'box') { S.pity = (S.pity || 0) + 1; let r = randRarity(rnd); if (S.s1) r = Math.min(r, 2); let hi = 0; if (r < 3 && S.pity >= PITY) { r = rnd() < .15 ? 4 : 3; hi = 1; } if (r >= 3) S.pity = 0; const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), r, hi); return { it: it.i, lucky: r >= 3 }; } // el cofre n.º 10 siempre da épico o legendario, como promete la tienda
       if (k === 'cry') { S.crystals++; return {}; }
       if (k === 'frag') { S.frags += 40; return {}; }
       if (k === 'en') { S.en = EN_MAX; S.enTs = ctx.now; return {}; }
@@ -826,7 +827,7 @@ var CORE = (function () {
       const o = offerToday(ctx.now), d = day(ctx.now); if (S.offer === d) throw E('Ya has comprado la oferta de hoy'); if (S.gems < o.p) throw E('No tienes gemas suficientes');
       S.gems -= o.p; S.offer = d; const g = o.give, out = {};
       if (g.frags) S.frags += g.frags; if (g.cry) S.crystals += g.cry; if (g.coins) S.coins += g.coins; if (g.en) { S.en = EN_MAX; S.enTs = ctx.now; }
-      if (g.item) { const it = addItem(S, pick(TYPES, ctx.rnd), pick(ELS, ctx.rnd), randRarity(ctx.rnd, g.item)); out.it = it.i; }
+      if (g.item) { const it = addItem(S, pick(TYPES, ctx.rnd), pick(ELS, ctx.rnd), randRarity(ctx.rnd, g.item), 1); out.it = it.i; }
       return out;
     },
     mkBuy(S, [i], ctx) {
@@ -1016,7 +1017,7 @@ var CORE = (function () {
       if (a === 'all') { const have = new Set(S.cr.map(c => c.l)); LINES.forEach((_, l) => { if (!have.has(l)) addCreature(S, l, 0, 1); }); }
       if (a === 'max') S.cr.forEach(c => { c.s = 2; c.v = 50; });
       if (a === 'cria') S.cr.forEach(c => { c.s = 0; c.v = 1; });
-      if (a === 'items') { const have = new Set(S.items.map(i => i.t + i.e + i.r)); ELS.forEach(e => TYPES.forEach(t => { for (let r = 0; r < 5; r++) if (!have.has(t + e + r)) addItem(S, t, e, r); })); TYPES.forEach(t => addItem(S, t, 'any', 0)); }
+      if (a === 'items') { const have = new Set(S.items.map(i => i.t + i.e + i.r)); ELS.forEach(e => TYPES.forEach(t => { for (let r = 0; r < 5; r++) if (!have.has(t + e + r)) addItem(S, t, e, r, 1); })); TYPES.forEach(t => addItem(S, t, 'any', 0)); }
       if (a === 'stage') { const c = cr(S, x); if (c) { c.s = Math.max(0, Math.min(2, +y)); c.v = Math.max(LMIN[c.s], Math.min(LMAX[c.s], c.v)); } }
       if (a === 'level') { const c = cr(S, x), v = Math.max(1, Math.min(50, +y)); if (c) { c.s = v >= 30 ? Math.max(c.s, 2) : v >= 15 ? Math.max(c.s, 1) : c.s; c.v = Math.max(LMIN[c.s], Math.min(LMAX[c.s], v)); } }
       if (a === 's1') { const N = s1Reset(S, now); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, N, { adm: true }); expInit(S); return true; } // probar ya el sistema de la Temporada 1

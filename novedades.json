@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-28-c",
+  "fecha": "2026-12-28",
+  "icono": "🛒",
+  "titulo": "La tienda cumple lo que promete",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "El cofre de objetos número 10 da siempre un objeto épico o legendario, como dice la tienda.",
+   "El Pack de inicio, el pase premium, la oferta «Cofre brillante», los premios de temporada y la victoria contra el jefe dan la rareza que anuncian.",
+   "El mercado ya no enseña objetos que luego no se podían entregar."
+  ],
+  "en": [
+   "Every 10th item chest now always gives an epic or legendary item",
+   "Starter pack, premium pass, daily offer, season and boss prizes now give the advertised rarity",
+   "The market no longer lists items that could not be delivered"
+  ]
+ },
+ {
   "id": "2026-12-28-b",
   "fecha": "2026-12-28",
   "icono": "✨",

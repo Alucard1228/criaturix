@@ -795,7 +795,7 @@ function renderPass(){const v=$('vPass'),bp=CORE.bpInit(S,now()),L=CORE.bpLevel(
      ${max?'':`<button class="btn alt" id="bpLvl" style="min-height:40px;font-size:13px;padding:0 10px" ${S.gems<CORE.BP_LVL_GEMS?'disabled':''}>+1 nivel<br>💎 ${CORE.BP_LVL_GEMS}</button>`}</div>
      <div class="prob">Puntos: victoria ${CORE.BP_PTS.win} · derrota ${CORE.BP_PTS.loss} · expedición ${CORE.BP_PTS.exp} · misión diaria ${CORE.BP_PTS.task}.</div>
      ${bp.prem?'<div class="note" style="color:#ffe680">⭐ Tienes la ruta premium de este mes</div>':`<div class="grid2" style="margin-top:8px"><button class="btn blue bpBuy" data-pack="${pi}"><span>Premium</span><small>⭐ ${PACKS[pi].s}</small></button><button class="btn blue bpBuy" data-pack="${pi10}"><span>Premium +10 niveles</span><small>⭐ ${PACKS[pi10].s}</small></button></div>
-     <div class="note">La ruta premium trae unas 1.000 gemas, objetos épicos y legendarios, el marco Fuego, la arena Glaciar y a <b>Solín</b>, la criatura mítica de esta temporada.</div>`}</div>
+     <div class="note">La ruta premium trae 800 gemas, objetos épicos y legendarios, el marco Fuego, la arena Glaciar y a <b>${CORE.bpReward(30,true,CORE.bpSeason(now())).t.split(',')[0]}</b>, ${CORE.bpSeason(now())===1?'la legendaria':'la criatura mítica'} de esta temporada.</div>`}</div>
    <div class="bpHead"><span></span><span>Gratis</span><span style="color:#ffe680">⭐ Premium</span></div>
    ${Array.from({length:CORE.BP_LV},(_,i)=>i+1).map(l=>`<div class="bpRow${l<=L?' ok':''}"><b>${l}</b>${cell(l,false)}${cell(l,true)}</div>`).join('')}`;
   gt($('bpT'),CORE.sznName(CORE.bpSeason(now())));}
