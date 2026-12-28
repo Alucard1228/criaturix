@@ -89,7 +89,7 @@ var CORE = (function () {
   // mercado con monedas: 6 cosas al día, distintas para cada jugador
   // perfil: avatares y marcos
   const AVATARS = [{ n: 'Explorador' }, { n: 'Llama' }, { n: 'Marea' }, { n: 'Flor' }, { n: 'Chispa', g: 80 }, { n: 'Montaraz', g: 80 }, { n: 'Sombra', g: 80 }, { n: 'Caballera', g: 80 }, { n: 'Navideño', ev: 1 }];
-  const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }, { n: 'Navidad', ev: 1 }, { n: 'Pionero', pio: 1 }];
+  const FRAMES = [{ n: 'Novato' }, { n: 'Bronce' }, { n: 'Plata', lg: 1 }, { n: 'Oro', lg: 2 }, { n: 'Diamante', lg: 3 }, { n: 'Leyenda', lg: 4 }, { n: 'VIP', vip: 1 }, { n: 'Fuego', g: 250 }, { n: 'Navidad', ev: 1 }, { n: 'Pionero', pio: 1 }, { n: 'Top 1 Beta', bt: 1 }, { n: 'Top 2 Beta', bt: 2 }, { n: 'Top 3 Beta', bt: 3 }];
   const ARENAS = [{ k: 'arena', n: 'Coliseo' }, { k: 'arena_volcano', n: 'Volcán', g: 250 }, { k: 'arena_ice', n: 'Glaciar', g: 250 }, { k: 'arena_temple', n: 'Templo celeste', g: 450, lg: 2 }, { k: 'arena_abyss', n: 'Abismo', g: 700, lg: 3 }, { k: 'arena_xmas', n: 'Aldea nevada', ev: 1 }, { k: 'arena_sea', n: 'Mar Abisal', g: 400 }, { k: 'arena_forest', n: 'Bosque Ancestral', g: 400 }, { k: 'arena_storm', n: 'Pico de la Tormenta', g: 450 }, { k: 'arena_mine', n: 'Mina de Cristal', g: 450 }, { k: 'arena_social', n: 'Coliseo de las Estrellas', soc: 1 }];
   const ST_AR = ['arena_volcano', 'arena_sea', 'arena_forest', 'arena_storm', 'arena_mine', 'arena_ice', 'arena_temple', 'arena_abyss'];
   // ---------- pase de batalla: uno por mes, 30 niveles ----------
@@ -518,7 +518,7 @@ var CORE = (function () {
   }
   const own = S => (S.own = S.own || { av: [], fr: [] });
   const avOk = (S, i) => !!AVATARS[i] && ((!AVATARS[i].g && !AVATARS[i].ev) || own(S).av.includes(i));
-  const frOk = (S, i, now) => { const f = FRAMES[i]; if (f && f.vip) return isVip(S, now || Date.now()); if (!f || f.soon) return false; if (f.ev || f.pio) return own(S).fr.includes(i); if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
+  const frOk = (S, i, now) => { const f = FRAMES[i]; if (f && f.vip) return isVip(S, now || Date.now()); if (!f || f.soon) return false; if (f.ev || f.pio || f.bt) return own(S).fr.includes(i); if (f.lg) return (S.maxLg || 0) >= f.lg || league(S) >= f.lg; return !f.g || own(S).fr.includes(i); };
   const arOk = (S, i) => { const a = ARENAS[i]; if (!a) return false; if (a.ev) return (own(S).ar || []).includes(i); if (a.soc) return socAll(S); if (!a.g) return true; return (own(S).ar || []).includes(i) || (!!a.lg && ((S.maxLg || 0) >= a.lg || league(S) >= a.lg)); };
   const mkGot = (S, now) => (S.mk && S.mk.d === day(now)) ? S.mk.got : [];
   // da el contenido de un pack pagado con Stars (lo llama el servidor al confirmarse el pago)
@@ -746,6 +746,7 @@ var CORE = (function () {
     S.betaGift = pos;
     if (G.vip) { S.vip = Math.max(now, S.vip || 0) + 30 * 864e5; parts.push('Club VIP 30 días'); }
     if (G.pass) { const bp = bpInit(S, now); bp.prem = 1; parts.push('pase de batalla premium'); }
+    const fi = FRAMES.findIndex(f => f.bt === pos); if (fi >= 0) { if (!own(S).fr.includes(fi)) own(S).fr.push(fi); if (S.prof) S.prof.fr = fi; parts.push(`marco exclusivo «${FRAMES[fi].n}»`); }
     S.gems += G.gems; parts.push(`${G.gems} gemas`); if (G.ess) { S.ess = (S.ess || 0) + G.ess; parts.push(`${G.ess} esencias míticas`); }
     for (let i = 0; i < (G.leg || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 4, 1); parts.push(`objeto legendario (${ITEM[it.t]} de ${EL[it.e]})`); }
     for (let i = 0; i < (G.epi || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 3, 1); parts.push(`objeto épico (${ITEM[it.t]} de ${EL[it.e]})`); }
