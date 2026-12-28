@@ -736,14 +736,16 @@ var CORE = (function () {
   // todos empiezan de cero en igualdad; solo se conserva lo comprado con estrellas de Telegram
   // regalo de la Temporada 1 para los 10 mejores del ranking de la Beta (por copas al terminar diciembre)
   const BETA_TOP = 10, BETA_GIFT = [
-    { to: 1, gems: 300, t: '1.º' },
-    { to: 3, gems: 200, t: 'podio' },
-    { to: 10, gems: 100, t: 'top 10' }];
+    { to: 1, gems: 300, pass: 1 },
+    { to: 3, gems: 200, pass: 1 },
+    { to: 5, gems: 100, vip: 1 },
+    { to: 10, gems: 100 }];
   function betaGift(S, pos, now, rnd) {
     if (!(pos >= 1 && pos <= BETA_TOP) || S.betaGift) return '';
     const G = BETA_GIFT.find(g => pos <= g.to), parts = [];
-    S.betaGift = pos; S.vip = Math.max(now, S.vip || 0) + 30 * 864e5; parts.push('Club VIP 30 días');
-    const bp = bpInit(S, now); bp.prem = 1; parts.push('pase de batalla premium');
+    S.betaGift = pos;
+    if (G.vip) { S.vip = Math.max(now, S.vip || 0) + 30 * 864e5; parts.push('Club VIP 30 días'); }
+    if (G.pass) { const bp = bpInit(S, now); bp.prem = 1; parts.push('pase de batalla premium'); }
     S.gems += G.gems; parts.push(`${G.gems} gemas`); if (G.ess) { S.ess = (S.ess || 0) + G.ess; parts.push(`${G.ess} esencias míticas`); }
     for (let i = 0; i < (G.leg || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 4, 1); parts.push(`objeto legendario (${ITEM[it.t]} de ${EL[it.e]})`); }
     for (let i = 0; i < (G.epi || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 3, 1); parts.push(`objeto épico (${ITEM[it.t]} de ${EL[it.e]})`); }

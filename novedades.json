@@ -6,15 +6,17 @@
   "titulo": "Premio para el top 10 de la Beta",
   "foto": "bg/banner.jpg",
   "puntos": [
-   "Los 10 mejores del ranking cuando termine la Beta (31 de diciembre) reciben al empezar la Temporada 1 el Club VIP 30 días y el pase de batalla premium gratis.",
-   "Además, gemas: 300 para el 1.º, 200 para el 2.º y el 3.º y 100 del 4.º al 10.º.",
-   "La Temporada 1 sigue siendo justa para todos: nadie empieza con objetos ni criaturas de ventaja.",
+   "Los 10 mejores del ranking cuando termine la Beta (31 de diciembre) reciben un regalo al empezar la Temporada 1.",
+   "1.º: pase de batalla premium y 300 gemas.",
+   "2.º y 3.º: pase de batalla premium y 200 gemas.",
+   "4.º y 5.º: Club VIP 30 días y 100 gemas.",
+   "Del 6.º al 10.º: 100 gemas.",
    "¡Quedan pocos días para subir en el ranking!"
   ],
   "en": [
-   "Top 10 of the Beta ranking (Dec 31) get free VIP Club for 30 days and the premium battle pass when Season 1 starts",
-   "Plus gems: 300 for 1st, 200 for 2nd–3rd, 100 for 4th–10th",
-   "Season 1 stays fair: nobody starts with extra items or creatures"
+   "Top 10 of the Beta ranking (Dec 31) get a gift when Season 1 starts",
+   "1st: premium battle pass and 300 gems · 2nd–3rd: premium pass and 200 gems",
+   "4th–5th: VIP Club for 30 days and 100 gems · 6th–10th: 100 gems"
   ]
  },
  {
