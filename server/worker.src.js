@@ -530,6 +530,14 @@ export default {
           const N = CORE.s1Reset(S, now); N.gems += Math.max(0, (S.gems | 0) - g0); N.ess = (N.ess | 0) + Math.max(0, (S.ess | 0) - e0); N.coins += Math.max(0, (S.coins | 0) - c0);
           Object.keys(S).forEach(k => delete S[k]); Object.assign(S, N); CORE.expInit(S); CORE.energy(S, now);
           notes.push('🏁 ¡Empieza la Temporada 1! Todos empezamos de cero en igualdad: elige tu criatura y a por los premios en TON. Lo que compraste con estrellas sigue siendo tuyo.');
+          // los 10 mejores de la Beta: VIP, pase premium y regalo (el ranking se fija con las copas de diciembre, una sola vez)
+          if (uid !== OWNER) { try {
+            const snap = await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('betaSnap', ?)").bind(String(now)).run();
+            if (snap.meta.changes) await env.DB.prepare("INSERT OR IGNORE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT '2026-12', uid, name, tro, sg, sw, wal, born FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 200").run();
+            const me = await env.DB.prepare("SELECT tro FROM season_res WHERE szn='2026-12' AND uid=?").bind(uid).first();
+            if (me && me.tro > 0) { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM season_res WHERE szn='2026-12' AND uid>0 AND uid<>? AND tro>?").bind(OWNER, me.tro).first();
+              const g = CORE.betaGift(S, (r ? r.n : 0) + 1, now, rnd); if (g) notes.push(g); }
+          } catch (e) { } }
         }
         await refRewards(env, uid, S, notes);
         await applyInbox(env, uid, S, notes);

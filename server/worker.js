@@ -736,6 +736,21 @@ var CORE = (function () {
 
   // ---------- reinicio de la Temporada 1 (1 de enero) ----------
   // todos empiezan de cero en igualdad; solo se conserva lo comprado con estrellas de Telegram
+  // regalo de la Temporada 1 para los 10 mejores del ranking de la Beta (por copas al terminar diciembre)
+  const BETA_TOP = 10, BETA_GIFT = [
+    { to: 1, gems: 1000, leg: 2, ess: 60, t: '1.º' },
+    { to: 3, gems: 600, leg: 1, ess: 40, t: 'podio' },
+    { to: 10, gems: 300, epi: 1, ess: 20, t: 'top 10' }];
+  function betaGift(S, pos, now, rnd) {
+    if (!(pos >= 1 && pos <= BETA_TOP) || S.betaGift) return '';
+    const G = BETA_GIFT.find(g => pos <= g.to), parts = [];
+    S.betaGift = pos; S.vip = Math.max(now, S.vip || 0) + 30 * 864e5; parts.push('Club VIP 30 días');
+    const bp = bpInit(S, now); bp.prem = 1; parts.push('pase de batalla premium');
+    S.gems += G.gems; parts.push(`${G.gems} gemas`); S.ess = (S.ess || 0) + G.ess; parts.push(`${G.ess} esencias míticas`);
+    for (let i = 0; i < (G.leg || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 4, 1); parts.push(`objeto legendario (${ITEM[it.t]} de ${EL[it.e]})`); }
+    for (let i = 0; i < (G.epi || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 3, 1); parts.push(`objeto épico (${ITEM[it.t]} de ${EL[it.e]})`); }
+    return `🎖️ ¡Terminaste la Beta en el puesto ${pos} del ranking! Regalo de la Temporada 1: ${parts.join(' · ')}.`;
+  }
   function s1Reset(S, now) {
     const B = S.bought || {}, N = fresh(now); N.s1 = 1; N.s1r = now;
     for (const k of ['name', 'teamName', 'salt', 'born', 'lang', 'noti', 'tz', 'wal', 'paid', 'bought', 'vip', 'ev', 'aid', 'clanTk', 'inbx', 'soc', 'refN']) if (S[k] !== undefined) N[k] = S[k];
@@ -1037,7 +1052,7 @@ var CORE = (function () {
 
   return {
     synergy, SYN_BONUS,
-    adOk, s1Reset, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    adOk, s1Reset, betaGift, BETA_TOP, BETA_GIFT, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossEnd, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
@@ -1577,6 +1592,14 @@ export default {
           const N = CORE.s1Reset(S, now); N.gems += Math.max(0, (S.gems | 0) - g0); N.ess = (N.ess | 0) + Math.max(0, (S.ess | 0) - e0); N.coins += Math.max(0, (S.coins | 0) - c0);
           Object.keys(S).forEach(k => delete S[k]); Object.assign(S, N); CORE.expInit(S); CORE.energy(S, now);
           notes.push('🏁 ¡Empieza la Temporada 1! Todos empezamos de cero en igualdad: elige tu criatura y a por los premios en TON. Lo que compraste con estrellas sigue siendo tuyo.');
+          // los 10 mejores de la Beta: VIP, pase premium y regalo (el ranking se fija con las copas de diciembre, una sola vez)
+          if (uid !== OWNER) { try {
+            const snap = await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('betaSnap', ?)").bind(String(now)).run();
+            if (snap.meta.changes) await env.DB.prepare("INSERT OR IGNORE INTO season_res (szn, uid, name, tro, sg, sw, wal, born) SELECT '2026-12', uid, name, tro, sg, sw, wal, born FROM players WHERE uid>0 ORDER BY tro DESC LIMIT 200").run();
+            const me = await env.DB.prepare("SELECT tro FROM season_res WHERE szn='2026-12' AND uid=?").bind(uid).first();
+            if (me && me.tro > 0) { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM season_res WHERE szn='2026-12' AND uid>0 AND uid<>? AND tro>?").bind(OWNER, me.tro).first();
+              const g = CORE.betaGift(S, (r ? r.n : 0) + 1, now, rnd); if (g) notes.push(g); }
+          } catch (e) { } }
         }
         await refRewards(env, uid, S, notes);
         await applyInbox(env, uid, S, notes);
