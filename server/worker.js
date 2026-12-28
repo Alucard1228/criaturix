@@ -738,9 +738,9 @@ var CORE = (function () {
   // todos empiezan de cero en igualdad; solo se conserva lo comprado con estrellas de Telegram
   // regalo de la Temporada 1 para los 10 mejores del ranking de la Beta (por copas al terminar diciembre)
   const BETA_TOP = 10, BETA_GIFT = [
-    { to: 1, gems: 1000, leg: 2, ess: 60, t: '1.º' },
-    { to: 3, gems: 600, leg: 1, ess: 40, t: 'podio' },
-    { to: 10, gems: 300, epi: 1, ess: 20, t: 'top 10' }];
+    { to: 1, gems: 300, t: '1.º' },
+    { to: 3, gems: 200, t: 'podio' },
+    { to: 10, gems: 100, t: 'top 10' }];
   function betaGift(S, pos, now, rnd) {
     if (!(pos >= 1 && pos <= BETA_TOP) || S.betaGift) return '';
     const G = BETA_GIFT.find(g => pos <= g.to), parts = [];
