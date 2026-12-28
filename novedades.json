@@ -1,5 +1,18 @@
 [
  {
+  "id": "2026-12-28-a",
+  "fecha": "2026-12-28",
+  "icono": "✨",
+  "titulo": "Animaciones nuevas en 2D",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Espinox, Pulpín, Voltcub, Rocabú, Yetín y Pingüi tienen animaciones nuevas en el inicio, dibujadas igual que en el juego."
+  ],
+  "en": [
+   "New 2D home animations for Espinox, Pulpín, Voltcub, Rocabú, Yetín and Pingüi"
+  ]
+ },
+ {
   "id": "2026-12-27-b",
   "fecha": "2026-12-27",
   "icono": "✨",
