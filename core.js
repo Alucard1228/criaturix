@@ -744,7 +744,7 @@ var CORE = (function () {
     const G = BETA_GIFT.find(g => pos <= g.to), parts = [];
     S.betaGift = pos; S.vip = Math.max(now, S.vip || 0) + 30 * 864e5; parts.push('Club VIP 30 días');
     const bp = bpInit(S, now); bp.prem = 1; parts.push('pase de batalla premium');
-    S.gems += G.gems; parts.push(`${G.gems} gemas`); S.ess = (S.ess || 0) + G.ess; parts.push(`${G.ess} esencias míticas`);
+    S.gems += G.gems; parts.push(`${G.gems} gemas`); if (G.ess) { S.ess = (S.ess || 0) + G.ess; parts.push(`${G.ess} esencias míticas`); }
     for (let i = 0; i < (G.leg || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 4, 1); parts.push(`objeto legendario (${ITEM[it.t]} de ${EL[it.e]})`); }
     for (let i = 0; i < (G.epi || 0); i++) { const it = addItem(S, pick(TYPES, rnd), pick(ELS, rnd), 3, 1); parts.push(`objeto épico (${ITEM[it.t]} de ${EL[it.e]})`); }
     return `🎖️ ¡Terminaste la Beta en el puesto ${pos} del ranking! Regalo de la Temporada 1: ${parts.join(' · ')}.`;
