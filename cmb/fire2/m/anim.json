@@ -1,0 +1,40 @@
+{
+ "idle": {
+  "n": 51,
+  "cols": 51,
+  "w": 189,
+  "h": 202,
+  "ax": 95,
+  "ay": 202,
+  "fps": 24,
+  "loop": true,
+  "pp": true
+ },
+ "gesto": {
+  "n": 77,
+  "cols": 46,
+  "w": 343,
+  "h": 237,
+  "ax": 177,
+  "ay": 236,
+  "fps": 24,
+  "loop": false,
+  "pp": false
+ },
+ "toque": {
+  "n": 38,
+  "cols": 38,
+  "w": 274,
+  "h": 214,
+  "ax": 130,
+  "ay": 214,
+  "fps": 24,
+  "loop": false,
+  "pp": false
+ },
+ "_info": {
+  "alto_cuerpo": 200,
+  "mira": "derecha",
+  "v": 2
+ }
+}

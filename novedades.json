@@ -1,5 +1,20 @@
 [
  {
+  "id": "2026-12-28-b",
+  "fecha": "2026-12-28",
+  "icono": "✨",
+  "titulo": "Segundas formas con vida",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "Pyrodrake, Escarabrasa, Flamhawk, Marekor, Krakenor, Mareaxol, Thornvald y Micelor ya se mueven en el inicio.",
+   "Ajolín tiene animación nueva en 2D."
+  ],
+  "en": [
+   "8 second-stage creatures now come alive on the home screen",
+   "New 2D animation for Ajolín"
+  ]
+ },
+ {
   "id": "2026-12-28-a",
   "fecha": "2026-12-28",
   "icono": "✨",
