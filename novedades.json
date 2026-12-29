@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-29-a",
+  "fecha": "2026-12-29",
+  "icono": "📜",
+  "titulo": "Historial de partidas",
+  "foto": "bg/banner.jpg",
+  "puntos": [
+   "En tu Perfil verás tus últimas 10 partidas de ranking: si ganaste (W) o perdiste (L), tu equipo, el del rival, los turnos y las copas.",
+   "Arriba, tus victorias y derrotas, el % de victorias y tu racha.",
+   "Toca a cualquier jugador del ranking para ver su historial y con qué equipo juega."
+  ],
+  "en": [
+   "Your Profile now shows your last 10 ranked matches: win/loss, both teams, turns and trophies",
+   "Win rate and current streak at the top",
+   "Tap any player in the ranking to see their history and team"
+  ]
+ },
+ {
   "id": "2026-12-28-d",
   "fecha": "2026-12-28",
   "icono": "🎖️",

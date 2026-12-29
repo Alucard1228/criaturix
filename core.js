@@ -712,6 +712,14 @@ var CORE = (function () {
     return B;
   }
 
+  // ---------- historial de partidas (solo combates de ranking contra jugadores) ----------
+  const HIST_N = 10;
+  const histCr = c => [c.l | 0, c.s | 0, c.v | 0, c.sk && SKINS.some(x => x.k === c.sk && x.l === c.l && x.s === c.s) ? c.sk : 0];
+  function histAdd(S, h) {
+    S.hist = [{ w: h.w, d: h.d | 0, tu: h.tu | 0, n: h.n, m: (h.m || []).slice(0, 3).map(histCr), o: (h.o || []).slice(0, 3).map(histCr), t: h.t }, ...(S.hist || [])].slice(0, HIST_N);
+  }
+  function histSum(H) { H = H || []; const w = H.filter(h => h.w).length; let r = 0; for (const h of H) { if (h.w) r++; else break; } return { w, l: H.length - w, pct: H.length ? Math.round(w / H.length * 100) : 0, streak: r }; }
+
   // ---------- premios de combate ----------
   function reward(S, win, ctx, foeTro, tour) {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
@@ -998,7 +1006,7 @@ var CORE = (function () {
         S.fight = null; const c = 40 + st * 30; S.coins += c; S.games++; track(S, ctx.now, 'fight'); if (win) track(S, ctx.now, 'win'); bpAdd(S, ctx.now, win ? 'win' : 'loss'); const xo = []; teamXp(S, XP_GAIN.clan + st * 10, xo);
         return { win, clan: { ...F.clan, st }, out: [win ? `${'⭐'.repeat(st)} ${st} ${st === 1 ? 'estrella' : 'estrellas'} para tu clan` : 'Sin estrellas esta vez', `+${c} monedas`, ...xo] };
       }
-      const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
+      const Bt = !quit && snap.cr.length > 0 ? simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items) : null, win = !!(Bt && Bt.win);
       if (F.story != null) { // historia: sin trofeos; la primera vez da premio extra y abre el siguiente combate
         const si = F.story; S.fight = null; const out = F.free && !win ? [] : reward(S, win, ctx, null, true); let st = null;
         if (win && si === (S.sto | 0)) { const P = storyPrize(si); S.sto = si + 1; S.coins += P.c; S.gems += P.g; st = { first: 1, n: S.sto };
@@ -1007,7 +1015,8 @@ var CORE = (function () {
           if (S.s1 && si % ST_K === ST_K - 1) { const ch = Math.floor(si / ST_K), it = addItem(S, pick(TYPES, ctx.rnd), ST_CH[ch], ch >= 4 ? 4 : 3, 1); st.it = it.i; out.unshift(it.dupT ? `Objeto del guardián repetido: ${it.dupT}` : `¡Premio del guardián: ${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}!`); } }
         return { win, out, story: st || { n: S.sto | 0 } };
       }
-      const ft = F.foe.tro, tid = F.tour; S.fight = null; const out = reward(S, win, ctx, ft, !!tid);
+      const ft = F.foe.tro, tid = F.tour, t0 = S.tro; S.fight = null; const out = reward(S, win, ctx, ft, !!tid);
+      if (!tid) histAdd(S, { w: win ? 1 : 0, d: S.tro - t0, tu: Bt ? Bt.round : 0, n: String(F.foe.name || 'Rival').slice(0, 24), m: snap.cr, o: F.foe.team, t: ctx.now });
       let tr = null; if (tid && S.tour && S.tour.id === tid && S.tour.run) { const R = S.tour.run; R.n++; if (win) R.w++; tr = { n: R.n, w: R.w };
         if (R.n >= T_FIGHTS) { S.tour.best = Math.max(S.tour.best ?? 0, R.w); S.tour.run = null; tr.done = 1; out.push(`Torneo: ${R.w} victorias de ${T_FIGHTS}`); } }
       return { win, out, tr };
@@ -1053,7 +1062,7 @@ var CORE = (function () {
 
   return {
     synergy, SYN_BONUS,
-    adOk, s1Reset, betaGift, BETA_TOP, BETA_GIFT, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    adOk, s1Reset, betaGift, histSum, HIST_N, BETA_TOP, BETA_GIFT, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossEnd, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A

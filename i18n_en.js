@@ -2,6 +2,10 @@
 (function () {
 var D = {
 'Aldea': 'Village',
+// ---------- historial de partidas ----------
+'📜 Historial de partidas': '📜 Match history', 'Historial de partidas': 'Match history', 'victorias': 'wins', 'racha': 'streak', 'últimas #': 'last #', '# V · # D': '# W · # L',
+'# turnos': '# turns', '# turno': '# turn', 'abandono': 'quit', 'Sin conexión': 'No connection', 'Jugador no encontrado': 'Player not found',
+'Aquí verás tus últimas 10 partidas de ranking. ¡Juega un combate!': 'Your last 10 ranked matches will show here. Play a fight!', 'Todavía no tiene partidas de ranking.': 'No ranked matches yet.',
 'Únete y vuelve aquí para recoger tu premio': 'Join and come back here to collect your reward',
 'Experiencia y cofres de calidad': 'Experience and quality chests', 'Poción de experiencia': 'Experience potion', 'Gran poción de experiencia': 'Big experience potion', 'Cofre épico': 'Epic chest', 'Cofre legendario': 'Legendary chest', 'Objeto legendario': 'Legendary item',
 'Ahora las criaturas suben de nivel combatiendo': 'Creatures now level up by fighting', '✨ Despertar': '✨ Awaken', '🧪 Usar poción': '🧪 Use potion', '⚔️ Sube combatiendo': '⚔️ Level up by fighting',

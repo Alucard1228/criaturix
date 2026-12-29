@@ -460,6 +460,21 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
 .skI .pv{height:110px;display:flex;align-items:flex-end;justify-content:center}.skI .pv img{max-height:110px;max-width:100%}.skI b{font-size:14px}.skI small{color:#9be79b}
 .skB{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}.skB .btn{min-height:38px;font-size:14px;padding:0 4px}.skI.own{box-shadow:inset 0 0 0 2px #9be79b55}
 #ovReveal .btn{font-size:15px;padding:6px 8px;white-space:normal;line-height:1.15;height:auto;min-height:48px}
+.hs .hsT{display:flex;gap:8px;margin-bottom:8px}.hs .hsS{flex:1;min-width:0;background:#0005;border:1px solid #7a553088;border-radius:12px;padding:6px 4px;text-align:center;line-height:1.1}
+.hs .hsS b{font-family:'Titan One';font-size:clamp(14px,5vw,20px);display:block;white-space:nowrap}.hs .hsS span{font-size:12px;color:var(--mut)}
+.hsR{display:flex;align-items:center;gap:clamp(3px,1.3vw,6px);background:#0004;border-radius:12px;padding:6px;margin-top:6px;border-left:5px solid #3fd45c;min-width:0}.hsR.l{border-color:#ff4b4b}
+.hsR .res{font-family:'Titan One';font-size:clamp(15px,5vw,20px);width:clamp(24px,7.4vw,30px);aspect-ratio:1;border-radius:8px;display:grid;place-items:center;flex:none;background:#1f8f35;text-shadow:0 2px 0 #0006}.hsR.l .res{background:#b82424}
+.hsR .tm{display:flex;flex:none}.hsR .hc{position:relative;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:radial-gradient(#5a3a22,#24140b);flex:none;aspect-ratio:1}
+.hsR .hc img{position:absolute;width:118%;left:-9%;top:-2%}.hsR .me .hc{width:clamp(22px,8.4vw,36px)}.hsR .me .hc+.hc{margin-left:clamp(-3px,calc(3px - 1vw),2px)}
+.hsR .op .hc{width:clamp(18px,6.4vw,28px);border-color:#b9c2cc}.hsR .op .hc+.hc{margin-left:clamp(-6px,calc(4px - 2.4vw),-3px)}
+.hsR .lv{position:absolute;bottom:-1px;left:0;right:0;text-align:center;font-size:9px;font-weight:800;background:#000a;line-height:11px}
+.hsR .vs{font-family:'Titan One';font-size:11px;color:var(--mut);flex:none}.hsR .op{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1 1 auto;overflow:hidden}
+.hsR .op small{font-size:clamp(9px,2.9vw,11px);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}
+.hsR .inf{margin-left:auto;text-align:right;line-height:1.05;flex:none;padding-left:2px}.hsR .inf b{font-family:'Titan One';font-size:clamp(11px,3.6vw,14px);white-space:nowrap;color:#4fe06a}.hsR.l .inf b{color:#ff6262}
+.hsR .inf span{font-size:clamp(9px,2.9vw,11px);color:var(--mut);display:block;white-space:nowrap}
+@media(max-width:350px){.hsR .vs{display:none}}
+#ovHist{z-index:57;justify-content:flex-start;overflow-y:auto;padding-top:max(20px,env(safe-area-inset-top))}#ovHist .card{width:100%;max-width:520px;text-align:left}#ovHist .pfTop{display:flex;gap:10px;align-items:center}
+[data-pid]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -524,6 +539,7 @@ nav button b img{width:34px;height:34px;object-fit:contain;display:block}
   <div class="ov" id="ovDay" hidden style="z-index:56"></div>
   <div class="ov" id="ovCine" hidden></div>
   <div class="ov reveal" id="ovReveal" hidden></div>
+  <div class="ov" id="ovHist" hidden></div>
   <div class="ov" id="ovHelp" hidden style="z-index:57"><div class="askB helpB"><h3 class="gt" id="helpT"></h3><p>Cuéntanos qué ha pasado y te responderemos por el chat del bot.</p>
    <select id="helpCat"><option>Combate</option><option>Compras y pagos</option><option>Mi cuenta o progreso</option><option>Sugerencia</option><option>Otro</option></select>
    <textarea id="helpTxt" maxlength="1000" rows="5" placeholder="Ejemplo: al pulsar Combatir la pantalla se queda congelada"></textarea>
@@ -703,12 +719,25 @@ const goHome=()=>{if($('topbar').classList.contains('hide'))return;show('vHome')
 $('back').onclick=goHome;try{tg&&tg.BackButton&&tg.BackButton.onClick(goHome);}catch(e){}
 
 // ---------- perfil ----------
+// ---------- historial de partidas (perfil propio y de otros jugadores) ----------
+const hImg=x=>x[3]?`skin/${x[3]}.webp`:(LINES[x[0]]?imgOf(x[0],x[1]):imgOf(0,0));
+function histHTML(H,mine){H=Array.isArray(H)?H:[];const R=CORE.histSum(H),hc=(x,lv)=>`<div class="hc"><img src="${hImg(x)}" alt="" loading="lazy">${lv?`<div class="lv">Nv ${x[2]|0}</div>`:''}</div>`;
+  return`<div class="card hs"><h3>📜 Historial de partidas</h3>${H.length?`<div class="hsT"><div class="hsS"><b>${R.w} V · ${R.l} D</b><span>últimas ${H.length}</span></div><div class="hsS"><b style="color:${R.pct>=50?'#4fe06a':'#ff6262'}">${R.pct}%</b><span>victorias</span></div><div class="hsS"><b>${R.streak?'🔥 '+R.streak:'—'}</b><span>racha</span></div></div>
+  ${H.map(h=>`<div class="hsR ${h.w?'w':'l'}"><div class="res">${h.w?'W':'L'}</div><div class="tm me">${(h.m||[]).map(x=>hc(x,1)).join('')}</div><span class="vs">VS</span><div class="op"><div class="tm">${(h.o||[]).map(x=>hc(x)).join('')}</div><small>${esc(h.n||'Rival')}</small></div><div class="inf"><b${h.d?'':' style="color:var(--mut)"'}>${h.d>0?'+':h.d<0?'−':''}${Math.abs(h.d|0)} 🏆</b><span>${h.tu?`${h.tu} ${h.tu===1?'turno':'turnos'}`:'abandono'}</span></div></div>`).join('')}`
+  :`<p class="note" style="margin:0">${mine?'Aquí verás tus últimas 10 partidas de ranking. ¡Juega un combate!':'Todavía no tiene partidas de ranking.'}</p>`}</div>`;}
+function openHist(id){const o=$('ovHist'),close=()=>{o.hidden=true;o.innerHTML='';};SFX.play('tap');
+  const draw=d=>{o.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(d.av|0,d.fr|0,74)}<div style="min-width:0;flex:1"><h3 style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name||'Jugador')}</h3><p style="margin:0">🏆 ${d.tro|0}</p></div><button class="btn alt" id="hsX" style="flex:none">✖</button></div></div>${histHTML(d.hist)}`;
+    $('hsX').onclick=close;};
+  o.hidden=false;o.onclick=e=>{if(e.target===o)close();};
+  if(id==='me'){const P=myProf();draw({name:S.name||'Tú',tro:S.tro,av:P.av,fr:P.fr,hist:S.hist});return;}
+  o.innerHTML='<div class="note">Cargando…</div>';fetch(API+'/api/hist?lg='+String(id).split('.')[0]+'&i='+String(id).split('.')[1]).then(r=>r.json()).then(d=>{if(o.hidden)return;if(d.error){close();toast(d.error);return;}draw(d);}).catch(()=>{close();toast('Sin conexión');});}
 function renderProf(){const v=$('vProf'),P=myProf(),L=LEAGUE[G.league()];
   const fNeed=f=>f.ev?'🎄 Evento':f.pio?'Beta':f.bt?`Top ${f.bt} de la Beta`:f.vip?'Club VIP':f.soon?'Pronto':f.lg?`Liga ${LEAGUE[f.lg].n}`:f.g?`💎 ${f.g}`:'';
   v.innerHTML=`<div class="card"><div class="pfTop">${avatarHTML(P.av,P.fr,104)}<div style="min-width:0"><h3 class="gt" id="pfN"></h3>
      <button class="pfTeam" id="pfTeam">🛡️ ${S.teamName?esc(S.teamName):'Ponle nombre a tu equipo'} ✏️</button>
      <p>${L.i} ${CORE.division(S).name} · 🏆 ${S.tro}</p>${cupsHTML()}<p class="note" style="text-align:left;margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div></div>
      <div class="pfBtns"><button class="btn ${CORE.achCount(S)||CORE.socLeft(S)?'':'alt'}" id="pfAch">${ic('ach','🏅')}<span>Logros ${CORE.ACH.reduce((n,a)=>n+CORE.achDone(S,a),0)}/${CORE.ACH.reduce((n,a)=>n+a.g.length,0)}</span>${CORE.achCount(S)||CORE.socLeft(S)?'<i class="dot"></i>':''}</button><button class="btn alt" id="pfHelp"><span>Ayuda y soporte</span></button><button class="btn alt" id="pfTut">${ic('tut','🎓')}<span>Tutorial</span></button><button class="btn alt" id="pfGuide">${ic('guide','📖')}<span>Guía</span></button></div></div>
+   ${histHTML(S.hist,1)}
    <div class="card"><h3>Avatar</h3><div class="pg">${CORE.AVATARS.map((a,i)=>{const ok=CORE.avOk(S,i);if(!ok&&a.ev&&!CORE.evOn(now(),S))return'';return`<button class="pc2${P.av===i?' on':''}${ok?'':' lock'}" data-av="${i}">${avatarHTML(i,P.fr,58)}<span>${a.n}</span>${ok?'':`<em>${a.ev?'🎄 Evento':'💎 '+a.g}</em>`}</button>`;}).join('')}</div></div>
    <div class="card"><h3>Marco</h3><div class="pg">${CORE.FRAMES.map((f,i)=>{const ok=CORE.frOk(S,i);if(!ok&&(f.pio||f.bt||f.ev&&!CORE.evOn(now(),S)))return'';return`<button class="pc2${P.fr===i?' on':''}${ok?'':' lock'}" data-fr="${i}">${avatarHTML(P.av,i,58)}<span>${f.n}</span>${ok?'':`<em>${fNeed(f)}</em>`}</button>`;}).join('')}</div>
    <div class="note">Los marcos de liga se consiguen al llegar a esa liga y son tuyos para siempre.</div></div>
@@ -1316,10 +1345,10 @@ function s1Card(){const T=CORE.S1,t=now();if(t>=T.to)return'';const u=T.usd;
   return`<div class="s1c"><b>${t<T.from?`Temporada 1 · empieza en ${fmt(T.from-t)}`:`Temporada 1 · termina en ${fmt(T.to-t)}`}</b><p>Premios en dinero, pagados en TON, para el top 3 al terminar enero:</p><div class="s1r"><span style="--lc:${LEAGUE[4].c}">Leyenda: ${u[4].join(' $ · ')} $</span><span style="--lc:${LEAGUE[3].c}">Diamante: ${u[3].join(' $ · ')} $</span></div><small>Además de los premios normales de liga. Antes de pagar se revisa que no haya trampas (normas en la guía).</small>${t<T.from&&t>=T.from-3*864e5?'<p style="margin-top:8px"><b>⚠️ El 1 de enero todos empezamos de cero</b> para competir en igualdad: criaturas en nivel 1, monedas, objetos y trofeos. Lo comprado con estrellas se conserva. Desde ese día las criaturas suben combatiendo.</p>':''}</div>`;}
 function s1Pz(n){const T=CORE.S1,u=T.usd[rkLg];return u&&now()<T.to?`<div class="pz">${u[n-1]} $ en TON</div>`:'';}
 function podSlot(x,n,L){if(!x)return`<div class="pd p${n} free"><span class="pAv"><i>?</i></span><b class="pN">¡Libre!</b><small>Puede ser tuyo</small><div class="pB"><span>${n}</span>${s1Pz(n)}</div></div>`;
-  return`<div class="pd p${n}${x.me?' me':''}">${avatarHTML(x.av|0,x.fr|0,n===1?74:58)}<b class="pN">${esc(x.n)}</b><small>🏆 ${x.t}</small><div class="pB"><span>${n}</span>${s1Pz(n)}</div></div>`;}
+  return`<div class="pd p${n}${x.me?' me':''}"${x.me?' data-pid="me"':x.id?` data-pid="${x.id}"`:''}>${avatarHTML(x.av|0,x.fr|0,n===1?74:58)}<b class="pN">${esc(x.n)}</b><small>🏆 ${x.t}</small><div class="pB"><span>${n}</span>${s1Pz(n)}</div></div>`;}
 function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1];const real=online&&rkData&&rkTop[rkLg];
   const me={n:S.name||'Tú',t:S.tro,me:1,av:myProf().av,fr:myProf().fr};const VL=LEAGUE[rkLg],lo=VL.m,hi=LEAGUE[rkLg+1]?LEAGUE[rkLg+1].m:1e9,inL=rkLg===li;
-  let list;if(real)list=rkTop[rkLg].map(x=>({n:x.name,t:x.tro,av:x.av|0,fr:x.fr|0}));else list=botsFor().filter(x=>x.t>=lo&&x.t<hi);
+  let list;if(real)list=rkTop[rkLg].map((x,i)=>({n:x.name,t:x.tro,av:x.av|0,fr:x.fr|0,id:rkLg+'.'+i}));else list=botsFor().filter(x=>x.t>=lo&&x.t<hi);
   if(inL){const k=list.findIndex(x=>x.n===me.n&&x.t===me.t);if(k>=0)list[k]=me;else list.push(me);}
   list.sort((a,b)=>b.t-a.t);const pos=real?(rkData.pos?rkData.pos-1:0):[...botsFor(),me].sort((a,b)=>b.t-a.t).indexOf(me);
   const mi=list.indexOf(me),top3=list.slice(0,3),rest=list.slice(3,10);if(mi>=10)rest.push(me);
@@ -1336,12 +1365,13 @@ function drawRank(){const v=$('vRank'),li=G.league(),L=LEAGUE[li],nx=LEAGUE[li+1
    <div class="note" style="text-align:left;margin-top:6px">⏳ La temporada termina en ${fmt(CORE.bpEnd(now())-now())}. Premios según tu liga final:</div>
    <div class="szn">${CORE.SZN.map((r,i)=>`<span class="${i===li?'on':''}">${LEAGUE[i].i} ${r.coins.toLocaleString('es')} 💰 · ${r.gems} 💎${r.ess?` · ${r.ess} esencias`:''}${r.item?' · objeto épico':''}</span>`).join('')}</div>
    <div class="prob">Al empezar el mes, las copas bajan un poco según tu liga (Plata a 300, Oro a 600, Diamante a 1.200, Leyenda a 2.200). Los marcos y arenas de liga son tuyos para siempre. Subir de división (III → II → I) da 100 monedas y 5 gemas.</div></div>
-  <ol class="rk">${rest.map(x=>`<li class="${x.me?'me':''}"><b>${list.indexOf(x)+1}</b>${avatarHTML(x.av|0,x.fr|0,38)}<span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
+  <ol class="rk">${rest.map(x=>`<li class="${x.me?'me':''}"${x.me?' data-pid="me"':x.id?` data-pid="${x.id}"`:''}><b>${list.indexOf(x)+1}</b>${avatarHTML(x.av|0,x.fr|0,38)}<span>${esc(x.n)}</span><em>🏆 ${x.t}</em></li>`).join('')}</ol>
   ${list.length?'':`<div class="note">Todavía no hay nadie en ${VL.n}. ¡Sé el primero!</div>`}
   <div class="card" style="margin-top:12px"><h3>Tus números</h3><p style="margin:0">${S.wins} victorias de ${S.games} combates · ${S.cr.length} de ${LINES.length} criaturas</p></div>
   <div class="note">${real?'Ranking real de todos los jugadores.':'Ranking de prueba: los rivales reales llegan al conectar el servidor.'}</div>`;
   gt($('rkT'),'Ranking');
-  v.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{rkLg=+b.dataset.rl;SFX.play('tap');renderRank();});}
+  v.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{rkLg=+b.dataset.rl;SFX.play('tap');renderRank();});
+  v.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>openHist(b.dataset.pid));}
 
 // ---------- bienvenida: elegir criatura inicial ----------
 const CINE=[{k:'trailer',n:'Tráiler: el coliseo'},{k:'iniciales',n:'¿Cuál eliges?'},{k:'evo_drakon',n:'Evoluciones: Drakón'},{k:'volcan',n:'Historia: el Volcán Rugiente'},{k:'magmadon',n:'Guardián: Magmadón'},{k:'abisal',n:'Historia: el Mar Abisal'},{k:'leviamar',n:'Guardián: Leviamar'},{k:'bosque',n:'Historia: el Bosque Ancestral'},{k:'ancestron',n:'Guardián: Ancestrón'},{k:'tormenta',n:'Historia: el Pico de la Tormenta'},{k:'tronagrifo',n:'Guardián: Tronagrifo'},{k:'mina',n:'Historia: la Mina de Cristal'},{k:'excavatitan',n:'Guardián: Excavatitán'},{k:'glaciar',n:'Historia: el Glaciar Eterno'},{k:'yetiglaz',n:'Guardián: Yetiglaz'},{k:'templo',n:'Historia: el Templo del Sol'},{k:'leonsol',n:'Guardián: Leonsol'},{k:'abismo',n:'Historia: el Abismo'},{k:'umbradrako',n:'Guardián: Umbradrako'},{k:'temporada1',n:'Temporada 1'},{k:'gwin0',n:'Magmadón derrotado'},{k:'gwin1',n:'Leviamar derrotado'},{k:'gwin2',n:'Ancestrón derrotado'},{k:'gwin3',n:'Tronagrifo derrotado'},{k:'gwin4',n:'Excavatitán derrotado'},{k:'gwin5',n:'Yetiglaz derrotado'},{k:'gwin6',n:'Leonsol derrotado'},{k:'gwin7',n:'Umbradrako derrotado'},{k:'jefe',n:'El jefe mundial'},{k:'fenix',n:'Fénix Aurora'},{k:'pirotecnia',n:'Dragón Pirotecnia'},{k:'navidad',n:'Navidad mágica'}];

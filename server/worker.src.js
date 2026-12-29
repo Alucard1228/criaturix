@@ -104,6 +104,7 @@ async function init(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS act (dn INTEGER, uid INTEGER, PRIMARY KEY (dn, uid))').run();
   await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('act0', ?)").bind(String(Math.floor(Date.now() / 864e5))).run();
   try { await env.DB.prepare('ALTER TABLE players ADD COLUMN stg INTEGER DEFAULT 0').run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE players ADD COLUMN hist TEXT DEFAULT ''").run(); } catch (e) {} // últimas partidas de ranking, para el perfil público
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, text TEXT, ts INTEGER)').run();
   ready = true;
 }
@@ -269,8 +270,8 @@ async function saveState(env, user, S, v, now) {
   const st = S.st || {}, fight = st.fight || S.games || 0;
   const stg = (st.evo || 0) >= 1 ? 5 : fight >= 5 ? 4 : S.tut === 99 ? 3 : fight >= 1 ? 2 : (S.cr || []).length ? 1 : 0;
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz, lang, stg) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz, lang=excluded.lang, stg=MAX(stg, excluded.stg)')
-      .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0, S.lang === 'en' || S.lang === 'es' ? S.lang : (isEs(user.language_code) ? 'es' : 'en'), stg),
+    env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz, lang, stg, hist) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET hist=excluded.hist, name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz, lang=excluded.lang, stg=MAX(stg, excluded.stg)')
+      .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0, S.lang === 'en' || S.lang === 'es' ? S.lang : (isEs(user.language_code) ? 'es' : 'en'), stg, JSON.stringify(S.hist || [])),
     env.DB.prepare('INSERT OR IGNORE INTO act (dn, uid) VALUES (?, ?)').bind(Math.floor(now / 864e5), user.id)]);
   return true;
 }
@@ -484,6 +485,16 @@ export default {
         : await env.DB.prepare('SELECT name, tro, av, fr FROM players ORDER BY tro DESC LIMIT 50').all();
       const b = await env.DB.prepare("SELECT v FROM cfg WHERE k='bote'").first();
       return json({ top: r.results, bote: b ? b.v : '' });
+    }
+    if (path === '/api/hist') { // perfil público de un jugador del ranking (por liga y puesto, sin enseñar su id de Telegram)
+      const lg = parseInt(url.searchParams.get('lg'), 10), i = parseInt(url.searchParams.get('i'), 10), L = CORE.LEAGUE;
+      if (!(i >= 0 && i < 50)) return json({ error: 'Jugador no encontrado' });
+      const r = lg >= 0 && lg < L.length
+        ? await env.DB.prepare('SELECT name, tro, av, fr, hist FROM players WHERE tro >= ? AND tro < ? ORDER BY tro DESC LIMIT 1 OFFSET ?').bind(L[lg].m, lg + 1 < L.length ? L[lg + 1].m : 1e9, i).first()
+        : await env.DB.prepare('SELECT name, tro, av, fr, hist FROM players ORDER BY tro DESC LIMIT 1 OFFSET ?').bind(i).first();
+      if (!r) return json({ error: 'Jugador no encontrado' });
+      let h = []; try { h = JSON.parse(r.hist || '[]'); } catch (e) { }
+      return json({ name: r.name, tro: r.tro, av: r.av | 0, fr: r.fr | 0, hist: Array.isArray(h) ? h.slice(0, CORE.HIST_N) : [] });
     }
     if (path === '/api/status') {
       // aviso de estado del juego para los jugadores (lo pone el dueño con /aviso o /arreglado en el bot)

@@ -714,6 +714,14 @@ var CORE = (function () {
     return B;
   }
 
+  // ---------- historial de partidas (solo combates de ranking contra jugadores) ----------
+  const HIST_N = 10;
+  const histCr = c => [c.l | 0, c.s | 0, c.v | 0, c.sk && SKINS.some(x => x.k === c.sk && x.l === c.l && x.s === c.s) ? c.sk : 0];
+  function histAdd(S, h) {
+    S.hist = [{ w: h.w, d: h.d | 0, tu: h.tu | 0, n: h.n, m: (h.m || []).slice(0, 3).map(histCr), o: (h.o || []).slice(0, 3).map(histCr), t: h.t }, ...(S.hist || [])].slice(0, HIST_N);
+  }
+  function histSum(H) { H = H || []; const w = H.filter(h => h.w).length; let r = 0; for (const h of H) { if (h.w) r++; else break; } return { w, l: H.length - w, pct: H.length ? Math.round(w / H.length * 100) : 0, streak: r }; }
+
   // ---------- premios de combate ----------
   function reward(S, win, ctx, foeTro, tour) {
     const adj = foeTro == null ? 0 : Math.max(-5, Math.min(5, Math.round((foeTro - S.tro) / 25)));
@@ -1000,7 +1008,7 @@ var CORE = (function () {
         S.fight = null; const c = 40 + st * 30; S.coins += c; S.games++; track(S, ctx.now, 'fight'); if (win) track(S, ctx.now, 'win'); bpAdd(S, ctx.now, win ? 'win' : 'loss'); const xo = []; teamXp(S, XP_GAIN.clan + st * 10, xo);
         return { win, clan: { ...F.clan, st }, out: [win ? `${'⭐'.repeat(st)} ${st} ${st === 1 ? 'estrella' : 'estrellas'} para tu clan` : 'Sin estrellas esta vez', `+${c} monedas`, ...xo] };
       }
-      const win = !quit && snap.cr.length > 0 && simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items).win;
+      const Bt = !quit && snap.cr.length > 0 ? simulate(snap, snap.cr, F.foe.team, F.seed, Array.isArray(choices) ? choices.slice(0, 2000) : [], F.foe.items) : null, win = !!(Bt && Bt.win);
       if (F.story != null) { // historia: sin trofeos; la primera vez da premio extra y abre el siguiente combate
         const si = F.story; S.fight = null; const out = F.free && !win ? [] : reward(S, win, ctx, null, true); let st = null;
         if (win && si === (S.sto | 0)) { const P = storyPrize(si); S.sto = si + 1; S.coins += P.c; S.gems += P.g; st = { first: 1, n: S.sto };
@@ -1009,7 +1017,8 @@ var CORE = (function () {
           if (S.s1 && si % ST_K === ST_K - 1) { const ch = Math.floor(si / ST_K), it = addItem(S, pick(TYPES, ctx.rnd), ST_CH[ch], ch >= 4 ? 4 : 3, 1); st.it = it.i; out.unshift(it.dupT ? `Objeto del guardián repetido: ${it.dupT}` : `¡Premio del guardián: ${ITEM[it.t]} ${RAR[it.r].toLowerCase()} de ${EL[it.e]}!`); } }
         return { win, out, story: st || { n: S.sto | 0 } };
       }
-      const ft = F.foe.tro, tid = F.tour; S.fight = null; const out = reward(S, win, ctx, ft, !!tid);
+      const ft = F.foe.tro, tid = F.tour, t0 = S.tro; S.fight = null; const out = reward(S, win, ctx, ft, !!tid);
+      if (!tid) histAdd(S, { w: win ? 1 : 0, d: S.tro - t0, tu: Bt ? Bt.round : 0, n: String(F.foe.name || 'Rival').slice(0, 24), m: snap.cr, o: F.foe.team, t: ctx.now });
       let tr = null; if (tid && S.tour && S.tour.id === tid && S.tour.run) { const R = S.tour.run; R.n++; if (win) R.w++; tr = { n: R.n, w: R.w };
         if (R.n >= T_FIGHTS) { S.tour.best = Math.max(S.tour.best ?? 0, R.w); S.tour.run = null; tr.done = 1; out.push(`Torneo: ${R.w} victorias de ${T_FIGHTS}`); } }
       return { win, out, tr };
@@ -1055,7 +1064,7 @@ var CORE = (function () {
 
   return {
     synergy, SYN_BONUS,
-    adOk, s1Reset, betaGift, BETA_TOP, BETA_GIFT, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
+    adOk, s1Reset, betaGift, histSum, HIST_N, BETA_TOP, BETA_GIFT, XP_NEED, AWAKE, DUP_PAY, lvCap, crXp, CLAN, clanDay, clanWk, clanGoal, LINES, SIG, GSK, LMSK, NORMAL, MYTHS, EPICS, LEGS, tierOf, TIER_MUL, CR_RAR, CR_ODDS, CR_PITY, CR_PRICE, CR_PRICE10, ESS_CRAFT, MSK, skill, EL, ELS, BASE, ROLE, SMUL, LMIN, LMAX, RAR, ITEM, TYPES, IBON, PBON, ANY_I, ANY_P, CAP, EN_MAX, EN_MS, AD_EN, ADS, AD_TASK, est, mult, LEAGUE, PRICE, PACKS, OFFERS, AVATARS, FRAMES, ARENAS, VIP_GEMS, REF_GEMS, REF_DAYS, REF_BIG, BOSS_ATT, BOSS_ROUNDS, BOSS_NAME, SZN, T_FIGHTS, T_EXTRA, BP_LV, BP_XP, BP_LVL_GEMS, BP_PTS, MK_N, MK_REFRESH, PITY, ADS, ZONES, DURS, MAST_MAX, TASKS, BEATS, SK, UNLOCK, RANDOM,
     day, seedR, mulberry, fresh, cr, item, itemBonus, stats, power, league, energy, mem, busy, lvlCost, evoReq, canLevel, canEvolve, itNeed, addXp, evoCost, copies, itemEvo, sellPrice,
     SKINS, skinOf, ST_AR, BAL, S1, SOCIAL, SOC_GEMS, SOC_WAIT, socAll, socLeft, dailyPrize, storyFoe, storyPrize, ST_CH, ST_K, ST_N, expInit, expAct, expSlots, actIn, spAct, mast, mastNeed, zoneReq, reqMet, spZone, spReq, groupGain, expGain, expLeft, rushCost, findExp, dailyInit, adsLeft, avOk, frOk, arOk, isVip, cleanName, ACH, achTxt, achVal, achDone, achReady, achCount, rewTxt, EV, EV_PTS, EV_SHOP, evOn, evInit, evGiftOf, refCode, refUid, bossId, bossNext, bossEnd, bossInit, bossFoe, bossPrize, division, divKey, seasonRoll, tourId, tourNext, tourEnd, tourInit, tourPrize, bpReward, bpId, bpEnd, bpSeason, sznName, bpInit, bpLevel, offerToday, market, mkGot, grantPack,
     mult, est, unlocked, fightTeam, teamSig, genFoe, teamSnap, teamPow, Battle, simulate, apply, A
@@ -1169,6 +1178,7 @@ async function init(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS act (dn INTEGER, uid INTEGER, PRIMARY KEY (dn, uid))').run();
   await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('act0', ?)").bind(String(Math.floor(Date.now() / 864e5))).run();
   try { await env.DB.prepare('ALTER TABLE players ADD COLUMN stg INTEGER DEFAULT 0').run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE players ADD COLUMN hist TEXT DEFAULT ''").run(); } catch (e) {} // últimas partidas de ranking, para el perfil público
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, text TEXT, ts INTEGER)').run();
   ready = true;
 }
@@ -1334,8 +1344,8 @@ async function saveState(env, user, S, v, now) {
   const st = S.st || {}, fight = st.fight || S.games || 0;
   const stg = (st.evo || 0) >= 1 ? 5 : fight >= 5 ? 4 : S.tut === 99 ? 3 : fight >= 1 ? 2 : (S.cr || []).length ? 1 : 0;
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz, lang, stg) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz, lang=excluded.lang, stg=MAX(stg, excluded.stg)')
-      .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0, S.lang === 'en' || S.lang === 'es' ? S.lang : (isEs(user.language_code) ? 'es' : 'en'), stg),
+    env.DB.prepare('INSERT INTO players (uid, name, tro, ts, av, fr, sg, sw, wal, born, enf, noti, tz, lang, stg, hist) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET hist=excluded.hist, name=excluded.name, tro=excluded.tro, ts=excluded.ts, av=excluded.av, fr=excluded.fr, sg=excluded.sg, sw=excluded.sw, wal=excluded.wal, born=excluded.born, enf=excluded.enf, noti=excluded.noti, tz=excluded.tz, lang=excluded.lang, stg=MAX(stg, excluded.stg)')
+      .bind(user.id, name, tro, now, P.av | 0, P.fr | 0, S.sg | 0, S.sw | 0, S.wal || '', S.born || now, enf, S.noti === 0 ? 0 : 1, S.tz == null ? null : S.tz | 0, S.lang === 'en' || S.lang === 'es' ? S.lang : (isEs(user.language_code) ? 'es' : 'en'), stg, JSON.stringify(S.hist || [])),
     env.DB.prepare('INSERT OR IGNORE INTO act (dn, uid) VALUES (?, ?)').bind(Math.floor(now / 864e5), user.id)]);
   return true;
 }
@@ -1549,6 +1559,16 @@ export default {
         : await env.DB.prepare('SELECT name, tro, av, fr FROM players ORDER BY tro DESC LIMIT 50').all();
       const b = await env.DB.prepare("SELECT v FROM cfg WHERE k='bote'").first();
       return json({ top: r.results, bote: b ? b.v : '' });
+    }
+    if (path === '/api/hist') { // perfil público de un jugador del ranking (por liga y puesto, sin enseñar su id de Telegram)
+      const lg = parseInt(url.searchParams.get('lg'), 10), i = parseInt(url.searchParams.get('i'), 10), L = CORE.LEAGUE;
+      if (!(i >= 0 && i < 50)) return json({ error: 'Jugador no encontrado' });
+      const r = lg >= 0 && lg < L.length
+        ? await env.DB.prepare('SELECT name, tro, av, fr, hist FROM players WHERE tro >= ? AND tro < ? ORDER BY tro DESC LIMIT 1 OFFSET ?').bind(L[lg].m, lg + 1 < L.length ? L[lg + 1].m : 1e9, i).first()
+        : await env.DB.prepare('SELECT name, tro, av, fr, hist FROM players ORDER BY tro DESC LIMIT 1 OFFSET ?').bind(i).first();
+      if (!r) return json({ error: 'Jugador no encontrado' });
+      let h = []; try { h = JSON.parse(r.hist || '[]'); } catch (e) { }
+      return json({ name: r.name, tro: r.tro, av: r.av | 0, fr: r.fr | 0, hist: Array.isArray(h) ? h.slice(0, CORE.HIST_N) : [] });
     }
     if (path === '/api/status') {
       // aviso de estado del juego para los jugadores (lo pone el dueño con /aviso o /arreglado en el bot)
